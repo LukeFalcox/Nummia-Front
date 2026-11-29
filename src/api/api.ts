@@ -182,14 +182,27 @@ export function apiErrorStatus(error: unknown): number | undefined {
 
 // ---------- Endpoints ----------
 
+/** Cabeçalho com o token do Cloudflare Turnstile (login, cadastro e esqueci a senha). */
+function captcha(token?: string) {
+  return token ? { headers: { 'X-Turnstile-Token': token } } : undefined
+}
+
 export const authApi = {
-  async register(body: RegisterRequest) {
-    const { data } = await http.post<AuthResponse>('/auth/register', body)
+  async register(body: RegisterRequest, captchaToken?: string) {
+    const { data } = await http.post<AuthResponse>(
+      '/auth/register',
+      body,
+      captcha(captchaToken),
+    )
     tokenStorage.save(data)
     return data
   },
-  async login(body: LoginRequest) {
-    const { data } = await http.post<AuthResponse>('/auth/login', body)
+  async login(body: LoginRequest, captchaToken?: string) {
+    const { data } = await http.post<AuthResponse>(
+      '/auth/login',
+      body,
+      captcha(captchaToken),
+    )
     tokenStorage.save(data)
     return data
   },
@@ -200,8 +213,8 @@ export const authApi = {
       await http.post('/auth/logout', { refreshToken }).catch(() => undefined)
   },
   /** Sempre responde 204, exista ou não uma conta com o e-mail. */
-  forgotPassword: (body: ForgotPasswordRequest) =>
-    http.post<void>('/auth/forgot-password', body),
+  forgotPassword: (body: ForgotPasswordRequest, captchaToken?: string) =>
+    http.post<void>('/auth/forgot-password', body, captcha(captchaToken)),
   /** Troca a senha com o token do e-mail; encerra todas as sessões abertas. */
   resetPassword: (body: ResetPasswordRequest) =>
     http.post<void>('/auth/reset-password', body),

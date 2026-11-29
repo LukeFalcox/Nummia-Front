@@ -6,6 +6,7 @@ import { Field, FormError } from '#/components/form'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { authStore } from '#/features/auth/auth-store'
+import { useTurnstile } from '#/features/auth/use-turnstile'
 import { env } from '#/lib/env'
 
 export const Route = createFileRoute('/_auth/login')({
@@ -17,20 +18,27 @@ function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const captcha = useTurnstile('login')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!captcha.ready) return
     const form = new FormData(event.currentTarget)
     setSubmitting(true)
     setError(null)
     setFieldErrors({})
     try {
-      await authStore.login({
-        email: String(form.get('email')).trim(),
-        password: String(form.get('password')),
-      })
+      await authStore.login(
+        {
+          email: String(form.get('email')).trim(),
+          password: String(form.get('password')),
+        },
+        captcha.token,
+      )
       await navigate({ to: '/dashboard' })
     } catch (err) {
+      // O token do Turnstile vale uma vez: gera outro para a próxima tentativa.
+      captcha.reset()
       const fields = apiFieldErrors(err)
       setFieldErrors(fields)
       if (Object.keys(fields).length === 0) setError(apiErrorMessage(err))
@@ -77,8 +85,9 @@ function LoginPage() {
         >
           Esqueci minha senha
         </Link>
+        {captcha.widget}
         <FormError message={error} />
-        <Button type="submit" size="lg" disabled={submitting}>
+        <Button type="submit" size="lg" disabled={submitting || !captcha.ready}>
           {submitting ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>

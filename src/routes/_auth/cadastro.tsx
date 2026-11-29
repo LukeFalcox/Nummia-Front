@@ -6,6 +6,7 @@ import { Field, FormError } from '#/components/form'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { authStore } from '#/features/auth/auth-store'
+import { useTurnstile } from '#/features/auth/use-turnstile'
 
 export const Route = createFileRoute('/_auth/cadastro')({
   component: RegisterPage,
@@ -18,9 +19,11 @@ function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const captcha = useTurnstile('register')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!captcha.ready) return
     const form = new FormData(event.currentTarget)
     const password = String(form.get('password'))
     const errors: Record<string, string> = {}
@@ -37,13 +40,17 @@ function RegisterPage() {
     }
     setSubmitting(true)
     try {
-      await authStore.register({
-        name: String(form.get('name')).trim(),
-        email: String(form.get('email')).trim(),
-        password,
-      })
+      await authStore.register(
+        {
+          name: String(form.get('name')).trim(),
+          email: String(form.get('email')).trim(),
+          password,
+        },
+        captcha.token,
+      )
       await navigate({ to: '/dashboard' })
     } catch (err) {
+      captcha.reset()
       const fields = apiFieldErrors(err)
       setFieldErrors(fields)
       if (Object.keys(fields).length === 0) setError(apiErrorMessage(err))
@@ -123,8 +130,9 @@ function RegisterPage() {
           />
           Li e aceito os termos de uso e a política de privacidade (LGPD).
         </label>
+        {captcha.widget}
         <FormError message={error} />
-        <Button type="submit" size="lg" disabled={submitting}>
+        <Button type="submit" size="lg" disabled={submitting || !captcha.ready}>
           {submitting ? 'Criando conta…' : 'Criar conta'}
         </Button>
       </form>

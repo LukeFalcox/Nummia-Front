@@ -36,13 +36,13 @@ export const authStore = {
     return () => listeners.delete(listener)
   },
 
-  async login(payload: LoginRequest) {
-    const { user: me } = await authApi.login(payload)
+  async login(payload: LoginRequest, captchaToken?: string) {
+    const { user: me } = await authApi.login(payload, captchaToken)
     setUser(me)
   },
 
-  async register(payload: RegisterRequest) {
-    const { user: me } = await authApi.register(payload)
+  async register(payload: RegisterRequest, captchaToken?: string) {
+    const { user: me } = await authApi.register(payload, captchaToken)
     setUser(me)
   },
 
