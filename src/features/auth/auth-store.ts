@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { authApi, tokenStorage, userApi } from '#/api/api'
-import type { LoginRequest, RegisterRequest, User } from '#/api/types'
+import type {
+  LoginRequest,
+  RegisterRequest,
+  TwoFactorChallengeResponse,
+  User,
+} from '#/api/types'
 
 const USER_KEY = 'nummia.user'
 
@@ -36,8 +41,22 @@ export const authStore = {
     return () => listeners.delete(listener)
   },
 
-  async login(payload: LoginRequest, captchaToken?: string) {
-    const { user: me } = await authApi.login(payload, captchaToken)
+  /**
+   * Primeira etapa do login. Retorna o desafio quando a conta tem verificação em duas
+   * etapas (conclua com completeTwoFactor); senão, já deixa o usuário logado.
+   */
+  async login(
+    payload: LoginRequest,
+    captchaToken?: string,
+  ): Promise<TwoFactorChallengeResponse | null> {
+    const result = await authApi.login(payload, captchaToken)
+    if ('twoFactorRequired' in result) return result
+    setUser(result.user)
+    return null
+  },
+
+  async completeTwoFactor(challengeToken: string, code: string) {
+    const { user: me } = await authApi.loginTwoFactor(challengeToken, code)
     setUser(me)
   },
 

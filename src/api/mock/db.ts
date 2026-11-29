@@ -96,6 +96,7 @@ function seed() {
     monthlyIncome: 7200,
     aiAssistantEnabled: true,
     notificationsEnabled: true,
+    twoFactorEnabled: false,
     createdAt: new Date().toISOString(),
   }
   const categories = buildCategories()

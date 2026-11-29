@@ -28,6 +28,7 @@ import { Label } from '#/components/ui/label'
 import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
 import { authStore, useAuth } from '#/features/auth/auth-store'
+import { TwoFactorCard } from '#/features/auth/two-factor-card'
 import { useTheme } from '#/hooks/use-theme'
 import type { Theme } from '#/hooks/use-theme'
 import { amountToInput, cn, getInitials, parseAmount } from '#/lib/utils'
@@ -390,6 +391,7 @@ function SettingsPage() {
             </CardContent>
           </Card>
           <PasswordCard />
+          <TwoFactorCard />
         </div>
       </div>
 
