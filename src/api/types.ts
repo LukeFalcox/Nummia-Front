@@ -432,3 +432,43 @@ export interface Notification {
   read: boolean
   createdAt: ISODateTime
 }
+
+// ---------- Planos e assinatura ----------
+
+export type Plan = 'FREE' | 'PREMIUM'
+export type BillingCycle = 'MONTHLY' | 'YEARLY'
+export type SubscriptionStatus = 'PENDING' | 'ACTIVE' | 'OVERDUE' | 'CANCELED'
+
+/** `max` ausente = ilimitado (Premium). */
+export interface LimitUsage {
+  used: number
+  max?: number
+}
+
+export interface PlanOverview {
+  plan: Plan
+  subscription?: {
+    status: SubscriptionStatus
+    cycle: BillingCycle
+    /** Último dia pago: o Premium vale até esta data. */
+    currentPeriodEnd?: ISODate
+    /** Fatura em aberto no Asaas (Pix, boleto ou cartão). */
+    pendingInvoiceUrl?: string
+  }
+  usage: {
+    accounts: LimitUsage
+    goals: LimitUsage
+    assistantQuestions: LimitUsage
+  }
+  prices: { monthly: number; yearly: number }
+  /** Limites do plano Grátis, para a comparação de planos. */
+  freeLimits: { accounts: number; goals: number; assistantQuestions: number }
+  /** false quando a cobrança não está configurada no back-end. */
+  billingEnabled: boolean
+}
+
+export interface CheckoutRequest {
+  cycle: BillingCycle
+  /** Exigido pelo Asaas para emitir a cobrança; não é guardado pela Nummia. */
+  cpfCnpj: string
+}

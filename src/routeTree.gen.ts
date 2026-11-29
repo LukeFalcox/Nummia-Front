@@ -19,6 +19,7 @@ import { Route as AppContasRouteImport } from './routes/_app/contas'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppMetasRouteImport } from './routes/_app/metas'
 import { Route as AppMovimentacoesRouteImport } from './routes/_app/movimentacoes'
+import { Route as AppPlanosRouteImport } from './routes/_app/planos'
 import { Route as AuthCadastroRouteImport } from './routes/_auth/cadastro'
 import { Route as AuthEsqueciSenhaRouteImport } from './routes/_auth/esqueci-senha'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
@@ -72,6 +73,11 @@ const AppMovimentacoesRoute = AppMovimentacoesRouteImport.update({
   path: '/movimentacoes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPlanosRoute = AppPlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => AppRoute,
+} as any)
 const AuthCadastroRoute = AuthCadastroRouteImport.update({
   id: '/cadastro',
   path: '/cadastro',
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/metas': typeof AppMetasRoute
   '/movimentacoes': typeof AppMovimentacoesRoute
+  '/planos': typeof AppPlanosRoute
   '/cadastro': typeof AuthCadastroRoute
   '/esqueci-senha': typeof AuthEsqueciSenhaRoute
   '/login': typeof AuthLoginRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/metas': typeof AppMetasRoute
   '/movimentacoes': typeof AppMovimentacoesRoute
+  '/planos': typeof AppPlanosRoute
   '/cadastro': typeof AuthCadastroRoute
   '/esqueci-senha': typeof AuthEsqueciSenhaRoute
   '/login': typeof AuthLoginRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/metas': typeof AppMetasRoute
   '/_app/movimentacoes': typeof AppMovimentacoesRoute
+  '/_app/planos': typeof AppPlanosRoute
   '/_auth/cadastro': typeof AuthCadastroRoute
   '/_auth/esqueci-senha': typeof AuthEsqueciSenhaRoute
   '/_auth/login': typeof AuthLoginRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/metas'
     | '/movimentacoes'
+    | '/planos'
     | '/cadastro'
     | '/esqueci-senha'
     | '/login'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/metas'
     | '/movimentacoes'
+    | '/planos'
     | '/cadastro'
     | '/esqueci-senha'
     | '/login'
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/metas'
     | '/_app/movimentacoes'
+    | '/_app/planos'
     | '/_auth/cadastro'
     | '/_auth/esqueci-senha'
     | '/_auth/login'
@@ -263,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMovimentacoesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/planos': {
+      id: '/_app/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof AppPlanosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_auth/cadastro': {
       id: '/_auth/cadastro'
       path: '/cadastro'
@@ -302,6 +321,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppMetasRoute: typeof AppMetasRoute
   AppMovimentacoesRoute: typeof AppMovimentacoesRoute
+  AppPlanosRoute: typeof AppPlanosRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -312,6 +332,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppMetasRoute: AppMetasRoute,
   AppMovimentacoesRoute: AppMovimentacoesRoute,
+  AppPlanosRoute: AppPlanosRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
