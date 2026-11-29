@@ -71,6 +71,12 @@ function LoginPage() {
             aria-invalid={!!fieldErrors.password}
           />
         </Field>
+        <Link
+          to="/esqueci-senha"
+          className="-mt-2 justify-self-end text-xs font-medium text-primary hover:underline"
+        >
+          Esqueci minha senha
+        </Link>
         <FormError message={error} />
         <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? 'Entrando…' : 'Entrar'}

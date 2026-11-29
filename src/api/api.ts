@@ -28,6 +28,7 @@ import type {
   ContributionRequest,
   Dashboard,
   FinancialSummary,
+  ForgotPasswordRequest,
   Goal,
   GoalRequest,
   GoalStatus,
@@ -38,6 +39,7 @@ import type {
   PeriodComparison,
   Recommendation,
   RegisterRequest,
+  ResetPasswordRequest,
   Transaction,
   TransactionFilters,
   TransactionRequest,
@@ -197,6 +199,12 @@ export const authApi = {
     if (refreshToken)
       await http.post('/auth/logout', { refreshToken }).catch(() => undefined)
   },
+  /** Sempre responde 204, exista ou não uma conta com o e-mail. */
+  forgotPassword: (body: ForgotPasswordRequest) =>
+    http.post<void>('/auth/forgot-password', body),
+  /** Troca a senha com o token do e-mail; encerra todas as sessões abertas. */
+  resetPassword: (body: ResetPasswordRequest) =>
+    http.post<void>('/auth/reset-password', body),
 }
 
 export const userApi = {
