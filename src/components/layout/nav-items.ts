@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   Bot,
+  Crown,
   LayoutDashboard,
   PieChart,
   Settings,
@@ -17,6 +18,7 @@ export interface NavItem {
     | '/categorias'
     | '/metas'
     | '/assistente'
+    | '/planos'
     | '/configuracoes'
   label: string
   icon: LucideIcon
@@ -32,5 +34,6 @@ export const mainNav: Array<NavItem> = [
 ]
 
 export const secondaryNav: Array<NavItem> = [
+  { to: '/planos', label: 'Planos', icon: Crown },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ]

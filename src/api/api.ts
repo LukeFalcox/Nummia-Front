@@ -24,6 +24,7 @@ import type {
   CategoryType,
   ChangePasswordRequest,
   ChatResponse,
+  CheckoutRequest,
   Contribution,
   ContributionRequest,
   Dashboard,
@@ -37,6 +38,7 @@ import type {
   Notification,
   Page,
   PeriodComparison,
+  PlanOverview,
   Recommendation,
   RecoveryCodes,
   RegisterRequest,
@@ -261,6 +263,22 @@ export const twoFactorApi = {
     http
       .post<RecoveryCodes>('/users/me/2fa/recovery-codes', { code })
       .then((r) => r.data),
+}
+
+/** Planos Grátis/Premium e assinatura (cobrança pelo Asaas). */
+export const billingApi = {
+  plan: () => http.get<PlanOverview>('/billing/plan').then((r) => r.data),
+  /** Devolve a fatura do Asaas, onde o usuário paga com Pix, boleto ou cartão. */
+  checkout: (body: CheckoutRequest) =>
+    http
+      .post<{ invoiceUrl: string }>('/billing/checkout', body)
+      .then((r) => r.data),
+  cancel: () => http.post<void>('/billing/cancel', {}),
+}
+
+/** Erro 402 da API: limite do plano Grátis atingido. */
+export function isPlanLimitError(error: unknown) {
+  return apiErrorStatus(error) === 402
 }
 
 export const accountApi = {

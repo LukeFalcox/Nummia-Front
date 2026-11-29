@@ -535,6 +535,31 @@ route('post', '/users/me/2fa/recovery-codes', ({ body }) => {
   return { recoveryCodes: mockRecoveryCodes() }
 })
 
+// Planos (demonstração): mostra o plano Grátis; a assinatura não está disponível.
+route('get', '/billing/plan', () => ({
+  plan: 'FREE',
+  usage: {
+    accounts: {
+      used: db.accounts.filter((a) => !a.archived).length,
+      max: 2,
+    },
+    goals: {
+      used: db.goals.filter((g) => g.status === 'ACTIVE').length,
+      max: 2,
+    },
+    assistantQuestions: { used: 0, max: 10 },
+  },
+  prices: { monthly: 14.9, yearly: 149 },
+  freeLimits: { accounts: 2, goals: 2, assistantQuestions: 10 },
+  billingEnabled: false,
+}))
+route('post', '/billing/checkout', () => {
+  throw new HttpError(
+    422,
+    'Assinaturas não estão disponíveis no modo demonstração.',
+  )
+})
+
 route('delete', '/users/me', ({ body }) => {
   if (body.password !== db.password)
     throw new HttpError(
