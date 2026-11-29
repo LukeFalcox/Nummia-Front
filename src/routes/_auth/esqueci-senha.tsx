@@ -7,6 +7,7 @@ import { MOCK_RESET_TOKEN } from '#/api/mock/adapter'
 import { Field, FormError } from '#/components/form'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
+import { useTurnstile } from '#/features/auth/use-turnstile'
 import { env } from '#/lib/env'
 
 export const Route = createFileRoute('/_auth/esqueci-senha')({
@@ -15,31 +16,6 @@ export const Route = createFileRoute('/_auth/esqueci-senha')({
 
 function ForgotPasswordPage() {
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [submitting, setSubmitting] = useState(false)
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const email = String(new FormData(event.currentTarget).get('email')).trim()
-    setError(null)
-    setFieldErrors({})
-    if (!email) {
-      setFieldErrors({ email: 'Informe seu e-mail.' })
-      return
-    }
-    setSubmitting(true)
-    try {
-      await authApi.forgotPassword({ email })
-      setSentTo(email)
-    } catch (err) {
-      const fields = apiFieldErrors(err)
-      setFieldErrors(fields)
-      if (Object.keys(fields).length === 0) setError(apiErrorMessage(err))
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   if (sentTo) {
     return (
@@ -83,6 +59,40 @@ function ForgotPasswordPage() {
     )
   }
 
+  return <ForgotPasswordForm onSent={setSentTo} />
+}
+
+/** Componente próprio para o widget anti-robô ser recriado ao voltar ao formulário. */
+function ForgotPasswordForm({ onSent }: { onSent: (email: string) => void }) {
+  const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [submitting, setSubmitting] = useState(false)
+  const captcha = useTurnstile('forgot-password')
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!captcha.ready) return
+    const email = String(new FormData(event.currentTarget).get('email')).trim()
+    setError(null)
+    setFieldErrors({})
+    if (!email) {
+      setFieldErrors({ email: 'Informe seu e-mail.' })
+      return
+    }
+    setSubmitting(true)
+    try {
+      await authApi.forgotPassword({ email }, captcha.token)
+      onSent(email)
+    } catch (err) {
+      captcha.reset()
+      const fields = apiFieldErrors(err)
+      setFieldErrors(fields)
+      if (Object.keys(fields).length === 0) setError(apiErrorMessage(err))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -107,8 +117,9 @@ function ForgotPasswordPage() {
             aria-invalid={!!fieldErrors.email}
           />
         </Field>
+        {captcha.widget}
         <FormError message={error} />
-        <Button type="submit" size="lg" disabled={submitting}>
+        <Button type="submit" size="lg" disabled={submitting || !captcha.ready}>
           {submitting ? 'Enviando…' : 'Enviar link'}
         </Button>
       </form>
