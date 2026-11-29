@@ -1,0 +1,22 @@
+# Front-end da Nummia servido pelo Nginx, repassando /api para o back-end.
+#
+#   docker compose up -d --build
+#
+# Acesse http://localhost:3000. Por padrão o back-end é procurado na porta 8080
+# da própria máquina (onde o container do Nummia-Back publica a API).
+services:
+  front:
+    build:
+      context: .
+      args:
+        VITE_API_URL: /
+    image: nummia-front
+    container_name: nummia-front
+    ports:
+      - '${FRONT_PORT:-3000}:80'
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:8080}
+    extra_hosts:
+      # Faz "host.docker.internal" apontar para a máquina também no Linux.
+      - 'host.docker.internal:host-gateway'
+    restart: unless-stopped

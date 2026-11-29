@@ -73,16 +73,33 @@ npm run build
 npm run preview
 ```
 
-## Run with Docker
+## Rodar com Docker (front + API no mesmo endereço)
 
-The included Dockerfile builds the frontend and serves the production files with Nginx. From the project directory, build the image and start a container:
+A imagem compila o front e o serve com Nginx, que também repassa `/api` (e o Swagger) para o back-end. Front e API ficam na mesma origem: não precisa de CORS e um único túnel (ngrok, Cloudflare, Tailscale) publica os dois.
+
+1. Suba o [Nummia-Back](https://github.com/LukeFalcox/Nummia-Back) publicando a porta 8080 na máquina.
+2. Na pasta do front:
+   ```sh
+   docker compose up -d --build
+   ```
+3. Acesse [http://localhost:3000](http://localhost:3000). O container reinicia sozinho com o Docker (`restart: unless-stopped`).
+
+Configuração (variáveis no ambiente ou num `.env` ao lado do `docker-compose.yml`):
+
+| Variável | Padrão | Para quê |
+| --- | --- | --- |
+| `FRONT_PORT` | `3000` | Porta da máquina onde o front fica disponível |
+| `API_UPSTREAM` | `http://host.docker.internal:8080` | Para onde o Nginx repassa `/api`. Se o back-end estiver na mesma rede Docker, use o nome do container (ex.: `http://nummia-back:8080`) |
+
+O `.env` do Vite não entra na imagem: a URL da API é definida no build pelo argumento `VITE_API_URL` (padrão `/`, mesma origem). Para uma imagem em modo demonstração, sem back-end: `docker build --build-arg VITE_USE_MOCKS=true -t nummia-front .`
+
+Comandos úteis:
 
 ```sh
-docker build -t nummia .
-docker run --rm -p 8080:80 nummia
+docker compose logs -f front     # acompanhar os logs
+docker compose up -d --build     # atualizar depois de um git pull
+docker compose down              # parar e remover o container
 ```
-
-Open [http://localhost:8080](http://localhost:8080). The container listens on port 80; the command maps it to port 8080 on your machine. Press `Ctrl+C` to stop it.
 
 ## Deploy to GitHub Pages
 
