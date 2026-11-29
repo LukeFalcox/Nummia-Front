@@ -21,19 +21,29 @@ export function useAsync<T>(
   })
   const fnRef = useRef(fn)
   fnRef.current = fn
+  // Identifica a chamada mais recente: respostas de chamadas anteriores que
+  // cheguem depois (ex.: trocar de mês rapidamente) são descartadas.
+  const latestCall = useRef(0)
 
   const run = useCallback(async () => {
+    const call = ++latestCall.current
     setState((s) => ({ ...s, isLoading: true, error: undefined }))
     try {
       const data = await fnRef.current()
+      if (call !== latestCall.current) return
       setState({ data, error: undefined, isLoading: false })
     } catch (error) {
+      if (call !== latestCall.current) return
       setState((s) => ({ ...s, error, isLoading: false }))
     }
   }, [])
 
   useEffect(() => {
     void run()
+    // Ao desmontar, invalida a chamada em andamento.
+    return () => {
+      latestCall.current++
+    }
   }, deps)
 
   return { ...state, reload: run }
