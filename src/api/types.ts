@@ -52,6 +52,17 @@ export interface LoginRequest {
   password: string
 }
 
+export interface ForgotPasswordRequest {
+  email: string
+}
+
+export interface ResetPasswordRequest {
+  /** Token recebido no link do e-mail (uso único). */
+  token: string
+  /** 8 a 72 caracteres, com letras e números. */
+  newPassword: string
+}
+
 export interface User {
   id: UUID
   name: string

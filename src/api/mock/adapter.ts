@@ -428,6 +428,41 @@ route(
 
 route('post', '/auth/logout', () => undefined, { public: true })
 
+// Modo demonstração: nenhum e-mail é enviado; a tela de "esqueci minha senha"
+// mostra um link com o token abaixo.
+export const MOCK_RESET_TOKEN = 'mock-reset-demo'
+
+route(
+  'post',
+  '/auth/forgot-password',
+  ({ body }) => {
+    if (!emailRule.test(String(body.email ?? '').trim()))
+      validate({ email: 'deve ser um endereço de e-mail bem formado' })
+    return undefined
+  },
+  { public: true },
+)
+
+route(
+  'post',
+  '/auth/reset-password',
+  ({ body }) => {
+    const password = String(body.newPassword ?? '')
+    if (!passwordRule.test(password))
+      validate({
+        newPassword: 'deve ter de 8 a 72 caracteres, com letras e números',
+      })
+    if (body.token !== MOCK_RESET_TOKEN)
+      throw new HttpError(
+        422,
+        'Link de redefinição inválido ou expirado. Solicite um novo.',
+      )
+    db.password = password
+    return undefined
+  },
+  { public: true },
+)
+
 // Usuário
 route('get', '/users/me', () => db.user)
 route('put', '/users/me', ({ body }) => {
