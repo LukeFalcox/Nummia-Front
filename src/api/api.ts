@@ -38,11 +38,15 @@ import type {
   Page,
   PeriodComparison,
   Recommendation,
+  RecoveryCodes,
   RegisterRequest,
   ResetPasswordRequest,
   Transaction,
   TransactionFilters,
   TransactionRequest,
+  TwoFactorChallengeResponse,
+  TwoFactorSetup,
+  TwoFactorStatus,
   UUID,
   UpdateProfileRequest,
   User,
@@ -197,12 +201,23 @@ export const authApi = {
     tokenStorage.save(data)
     return data
   },
+  /** Com 2FA ativada, devolve um desafio em vez dos tokens (ver loginTwoFactor). */
   async login(body: LoginRequest, captchaToken?: string) {
-    const { data } = await http.post<AuthResponse>(
+    const { data } = await http.post<AuthResponse | TwoFactorChallengeResponse>(
       '/auth/login',
       body,
       captcha(captchaToken),
     )
+    if ('twoFactorRequired' in data) return data
+    tokenStorage.save(data)
+    return data
+  },
+  /** Segunda etapa do login: código do app autenticador ou de recuperação. */
+  async loginTwoFactor(challengeToken: string, code: string) {
+    const { data } = await http.post<AuthResponse>('/auth/login/2fa', {
+      challengeToken,
+      code,
+    })
     tokenStorage.save(data)
     return data
   },
@@ -228,6 +243,24 @@ export const userApi = {
     http.put<void>('/users/me/password', body),
   deleteAccount: (password: string) =>
     http.delete<void>('/users/me', { data: { password } }),
+}
+
+/** Verificação em duas etapas (app autenticador). */
+export const twoFactorApi = {
+  status: () => http.get<TwoFactorStatus>('/users/me/2fa').then((r) => r.data),
+  /** Gera o segredo e o QR code; a 2FA só é ativada em enable(). */
+  setup: () =>
+    http.post<TwoFactorSetup>('/users/me/2fa/setup', {}).then((r) => r.data),
+  enable: (code: string) =>
+    http
+      .post<RecoveryCodes>('/users/me/2fa/enable', { code })
+      .then((r) => r.data),
+  disable: (password: string, code: string) =>
+    http.post<void>('/users/me/2fa/disable', { password, code }),
+  regenerateRecoveryCodes: (code: string) =>
+    http
+      .post<RecoveryCodes>('/users/me/2fa/recovery-codes', { code })
+      .then((r) => r.data),
 }
 
 export const accountApi = {

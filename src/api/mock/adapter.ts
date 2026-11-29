@@ -494,6 +494,47 @@ route('put', '/users/me/password', ({ body }) => {
   db.password = String(body.newPassword)
   return undefined
 })
+// Verificação em duas etapas (demonstração): o código "123456" é sempre aceito,
+// e o login simulado não pede a segunda etapa.
+const MOCK_TOTP_CODE = '123456'
+const mockRecoveryCodes = () =>
+  Array.from({ length: 10 }, (_, i) => `demo${i}-codigo`.slice(0, 11))
+let mockTwoFactorEnabledAt: string | undefined
+
+function requireMockCode(code: unknown) {
+  if (code !== MOCK_TOTP_CODE)
+    throw new HttpError(422, 'Código inválido. (Demo: use o código 123456.)')
+}
+
+route('get', '/users/me/2fa', () => ({
+  enabled: db.user.twoFactorEnabled,
+  enabledAt: mockTwoFactorEnabledAt,
+  recoveryCodesRemaining: db.user.twoFactorEnabled ? 10 : 0,
+}))
+route('post', '/users/me/2fa/setup', () => ({
+  secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+  otpauthUri:
+    'otpauth://totp/Nummia:demo%40nummia.app?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Nummia',
+}))
+route('post', '/users/me/2fa/enable', ({ body }) => {
+  requireMockCode(body.code)
+  db.user.twoFactorEnabled = true
+  mockTwoFactorEnabledAt = new Date().toISOString()
+  return { recoveryCodes: mockRecoveryCodes() }
+})
+route('post', '/users/me/2fa/disable', ({ body }) => {
+  if (body.password !== db.password)
+    throw new HttpError(422, 'Senha incorreta.')
+  requireMockCode(body.code)
+  db.user.twoFactorEnabled = false
+  mockTwoFactorEnabledAt = undefined
+  return undefined
+})
+route('post', '/users/me/2fa/recovery-codes', ({ body }) => {
+  requireMockCode(body.code)
+  return { recoveryCodes: mockRecoveryCodes() }
+})
+
 route('delete', '/users/me', ({ body }) => {
   if (body.password !== db.password)
     throw new HttpError(

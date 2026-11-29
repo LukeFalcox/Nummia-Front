@@ -72,7 +72,36 @@ export interface User {
   monthlyIncome?: number
   aiAssistantEnabled: boolean
   notificationsEnabled: boolean
+  /** Verificação em duas etapas (app autenticador) ativada. */
+  twoFactorEnabled: boolean
   createdAt: ISODateTime
+}
+
+/** Login de conta com 2FA: senha correta, falta o código do app autenticador. */
+export interface TwoFactorChallengeResponse {
+  twoFactorRequired: true
+  /** Enviar junto com o código em POST /auth/login/2fa. */
+  challengeToken: string
+  /** Segundos até o desafio expirar. */
+  expiresIn: number
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean
+  enabledAt?: ISODateTime
+  recoveryCodesRemaining: number
+}
+
+export interface TwoFactorSetup {
+  /** Segredo em Base32, para digitar manualmente no app. */
+  secret: string
+  /** URI otpauth:// para o QR code. */
+  otpauthUri: string
+}
+
+export interface RecoveryCodes {
+  /** Mostrados uma única vez. */
+  recoveryCodes: Array<string>
 }
 
 export interface AuthResponse {
