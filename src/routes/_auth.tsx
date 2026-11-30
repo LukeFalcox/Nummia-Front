@@ -2,6 +2,7 @@ import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { Bot, PieChart, ShieldCheck } from 'lucide-react'
 import { Logo } from '#/components/brand/logo'
 import { authStore } from '#/features/auth/auth-store'
+import { LegalLinks } from '#/features/legal/legal-page'
 
 export const Route = createFileRoute('/_auth')({
   beforeLoad: () => {
@@ -38,6 +39,7 @@ function AuthLayout() {
             <Outlet />
           </div>
         </div>
+        <LegalLinks className="text-center text-xs text-muted-foreground" />
       </div>
       <div className="relative hidden overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex lg:flex-col lg:justify-center">
         <div className="absolute -top-32 -right-32 size-96 rounded-full bg-sidebar-primary/20 blur-3xl" />

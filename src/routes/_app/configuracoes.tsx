@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { apiErrorMessage, apiFieldErrors, userApi } from '#/api/api'
 import { Field, FormError } from '#/components/form'
@@ -400,7 +400,15 @@ function SettingsPage() {
           <CardTitle>Privacidade e dados (LGPD)</CardTitle>
           <CardDescription>
             Você pode excluir sua conta e todos os seus dados a qualquer
-            momento.
+            momento. Veja como tratamos seus dados na{' '}
+            <Link to="/privacidade" className="text-primary hover:underline">
+              Política de Privacidade
+            </Link>{' '}
+            e nos{' '}
+            <Link to="/termos" className="text-primary hover:underline">
+              Termos de Uso
+            </Link>
+            .
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
