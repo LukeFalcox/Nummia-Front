@@ -128,7 +128,25 @@ function RegisterPage() {
             name="terms"
             className="mt-0.5 size-4 accent-[var(--primary)]"
           />
-          Li e aceito os termos de uso e a política de privacidade (LGPD).
+          <span>
+            Li e aceito os{' '}
+            <Link
+              to="/termos"
+              target="_blank"
+              className="font-medium text-primary hover:underline"
+            >
+              Termos de Uso
+            </Link>{' '}
+            e a{' '}
+            <Link
+              to="/privacidade"
+              target="_blank"
+              className="font-medium text-primary hover:underline"
+            >
+              Política de Privacidade
+            </Link>{' '}
+            (LGPD).
+          </span>
         </label>
         {captcha.widget}
         <FormError message={error} />
