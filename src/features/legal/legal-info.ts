@@ -4,7 +4,7 @@
  */
 export const LEGAL = {
   /** Responsável pelo Nummia (controlador dos dados, art. 5º, VI, da LGPD). */
-  controllerName: '[Nome completo do responsável]',
+  controllerName: 'Luis Henrique Falco',
   contactEmail: 'contato@nummia.app.br',
   siteUrl: 'https://nummia.app.br',
   lastUpdated: '30 de novembro de 2026',
