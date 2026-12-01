@@ -19,8 +19,8 @@ const highlights = [
   },
   {
     icon: Bot,
-    title: 'Assistente com IA',
-    text: 'Pergunte sobre seus gastos e receba recomendações personalizadas.',
+    title: 'Assistente financeiro',
+    text: 'Pergunte sobre seu saldo, gastos e metas e receba a resposta na hora.',
   },
   {
     icon: ShieldCheck,

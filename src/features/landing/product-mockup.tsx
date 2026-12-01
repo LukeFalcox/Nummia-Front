@@ -47,7 +47,7 @@ export function ProductMockup() {
               { icon: Wallet, label: 'Contas' },
               { icon: PieChart, label: 'Categorias' },
               { icon: Target, label: 'Metas' },
-              { icon: Bot, label: 'Assistente IA' },
+              { icon: Bot, label: 'Assistente' },
             ].map(({ icon: Icon, label, active }) => (
               <span
                 key={label}

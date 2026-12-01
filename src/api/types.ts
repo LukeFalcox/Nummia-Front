@@ -393,7 +393,7 @@ export interface Dashboard {
   unreadNotifications: number
 }
 
-// ---------- Assistente de IA ----------
+// ---------- Assistente financeiro ----------
 
 export interface ChatResponse {
   messageId: UUID
