@@ -47,7 +47,7 @@ function freeFeatures(limits: PlanOverview['freeLimits']) {
     'Movimentações, categorias e orçamentos ilimitados',
     'Dashboard e relatórios do mês',
     `Até ${limits.accounts} contas e ${limits.goals} metas ativas`,
-    `${limits.assistantQuestions} perguntas por mês ao Assistente IA`,
+    `${limits.assistantQuestions} perguntas por mês ao assistente`,
   ]
 }
 
@@ -55,7 +55,7 @@ const PREMIUM_FEATURES = [
   'Tudo do plano Grátis',
   'Contas e cartões ilimitados',
   'Metas ilimitadas',
-  'Assistente IA sem limite de perguntas',
+  'Assistente sem limite de perguntas',
 ]
 
 function longDate(value: string) {

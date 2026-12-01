@@ -59,7 +59,7 @@ export function SidebarContent({
       <div className="rounded-xl bg-sidebar-accent p-4 text-sm">
         <div className="mb-1 flex items-center gap-2 font-semibold">
           <Sparkles className="size-4 text-sidebar-primary" />
-          Dica da IA
+          Dica
         </div>
         <p className="text-sidebar-muted">
           Pergunte ao assistente “onde gastei mais este mês?” para receber uma

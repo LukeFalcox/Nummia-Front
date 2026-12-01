@@ -5,7 +5,6 @@ import { Bot, SendHorizontal, ShieldCheck, Trash2 } from 'lucide-react'
 import { apiErrorMessage, apiErrorStatus, assistantApi } from '#/api/api'
 import type { AssistantMessage } from '#/api/types'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
-import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -24,7 +23,7 @@ const initialSuggestions = [
   'Como posso economizar?',
 ]
 
-/** Renderiza apenas **negrito** (sem interpretar HTML vindo da IA). Quebras de linha via white-space: pre-line. */
+/** Renderiza apenas **negrito** (sem interpretar HTML vindo da API). Quebras de linha via white-space: pre-line. */
 function renderText(text: string): ReactNode {
   return text
     .split(/(\*\*[^*]+\*\*)/g)
@@ -45,7 +44,6 @@ function AssistantPage() {
   const [input, setInput] = useState('')
   const [pending, setPending] = useState(false)
   const [disabled, setDisabled] = useState<string | null>(null)
-  const [source, setSource] = useState<'REMOTE' | 'LOCAL' | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -68,7 +66,6 @@ function AssistantPage() {
     setPending(true)
     try {
       const res = await assistantApi.chat(content)
-      setSource(res.source)
       if (res.suggestions.length > 0) setSuggestions(res.suggestions)
       setMessages((m) => [
         ...(m ?? []),
@@ -114,14 +111,6 @@ function AssistantPage() {
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             Assistente financeiro
-            {source === 'LOCAL' && (
-              <Badge
-                variant="outline"
-                title="O serviço de IA ainda não está ligado; respostas geradas por regras locais."
-              >
-                Respostas por regras
-              </Badge>
-            )}
           </h1>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5 shrink-0" />O assistente apenas

@@ -30,7 +30,7 @@ export const mainNav: Array<NavItem> = [
   { to: '/contas', label: 'Contas e cartões', icon: Wallet },
   { to: '/categorias', label: 'Categorias e limites', icon: PieChart },
   { to: '/metas', label: 'Metas', icon: Target },
-  { to: '/assistente', label: 'Assistente IA', icon: Bot },
+  { to: '/assistente', label: 'Assistente', icon: Bot },
 ]
 
 export const secondaryNav: Array<NavItem> = [

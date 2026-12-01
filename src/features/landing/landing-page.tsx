@@ -38,7 +38,7 @@ const brl = (value: number) =>
 
 const NAV = [
   { href: '#recursos', label: 'Recursos' },
-  { href: '#assistente', label: 'Assistente IA' },
+  { href: '#assistente', label: 'Assistente' },
   { href: '#precos', label: 'Preços' },
   { href: '#duvidas', label: 'Dúvidas' },
 ]
@@ -150,8 +150,8 @@ function Hero() {
         <div className="mx-auto max-w-2xl text-center xl:mx-0 xl:text-left">
           <Reveal>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-sidebar-foreground backdrop-blur">
-              <Sparkles className="size-3.5 text-sidebar-primary" />
-              Com assistente de inteligência artificial
+              <ShieldCheck className="size-3.5 text-sidebar-primary" />
+              Sem conectar o banco e sem dar senha
             </span>
           </Reveal>
           <Reveal delay={80}>
@@ -166,8 +166,8 @@ function Hero() {
           <Reveal delay={160}>
             <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-sidebar-muted xl:mx-0">
               Contas, cartões, gastos e metas num só lugar — com alertas antes
-              de estourar o orçamento e um assistente que responde em segundos
-              para onde o seu dinheiro está indo.
+              de estourar o orçamento e um assistente que mostra na hora para
+              onde o seu dinheiro está indo.
             </p>
           </Reveal>
           <Reveal delay={240}>
@@ -444,20 +444,20 @@ function Assistant() {
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 md:px-6 lg:grid-cols-2">
         <Reveal>
           <p className="text-sm font-semibold tracking-wide text-primary uppercase">
-            Assistente IA
+            Assistente financeiro
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-            Pergunte sobre o seu dinheiro como perguntaria a um amigo
+            Pergunte e veja os seus números na hora
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-            “Onde gastei mais este mês?”, “Consigo juntar R$ 5 mil até
-            dezembro?”. O assistente analisa os seus próprios lançamentos e
-            responde em linguagem simples, com sugestões práticas.
+            “Qual é o meu saldo?”, “Onde gastei mais este mês?”, “Como estão
+            minhas metas?”. O assistente responde com os dados das suas contas,
+            sem você abrir nenhum relatório.
           </p>
           <ul className="mt-8 space-y-4">
             {[
-              'Respostas baseadas nos seus dados, não em dicas genéricas',
-              'Sugestões de economia e de limites para cada categoria',
+              'Respostas com os seus números, não com dicas genéricas',
+              'Dicas de economia com base nos seus gastos do mês',
               'Histórico da conversa salvo para consultar depois',
             ].map((item) => (
               <li key={item} className="flex items-start gap-3">
@@ -468,6 +468,10 @@ function Assistant() {
               </li>
             ))}
           </ul>
+          <p className="mt-8 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <Sparkles className="size-3.5 text-primary" />
+            Em breve: respostas com inteligência artificial
+          </p>
         </Reveal>
 
         <Reveal delay={120}>
@@ -480,25 +484,22 @@ function Assistant() {
                 <p className="text-sm font-semibold">Assistente Nummia</p>
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="size-1.5 rounded-full bg-income" />
-                  analisando os seus dados
+                  consultando os seus dados
                 </p>
               </div>
             </div>
             <div className="space-y-4 pt-5 text-sm">
               <ChatBubble from="user">Onde eu mais gastei este mês?</ChatBubble>
               <ChatBubble from="bot">
-                Seus maiores gastos foram <strong>Moradia (R$ 1.950)</strong>,{' '}
+                Em novembro você gastou <strong>R$ 5.130</strong>. Principais
+                categorias: <strong>Moradia (R$ 1.950)</strong>,{' '}
                 <strong>Mercado (R$ 1.330)</strong> e{' '}
-                <strong>Lazer (R$ 1.020)</strong>. Lazer subiu 23% em relação ao
-                mês passado — principalmente em restaurantes.
+                <strong>Lazer (R$ 1.020)</strong>.
               </ChatBubble>
-              <ChatBubble from="user">
-                Quanto preciso guardar para a viagem de dezembro?
-              </ChatBubble>
+              <ChatBubble from="user">Como estão minhas metas?</ChatBubble>
               <ChatBubble from="bot">
-                Faltam <strong>R$ 1.600</strong> para a meta. Guardando{' '}
-                <strong>R$ 400 por mês</strong> você chega lá no prazo. Se
-                reduzir Lazer em 15%, isso sai sem apertar o orçamento.
+                <strong>Viagem de férias</strong>: R$ 3.200 de R$ 4.800 (67%).
+                Guarde <strong>R$ 400 por mês</strong> para cumprir o prazo.
               </ChatBubble>
             </div>
             <p className="mt-5 text-center text-[11px] text-muted-foreground">
@@ -601,7 +602,7 @@ function Pricing() {
     'Tudo do plano Grátis',
     'Contas e cartões ilimitados',
     'Metas ilimitadas',
-    'Assistente IA sem limite de perguntas',
+    'Assistente sem limite de perguntas',
     'Pix, boleto ou cartão',
     'Cancele quando quiser',
   ]
@@ -868,7 +869,7 @@ function Footer() {
         <div className="max-w-xs">
           <Logo />
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Gestão financeira pessoal com inteligência artificial.
+            Controle financeiro pessoal, simples e sem planilhas.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-10 text-sm sm:grid-cols-3">

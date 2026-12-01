@@ -146,7 +146,7 @@ function ProfileCard() {
           <div className="space-y-4 rounded-lg border p-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <Label htmlFor="ai">Assistente de IA</Label>
+                <Label htmlFor="ai">Assistente financeiro</Label>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Permite que o assistente analise suas finanças e responda
                   perguntas.
