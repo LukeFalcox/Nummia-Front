@@ -34,6 +34,12 @@ const providers: Array<{ name: string; purpose: string; place: string }> = [
     purpose: 'Envio de e-mails do sistema (ex.: redefinição de senha)',
     place: 'Estados Unidos (envio pela região de São Paulo)',
   },
+  {
+    name: 'Anthropic',
+    purpose:
+      'Inteligência artificial (Claude) que gera as respostas do assistente',
+    place: 'Estados Unidos',
+  },
 ]
 
 const sections: Array<LegalSection> = [
@@ -66,7 +72,13 @@ const sections: Array<LegalSection> = [
         </li>
         <li>
           <strong>Assistente:</strong> as perguntas que você faz e as respostas
-          geradas, para manter o histórico da conversa.
+          geradas, para manter o histórico da conversa. Para responder, cada
+          pergunta é enviada à Anthropic (Claude) junto com as mensagens
+          recentes da conversa e um resumo dos seus números do mês: saldos,
+          gastos por categoria, limites e metas, com os nomes que você deu a
+          eles. Seu nome, e-mail e CPF nunca são enviados. Pelos termos
+          comerciais da Anthropic, esses dados não são usados para treinar os
+          modelos dela. Você pode desligar o assistente em Configurações.
         </li>
         <li>
           <strong>Assinatura:</strong> plano, status e datas da assinatura. O
