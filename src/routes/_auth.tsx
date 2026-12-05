@@ -1,8 +1,14 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  useRouterState,
+} from '@tanstack/react-router'
 import { Bot, PieChart, ShieldCheck } from 'lucide-react'
 import { Logo } from '#/components/brand/logo'
 import { authStore } from '#/features/auth/auth-store'
 import { LegalLinks } from '#/features/legal/legal-page'
+import { usePageMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/_auth')({
   beforeLoad: () => {
@@ -10,6 +16,24 @@ export const Route = createFileRoute('/_auth')({
   },
   component: AuthLayout,
 })
+
+const PAGES: Record<
+  string,
+  { title: string; description?: string; noindex?: boolean } | undefined
+> = {
+  '/login': {
+    title: 'Entrar',
+    description:
+      'Entre na sua conta do Nummia para acompanhar contas, gastos, limites e metas.',
+  },
+  '/cadastro': {
+    title: 'Criar conta grátis',
+    description:
+      'Crie sua conta grátis no Nummia e organize contas, cartões, gastos e metas em um só lugar, sem conectar o banco.',
+  },
+  '/esqueci-senha': { title: 'Recuperar senha', noindex: true },
+  '/redefinir-senha': { title: 'Redefinir senha', noindex: true },
+}
 
 const highlights = [
   {
@@ -30,6 +54,10 @@ const highlights = [
 ]
 
 function AuthLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const page = PAGES[pathname]
+  usePageMeta({ ...page, path: page?.noindex ? undefined : pathname })
+
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col p-6 md:p-10">

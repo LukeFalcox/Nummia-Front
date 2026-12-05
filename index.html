@@ -7,9 +7,14 @@
       name="description"
       content="Organize contas, cartões, gastos e metas em um só lugar, com alertas antes de estourar o orçamento. Sem conectar o banco. Comece grátis."
     />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#0f2a2b" />
+    <link rel="canonical" href="https://nummia.app.br/" />
+
+    <!-- Prévia em redes sociais (WhatsApp, Instagram, LinkedIn, X...) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Nummia" />
+    <meta property="og:locale" content="pt_BR" />
     <meta property="og:url" content="https://nummia.app.br/" />
     <meta
       property="og:title"
@@ -19,9 +24,28 @@
       property="og:description"
       content="Controle financeiro pessoal com alertas de orçamento e metas, sem dar a senha do banco. Comece grátis."
     />
-    <meta property="og:locale" content="pt_BR" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://nummia.app.br/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Nummia: seu dinheiro, finalmente em ordem. Contas, cartões, gastos e metas num só lugar."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Nummia — seu dinheiro, finalmente em ordem"
+    />
+    <meta
+      name="twitter:description"
+      content="Controle financeiro pessoal com alertas de orçamento e metas, sem dar a senha do banco. Comece grátis."
+    />
+    <meta name="twitter:image" content="https://nummia.app.br/og-image.png" />
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -29,6 +53,64 @@
       rel="stylesheet"
     />
     <title>Nummia — controle financeiro pessoal</title>
+
+    <!-- Dados estruturados para o Google (manter os preços iguais a PRICING em landing-page.tsx) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://nummia.app.br/#organization",
+            "name": "Nummia",
+            "url": "https://nummia.app.br/",
+            "logo": "https://nummia.app.br/icon-512.png",
+            "email": "contato@nummia.app.br"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://nummia.app.br/#website",
+            "name": "Nummia",
+            "url": "https://nummia.app.br/",
+            "inLanguage": "pt-BR",
+            "publisher": { "@id": "https://nummia.app.br/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Nummia",
+            "url": "https://nummia.app.br/",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "pt-BR",
+            "description": "Controle financeiro pessoal: contas, cartões, gastos, limites por categoria e metas, sem conectar o banco.",
+            "publisher": { "@id": "https://nummia.app.br/#organization" },
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Grátis",
+                "price": "0",
+                "priceCurrency": "BRL",
+                "url": "https://nummia.app.br/precos"
+              },
+              {
+                "@type": "Offer",
+                "name": "Premium mensal",
+                "price": "14.90",
+                "priceCurrency": "BRL",
+                "url": "https://nummia.app.br/precos"
+              },
+              {
+                "@type": "Offer",
+                "name": "Premium anual",
+                "price": "149.00",
+                "priceCurrency": "BRL",
+                "url": "https://nummia.app.br/precos"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>

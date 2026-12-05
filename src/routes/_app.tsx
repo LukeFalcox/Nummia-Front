@@ -1,7 +1,14 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  useRouterState,
+} from '@tanstack/react-router'
 import { AppHeader } from '#/components/layout/app-header'
 import { AppSidebar } from '#/components/layout/app-sidebar'
+import { mainNav, secondaryNav } from '#/components/layout/nav-items'
 import { authStore } from '#/features/auth/auth-store'
+import { usePageMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
@@ -17,6 +24,13 @@ export const Route = createFileRoute('/_app')({
 })
 
 function AppLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const page = [...mainNav, ...secondaryNav].find(
+    (item) => item.to === pathname,
+  )
+  // Área logada: título da aba pela página atual e fora dos buscadores.
+  usePageMeta({ title: page?.label, noindex: true })
+
   return (
     <div className="flex min-h-svh">
       <AppSidebar />

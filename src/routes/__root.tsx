@@ -2,6 +2,7 @@ import { Link, Outlet, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { Button } from '#/components/ui/button'
+import { usePageMeta } from '#/lib/seo'
 
 import '../styles.css'
 
@@ -30,6 +31,8 @@ function RootComponent() {
 }
 
 function NotFound() {
+  usePageMeta({ title: 'Página não encontrada', noindex: true })
+
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-3 p-6 text-center">
       <p className="text-5xl font-semibold text-primary">404</p>
@@ -38,7 +41,7 @@ function NotFound() {
         O endereço acessado não existe ou foi movido.
       </p>
       <Button asChild className="mt-2">
-        <Link to="/dashboard">Voltar ao início</Link>
+        <Link to="/">Voltar ao início</Link>
       </Button>
     </div>
   )

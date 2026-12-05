@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { LEGAL } from '#/features/legal/legal-info'
 import { LegalPage, Mail } from '#/features/legal/legal-page'
 import type { LegalSection } from '#/features/legal/legal-page'
+import { usePageMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/termos')({
   component: TermsPage,
@@ -218,6 +219,13 @@ const sections: Array<LegalSection> = [
 ]
 
 function TermsPage() {
+  usePageMeta({
+    title: 'Termos de Uso',
+    description:
+      'Regras de uso do Nummia: planos, pagamento, cancelamento, direito de arrependimento e responsabilidades.',
+    path: '/termos',
+  })
+
   return (
     <LegalPage
       title="Termos de Uso"
