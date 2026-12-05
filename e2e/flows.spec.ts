@@ -1,0 +1,276 @@
+import { expect, test } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+
+/**
+ * Fluxo principal contra o back-end de verdade:
+ * cadastro → login → contas → lançamentos → limite do plano Grátis → assinatura (Asaas) → cancelamento.
+ * Os testes rodam em série e compartilham o mesmo usuário.
+ */
+test.describe.configure({ mode: 'serial' })
+
+const stamp = Date.now()
+const user = {
+  name: 'Teste E2E',
+  email: `e2e+${stamp}@nummia.test`,
+  password: 'Senha1234',
+}
+/** CPF válido gerado para testes. */
+const CPF = '52998224725'
+
+let context: BrowserContext
+let page: Page
+
+test.beforeAll(async ({ browser }) => {
+  context = await browser.newContext()
+  page = await context.newPage()
+})
+
+test.afterAll(async () => {
+  await context.close()
+})
+
+async function goTo(path: string, heading: string | RegExp) {
+  await page.goto(path)
+  await expect(
+    page.getByRole('heading', { name: heading, level: 1 }),
+  ).toBeVisible()
+}
+
+test('cadastro valida o formulário e cria a conta', async () => {
+  await page.goto('/cadastro')
+  await page.getByLabel('Nome').fill(user.name)
+  await page.getByLabel('E-mail').fill(user.email)
+  await page.getByLabel('Senha', { exact: true }).fill('curta')
+  await page.getByLabel('Confirmar senha').fill('outra')
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(
+    page.getByText('Use de 8 a 72 caracteres, com letras e números.'),
+  ).toBeVisible()
+  await expect(page.getByText('As senhas não coincidem.')).toBeVisible()
+
+  await page.getByLabel('Senha', { exact: true }).fill(user.password)
+  await page.getByLabel('Confirmar senha').fill(user.password)
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page.getByText('É preciso aceitar os termos')).toBeVisible()
+
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+
+  // e-mail repetido é recusado
+  const other = await page.context().browser()!.newPage()
+  await other.goto('/cadastro')
+  await other.getByLabel('Nome').fill(user.name)
+  await other.getByLabel('E-mail').fill(user.email)
+  await other.getByLabel('Senha', { exact: true }).fill(user.password)
+  await other.getByLabel('Confirmar senha').fill(user.password)
+  await other.getByRole('checkbox').check()
+  await other.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(
+    other.getByText(/já (está )?cadastrado|já existe|em uso/i),
+  ).toBeVisible()
+  await other.close()
+})
+
+test('sair e entrar de novo, recusando senha errada', async () => {
+  await page.getByRole('button', { name: 'Menu da conta' }).click()
+  await page.getByRole('menuitem', { name: 'Sair' }).click()
+  await expect(page).toHaveURL(/\/login/)
+
+  await page.getByLabel('E-mail').fill(user.email)
+  await page.getByLabel('Senha', { exact: true }).fill('SenhaErrada1')
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByText(/inválid|incorret/i)).toBeVisible()
+
+  await page.getByLabel('Senha', { exact: true }).fill(user.password)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+
+  // a sessão sobrevive a um recarregamento da página
+  await page.reload()
+  await expect(page).toHaveURL(/\/dashboard$/)
+})
+
+async function createAccount(name: string, balance: string) {
+  await page
+    .getByRole('button', { name: /Nova conta/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nome').fill(name)
+  await dialog.getByLabel('Saldo inicial (R$)').fill(balance)
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+}
+
+test('contas: cria duas e bate no limite do plano Grátis na terceira', async () => {
+  await goTo('/contas', 'Contas e cartões')
+  await createAccount('Carteira', '1000')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByText('Carteira', { exact: true })).toBeVisible()
+  await createAccount('Banco', '500,50')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByText('Banco', { exact: true })).toBeVisible()
+
+  await createAccount('Poupança', '0')
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByText(/limite|Premium/i)
+      .first(),
+  ).toBeVisible()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Cancelar' })
+    .click()
+})
+
+async function newTransaction(opts: {
+  type?: 'Despesa' | 'Receita' | 'Transferência'
+  description: string
+  amount: string
+  account?: string
+  destination?: string
+}) {
+  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  const dialog = page.getByRole('dialog')
+  if (opts.type) await dialog.getByRole('tab', { name: opts.type }).click()
+  await dialog.getByLabel('Descrição').fill(opts.description)
+  await dialog.getByLabel('Valor (R$)').fill(opts.amount)
+  if (opts.account)
+    await dialog
+      .getByLabel(/^Conta( de origem)?$/)
+      .selectOption({ label: opts.account })
+  if (opts.destination)
+    await dialog
+      .getByLabel('Conta de destino')
+      .selectOption({ label: opts.destination })
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('lançamentos: receita, despesa, transferência, edição e exclusão', async () => {
+  await goTo('/movimentacoes', 'Movimentações')
+  await newTransaction({
+    type: 'Receita',
+    description: 'Salário E2E',
+    amount: '3000',
+    account: 'Carteira',
+  })
+  await newTransaction({
+    description: 'Supermercado E2E',
+    amount: '150,75',
+    account: 'Carteira',
+  })
+  await newTransaction({
+    type: 'Transferência',
+    description: 'Reserva E2E',
+    amount: '200',
+    account: 'Carteira',
+    destination: 'Banco',
+  })
+  await expect(page.getByText('Salário E2E')).toBeVisible()
+  await expect(page.getByText('Supermercado E2E')).toBeVisible()
+  await expect(page.getByText('Reserva E2E')).toBeVisible()
+
+  // edição
+  await page.getByRole('button', { name: 'Ações de Supermercado E2E' }).click()
+  await page.getByRole('menuitem', { name: /Editar/ }).click()
+  await page.getByRole('dialog').getByLabel('Valor (R$)').fill('99,90')
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByText(/99,90/).first()).toBeVisible()
+
+  // busca
+  await page.getByPlaceholder('Buscar descrição…').fill('Salário')
+  await expect(page.getByText('Supermercado E2E')).toBeHidden()
+  await expect(page.getByText('Salário E2E')).toBeVisible()
+  await page.getByPlaceholder('Buscar descrição…').fill('')
+
+  // exclusão
+  page.once('dialog', (d) => {
+    expect(d.message()).toBe('Excluir "Reserva E2E"?')
+    void d.accept()
+  })
+  await page.getByRole('button', { name: 'Ações de Reserva E2E' }).click()
+  await page.getByRole('menuitem', { name: /Excluir/ }).click()
+  await expect(page.getByText('Reserva E2E')).toBeHidden()
+
+  // saldos: Carteira 1000 + 3000 - 99,90 = 3900,10; Banco 500,50
+  await goTo('/contas', 'Contas e cartões')
+  await expect(page.getByText(/3\.900,10/).first()).toBeVisible()
+  await expect(page.getByText(/500,50/).first()).toBeVisible()
+
+  // dashboard mostra o mês
+  await goTo('/dashboard', /Olá|Dashboard|Visão geral/)
+  await expect(page.getByText(/3\.000,00/).first()).toBeVisible()
+})
+
+test('assinatura: checkout no Asaas, pagamento e liberação do Premium', async () => {
+  await goTo('/planos', 'Planos')
+  await expect(page.getByText('Seu plano:')).toBeVisible()
+  await expect(page.getByText('Grátis').first()).toBeVisible()
+
+  await page.getByRole('radio', { name: 'Mensal' }).click()
+  await page.getByRole('button', { name: 'Assinar o Premium' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('CPF ou CNPJ').fill('11111111111')
+  await dialog
+    .getByRole('button', { name: 'Continuar para o pagamento' })
+    .click()
+  await expect(dialog.getByText('CPF ou CNPJ inválido.')).toBeVisible()
+
+  await dialog.getByLabel('CPF ou CNPJ').fill(CPF)
+  await expect(dialog.getByLabel('CPF ou CNPJ')).toHaveValue('529.982.247-25')
+  const popup = page.waitForEvent('popup')
+  await dialog
+    .getByRole('button', { name: 'Continuar para o pagamento' })
+    .click()
+  await expect(dialog.getByText('Fatura criada')).toBeVisible()
+  const invoiceLink = dialog.getByRole('link', {
+    name: /Abrir página de pagamento/,
+  })
+  const invoiceUrl = await invoiceLink.getAttribute('href')
+  expect(invoiceUrl).toMatch(/^http:\/\/localhost:4010\/i\/pay_/)
+  // a página de pagamento abre numa aba nova, mesmo depois da espera pela API
+  const opened = await popup
+  await expect(opened).toHaveURL(invoiceUrl!)
+  await opened.close()
+  await dialog
+    .getByRole('button', { name: 'Fechar', exact: true })
+    .first()
+    .click()
+
+  // enquanto não paga: pendente, com link da fatura
+  await expect(page.getByText(/aguardando|pendente/i).first()).toBeVisible()
+
+  // paga na fatura do Asaas (simulador), que dispara o webhook para o back-end
+  const invoice = await context.newPage()
+  await invoice.goto(invoiceUrl!)
+  await invoice.getByRole('button', { name: 'Pagar' }).click()
+  await expect(invoice.getByTestId('webhook')).toHaveText('webhook 200')
+  await invoice.close()
+
+  await page.reload()
+  await expect(page.getByText(/Premium mensal pago até/)).toBeVisible()
+
+  // com o Premium, a terceira conta passa
+  await goTo('/contas', 'Contas e cartões')
+  await createAccount('Poupança', '0')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByText('Poupança', { exact: true })).toBeVisible()
+})
+
+test('assinatura: cancelamento mantém o Premium até o fim do período', async () => {
+  await goTo('/planos', 'Planos')
+  await page.getByRole('button', { name: /Cancelar assinatura/ }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Cancelar assinatura' })
+    .click()
+  await expect(
+    page.getByText(/Assinatura cancelada\. O Premium continua até/),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Reativar a assinatura' }),
+  ).toBeVisible()
+})
