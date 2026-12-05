@@ -1,7 +1,7 @@
 /**
  * Back-end simulado para o modo demonstração. Implementa os mesmos endpoints,
  * formatos e erros (ProblemDetail) do Nummia-Back, em memória, para que as telas
- * funcionem sem servidor (ex.: GitHub Pages). NÃO é usado com VITE_API_URL definida.
+ * funcionem sem servidor (modo demonstração). NÃO é usado com VITE_API_URL definida.
  */
 import { AxiosError, AxiosHeaders } from 'axios'
 import type {
