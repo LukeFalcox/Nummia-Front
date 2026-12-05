@@ -22,12 +22,13 @@ import {
 import { Logo } from '#/components/brand/logo'
 import { Button } from '#/components/ui/button'
 import { LEGAL } from '#/features/legal/legal-info'
+import { usePageMeta } from '#/lib/seo'
 import { cn } from '#/lib/utils'
 import { ProductMockup } from './product-mockup'
 import { Reveal } from './reveal'
 
 /** Valores e limites dos planos — manter iguais a `nummia.billing` no application.yml do back-end. */
-const PRICING = {
+export const PRICING = {
   monthly: 14.9,
   yearly: 149,
   free: { accounts: 2, goals: 2, assistantQuestions: 10 },
@@ -37,13 +38,15 @@ const brl = (value: number) =>
   value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 const NAV = [
-  { href: '#recursos', label: 'Recursos' },
-  { href: '#assistente', label: 'Assistente' },
-  { href: '#precos', label: 'Preços' },
-  { href: '#duvidas', label: 'Dúvidas' },
+  { hash: 'recursos', label: 'Recursos' },
+  { hash: 'assistente', label: 'Assistente' },
+  { hash: 'precos', label: 'Preços' },
+  { hash: 'duvidas', label: 'Dúvidas' },
 ]
 
 export function LandingPage() {
+  usePageMeta({ path: '/' })
+
   return (
     <div className="min-h-svh bg-background text-foreground">
       <Header />
@@ -64,7 +67,7 @@ export function LandingPage() {
 
 /* ------------------------------------------------------------------ */
 
-function Header() {
+export function Header() {
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -83,18 +86,19 @@ function Header() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
-        <a href="#topo" aria-label="Nummia — início">
+        <Link to="/" hash="topo" aria-label="Nummia — início">
           <Logo className="text-white" />
-        </a>
+        </Link>
         <nav className="hidden items-center gap-1 md:flex">
           {NAV.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
+            <Link
+              key={item.hash}
+              to="/"
+              hash={item.hash}
               className="rounded-md px-3 py-2 text-sm text-sidebar-muted transition-colors hover:text-white"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="flex items-center gap-2">
@@ -244,7 +248,7 @@ function TrustStrip() {
 
 /* ------------------------------------------------------------------ */
 
-function SectionHeading({
+export function SectionHeading({
   eyebrow,
   title,
   text,
@@ -583,7 +587,7 @@ function HowItWorks() {
 
 /* ------------------------------------------------------------------ */
 
-function Pricing() {
+export function Pricing({ standalone = false }: { standalone?: boolean }) {
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('yearly')
   const yearlyPerMonth = PRICING.yearly / 12
   const savedMonths = Math.round(
@@ -610,14 +614,19 @@ function Pricing() {
   return (
     <section
       id="precos"
-      className="relative scroll-mt-16 overflow-hidden border-y bg-muted/40 py-24 md:py-32"
+      className={cn(
+        'relative scroll-mt-16 overflow-hidden',
+        standalone ? 'pb-8' : 'border-y bg-muted/40 py-24 md:py-32',
+      )}
     >
       <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <SectionHeading
-          eyebrow="Preços"
-          title="Comece grátis. Evolua quando quiser."
-          text="Sem fidelidade e sem letras miúdas. Você pode mudar de plano ou cancelar a qualquer momento."
-        />
+        {!standalone && (
+          <SectionHeading
+            eyebrow="Preços"
+            title="Comece grátis. Evolua quando quiser."
+            text="Sem fidelidade e sem letras miúdas. Você pode mudar de plano ou cancelar a qualquer momento."
+          />
+        )}
 
         <Reveal className="mt-10 flex justify-center">
           <div
@@ -733,6 +742,18 @@ function Pricing() {
             </div>
           </Reveal>
         </div>
+
+        {!standalone && (
+          <p className="mt-10 text-center text-sm">
+            <Link
+              to="/precos"
+              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+            >
+              Comparar os planos em detalhe
+              <ArrowRight className="size-4" />
+            </Link>
+          </p>
+        )}
       </div>
     </section>
   )
@@ -760,7 +781,12 @@ function PlanList({ items, dark }: { items: Array<string>; dark?: boolean }) {
 
 /* ------------------------------------------------------------------ */
 
-const FAQ = [
+export interface FaqItem {
+  q: string
+  a: string
+}
+
+const FAQ: Array<FaqItem> = [
   {
     q: 'Preciso conectar minha conta do banco?',
     a: 'Não. No Nummia você registra suas contas e lançamentos do jeito que preferir, sem dar senha ou acesso do banco a ninguém. Você decide o que entra.',
@@ -787,13 +813,19 @@ const FAQ = [
   },
 ]
 
-function Faq() {
+export function Faq({
+  items = FAQ,
+  title = 'Perguntas frequentes',
+}: {
+  items?: Array<FaqItem>
+  title?: string
+}) {
   return (
     <section id="duvidas" className="scroll-mt-16 py-24 md:py-32">
       <div className="mx-auto max-w-3xl px-4 md:px-6">
-        <SectionHeading eyebrow="Dúvidas" title="Perguntas frequentes" />
+        <SectionHeading eyebrow="Dúvidas" title={title} />
         <div className="mt-12 divide-y rounded-2xl border bg-card">
-          {FAQ.map((item, i) => (
+          {items.map((item, i) => (
             <Reveal key={item.q} delay={i * 40}>
               <details className="group px-6 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left font-medium">
@@ -823,7 +855,7 @@ function Faq() {
 
 /* ------------------------------------------------------------------ */
 
-function FinalCta() {
+export function FinalCta() {
   return (
     <section className="px-4 pb-24 md:px-6 md:pb-32">
       <Reveal>
@@ -862,7 +894,7 @@ function FinalCta() {
   )
 }
 
-function Footer() {
+export function Footer() {
   return (
     <footer className="border-t bg-card">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 md:flex-row md:items-start md:justify-between md:px-6">
@@ -874,9 +906,13 @@ function Footer() {
         </div>
         <div className="grid grid-cols-2 gap-10 text-sm sm:grid-cols-3">
           <FooterColumn title="Produto">
-            <a href="#recursos">Recursos</a>
-            <a href="#precos">Preços</a>
-            <a href="#duvidas">Dúvidas</a>
+            <Link to="/" hash="recursos">
+              Recursos
+            </Link>
+            <Link to="/precos">Preços</Link>
+            <Link to="/" hash="duvidas">
+              Dúvidas
+            </Link>
           </FooterColumn>
           <FooterColumn title="Conta">
             <Link to="/login">Entrar</Link>

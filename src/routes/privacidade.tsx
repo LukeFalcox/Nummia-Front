@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { LEGAL } from '#/features/legal/legal-info'
 import { LegalPage, Mail } from '#/features/legal/legal-page'
 import type { LegalSection } from '#/features/legal/legal-page'
+import { usePageMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/privacidade')({
   component: PrivacyPage,
@@ -289,6 +290,13 @@ const sections: Array<LegalSection> = [
 ]
 
 function PrivacyPage() {
+  usePageMeta({
+    title: 'Política de Privacidade',
+    description:
+      'Como o Nummia coleta, usa e protege os seus dados pessoais, em conformidade com a LGPD.',
+    path: '/privacidade',
+  })
+
   return (
     <LegalPage
       title="Política de Privacidade"
