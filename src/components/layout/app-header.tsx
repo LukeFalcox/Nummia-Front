@@ -76,7 +76,10 @@ export function AppHeader() {
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <button
+            aria-label="Menu da conta"
+            className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
             <Avatar className="size-9">
               <AvatarFallback>{getInitials(user?.name ?? '?')}</AvatarFallback>
             </Avatar>
