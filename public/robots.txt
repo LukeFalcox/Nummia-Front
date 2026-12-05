@@ -1,0 +1,16 @@
+# https://nummia.app.br
+User-agent: *
+Allow: /
+# Área logada e telas de senha: sem conteúdo público
+Disallow: /dashboard
+Disallow: /movimentacoes
+Disallow: /contas
+Disallow: /categorias
+Disallow: /metas
+Disallow: /assistente
+Disallow: /planos
+Disallow: /configuracoes
+Disallow: /esqueci-senha
+Disallow: /redefinir-senha
+
+Sitemap: https://nummia.app.br/sitemap.xml
