@@ -429,12 +429,17 @@ function CheckoutDialog({
     }
     setSubmitting(true)
     setError(null)
+    // A aba precisa ser aberta ainda no clique: depois do await, Safari e outros
+    // navegadores bloqueiam o pop-up. Ela recebe o endereço da fatura quando chega.
+    const tab = window.open('', '_blank')
+    if (tab) tab.opener = null
     try {
       const result = await billingApi.checkout({ cycle, cpfCnpj: cpf })
       setInvoiceUrl(result.invoiceUrl)
       onCreated()
-      window.open(result.invoiceUrl, '_blank', 'noopener')
+      if (tab) tab.location.href = result.invoiceUrl
     } catch (err) {
+      tab?.close()
       setError(apiErrorMessage(err))
     } finally {
       setSubmitting(false)

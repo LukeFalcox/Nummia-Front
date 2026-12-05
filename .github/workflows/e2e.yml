@@ -1,0 +1,95 @@
+name: E2E
+
+# Fluxo cadastro → login → lançamentos → assinatura no navegador, contra o
+# Nummia-Back de verdade (PostgreSQL) e um simulador do Asaas.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      back_ref:
+        description: Branch ou tag do Nummia-Back
+        default: main
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nummia
+          POSTGRES_PASSWORD: nummia
+          POSTGRES_DB: nummia
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U nummia" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BACKEND_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: LukeFalcox/Nummia-Back
+          ref: ${{ github.event.inputs.back_ref || 'main' }}
+          path: backend
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build do back-end
+        working-directory: backend
+        run: ./mvnw -B -q -DskipTests package
+
+      - name: Sobe o back-end
+        working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: prod,supabase
+          DB_URL: jdbc:postgresql://localhost:5432/nummia
+          DB_USERNAME: nummia
+          DB_PASSWORD: nummia
+          JWT_SECRET: e2e-secret-e2e-secret-e2e-secret-0123456789
+          CORS_ALLOWED_ORIGINS: http://localhost:5173
+          ASAAS_API_KEY: e2e-asaas-key
+          ASAAS_BASE_URL: http://localhost:4010/v3
+          ASAAS_WEBHOOK_TOKEN: e2e-webhook-token
+          RATE_LIMIT_ENABLED: 'false'
+        run: |
+          nohup java -jar target/*.jar > ../backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/actuator/health && exit 0
+            sleep 2
+          done
+          cat ../backend.log
+          exit 1
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Testes E2E
+        run: npm run test:e2e
+
+      - name: Log do back-end
+        if: failure()
+        run: cat backend.log
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

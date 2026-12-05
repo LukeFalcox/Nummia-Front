@@ -72,17 +72,29 @@ export function TransactionFormDialog({
     setError(null)
     setFieldErrors({})
     setAccounts(null)
-    accountApi
-      .list()
-      .then(setAccounts, (e: unknown) => setError(apiErrorMessage(e)))
+    let current = true
+    accountApi.list().then(
+      (list) => current && setAccounts(list),
+      (e: unknown) => current && setError(apiErrorMessage(e)),
+    )
+    return () => {
+      current = false
+    }
   }, [open, transaction])
 
   useEffect(() => {
     if (!open || type === 'TRANSFER') return
     setCategories(null)
-    categoryApi
-      .list(type)
-      .then(setCategories, (e: unknown) => setError(apiErrorMessage(e)))
+    // Ao reabrir o diálogo, o tipo anterior ainda dispara uma busca antes de voltar
+    // para o padrão: só a resposta do tipo atual pode preencher a lista.
+    let current = true
+    categoryApi.list(type).then(
+      (list) => current && setCategories(list),
+      (e: unknown) => current && setError(apiErrorMessage(e)),
+    )
+    return () => {
+      current = false
+    }
   }, [open, type])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
