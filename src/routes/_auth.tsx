@@ -1,10 +1,12 @@
+import { useEffect } from 'react'
 import {
   Outlet,
   createFileRoute,
   redirect,
   useRouterState,
 } from '@tanstack/react-router'
-import { Bot, PieChart, ShieldCheck } from 'lucide-react'
+import { Bot, Loader2, PieChart, ShieldCheck } from 'lucide-react'
+import { useServerWaking, wakeServer } from '#/api/server-wakeup'
 import { Logo } from '#/components/brand/logo'
 import { authStore } from '#/features/auth/auth-store'
 import { LegalLinks } from '#/features/legal/legal-page'
@@ -57,6 +59,10 @@ function AuthLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const page = PAGES[pathname]
   usePageMeta({ ...page, path: page?.noindex ? undefined : pathname })
+  // Acorda a API enquanto a pessoa preenche o formulário (cold start do Render).
+  useEffect(() => {
+    void wakeServer()
+  }, [])
 
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
@@ -65,6 +71,7 @@ function AuthLayout() {
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-sm">
             <Outlet />
+            <ServerWakeNotice />
           </div>
         </div>
         <LegalLinks className="text-center text-xs text-muted-foreground" />
@@ -92,5 +99,23 @@ function AuthLayout() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Aviso mostrado enquanto a API demora para acordar. */
+function ServerWakeNotice() {
+  const waking = useServerWaking()
+  if (!waking) return null
+  return (
+    <p
+      role="status"
+      className="mt-4 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
+    >
+      <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" />
+      <span>
+        Conectando ao servidor. Na primeira visita isso pode levar até um
+        minuto; não feche a página.
+      </span>
+    </p>
   )
 }
