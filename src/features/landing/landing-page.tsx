@@ -15,7 +15,6 @@ import {
   PieChart,
   ScanSearch,
   ShieldCheck,
-  Sparkles,
   Target,
   Wallet,
 } from 'lucide-react'
@@ -472,10 +471,6 @@ function Assistant() {
               </li>
             ))}
           </ul>
-          <p className="mt-8 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-            <Sparkles className="size-3.5 text-primary" />
-            Em breve: respostas com inteligência artificial
-          </p>
         </Reveal>
 
         <Reveal delay={120}>
