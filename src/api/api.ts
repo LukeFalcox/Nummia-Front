@@ -9,6 +9,11 @@ import axios from 'axios'
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { env } from '#/lib/env'
 import { mockAdapter } from './mock/adapter'
+import {
+  markServerReachable,
+  markServerUnreachable,
+  wakeServer,
+} from './server-wakeup'
 import type {
   Account,
   AccountRequest,
@@ -130,11 +135,36 @@ async function refreshAccessToken(): Promise<string> {
   return data.accessToken
 }
 
+/** Sem resposta (rede/timeout) ou gateway do Render enquanto a API acorda. */
+function isServerUnavailable(error: AxiosError) {
+  const status = error.response?.status
+  return !error.response || status === 502 || status === 503 || status === 504
+}
+
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    markServerReachable()
+    return response
+  },
   async (error: AxiosError) => {
     const original = error.config as
-      (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
+      | (InternalAxiosRequestConfig & { _retry?: boolean; _woke?: boolean })
+      | undefined
+    if (error.response && !isServerUnavailable(error)) markServerReachable()
+    // API hibernada (cold start do Render): espera acordar e repete uma vez.
+    // Só para GET, que pode ser repetido sem efeito colateral.
+    if (
+      original &&
+      !original._woke &&
+      original.method?.toLowerCase() === 'get' &&
+      axios.isAxiosError(error) &&
+      error.code !== 'ERR_CANCELED' &&
+      isServerUnavailable(error)
+    ) {
+      original._woke = true
+      markServerUnreachable()
+      if (await wakeServer()) return http(original)
+    }
     const isAuthCall = original?.url?.startsWith('/auth/')
     if (
       error.response?.status === 401 &&
@@ -172,7 +202,13 @@ export function apiErrorMessage(error: unknown): string {
     const data = problem(error)
     if (data?.errors) return Object.values(data.errors).join('\n')
     if (data?.detail) return data.detail
-    if (!error.response) return 'Não foi possível conectar ao servidor.'
+    if (!error.response) {
+      if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
+        return 'O servidor demorou para responder. Tente novamente em instantes.'
+      return 'Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.'
+    }
+    if ([502, 503, 504].includes(error.response.status))
+      return 'O servidor está iniciando. Aguarde alguns segundos e tente novamente.'
   }
   return 'Ocorreu um erro inesperado.'
 }
@@ -195,6 +231,7 @@ function captcha(token?: string) {
 
 export const authApi = {
   async register(body: RegisterRequest, captchaToken?: string) {
+    await wakeServer()
     const { data } = await http.post<AuthResponse>(
       '/auth/register',
       body,
@@ -205,6 +242,7 @@ export const authApi = {
   },
   /** Com 2FA ativada, devolve um desafio em vez dos tokens (ver loginTwoFactor). */
   async login(body: LoginRequest, captchaToken?: string) {
+    await wakeServer()
     const { data } = await http.post<AuthResponse | TwoFactorChallengeResponse>(
       '/auth/login',
       body,
@@ -230,11 +268,18 @@ export const authApi = {
       await http.post('/auth/logout', { refreshToken }).catch(() => undefined)
   },
   /** Sempre responde 204, exista ou não uma conta com o e-mail. */
-  forgotPassword: (body: ForgotPasswordRequest, captchaToken?: string) =>
-    http.post<void>('/auth/forgot-password', body, captcha(captchaToken)),
+  forgotPassword: async (
+    body: ForgotPasswordRequest,
+    captchaToken?: string,
+  ) => {
+    await wakeServer()
+    return http.post<void>('/auth/forgot-password', body, captcha(captchaToken))
+  },
   /** Troca a senha com o token do e-mail; encerra todas as sessões abertas. */
-  resetPassword: (body: ResetPasswordRequest) =>
-    http.post<void>('/auth/reset-password', body),
+  resetPassword: async (body: ResetPasswordRequest) => {
+    await wakeServer()
+    return http.post<void>('/auth/reset-password', body)
+  },
 }
 
 export const userApi = {

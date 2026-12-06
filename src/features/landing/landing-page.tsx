@@ -18,6 +18,7 @@ import {
   Target,
   Wallet,
 } from 'lucide-react'
+import { wakeServer } from '#/api/server-wakeup'
 import { Logo } from '#/components/brand/logo'
 import { Button } from '#/components/ui/button'
 import { LEGAL } from '#/features/legal/legal-info'
@@ -45,6 +46,10 @@ const NAV = [
 
 export function LandingPage() {
   usePageMeta({ path: '/' })
+  // Já acorda a API (Render Free) enquanto o visitante lê a página.
+  useEffect(() => {
+    void wakeServer()
+  }, [])
 
   return (
     <div className="min-h-svh bg-background text-foreground">
