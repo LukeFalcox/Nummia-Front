@@ -435,3 +435,35 @@ test('cartão: compra parcelada aparece nas próximas faturas e sai inteira', as
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByText('Notebook E2E (1/10)')).toBeHidden()
 })
+
+test('contas a pagar: cadastra, paga e agenda a do próximo mês', async () => {
+  await goTo('/contas-a-pagar', 'Contas a pagar e receber')
+  await page.getByRole('button', { name: 'Nova conta' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Descrição').fill('Internet E2E')
+  await form.getByLabel('Valor (R$)').fill('99,90')
+  await form.getByLabel('Categoria').selectOption({ label: 'Moradia' })
+  await form.getByRole('switch').click()
+  await form.getByRole('button', { name: 'Salvar' }).click()
+  await expect(form).toBeHidden()
+
+  const row = page.getByRole('listitem').filter({ hasText: 'Internet E2E' })
+  await expect(row.getByText('Pendente')).toBeVisible()
+  await row.getByRole('button', { name: 'Pagar' }).click()
+  const pay = page.getByRole('dialog')
+  await pay.getByLabel('Pagar com').selectOption({ label: 'Carteira' })
+  await pay.getByRole('button', { name: 'Confirmar pagamento' }).click()
+  await expect(pay).toBeHidden()
+  await expect(row.getByText('Paga', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Próximo mês' }).click()
+  await expect(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: 'Internet E2E' })
+      .getByText('Pendente'),
+  ).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Calendário' }).click()
+  await expect(page.getByRole('button', { name: /Internet E2E/ })).toBeVisible()
+})

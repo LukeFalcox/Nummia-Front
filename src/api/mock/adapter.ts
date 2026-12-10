@@ -14,6 +14,8 @@ import type {
   AccountRequest,
   Anomaly,
   AuthResponse,
+  Bill,
+  BillRequest,
   Budget,
   BudgetRequest,
   BudgetSuggestion,
@@ -27,13 +29,19 @@ import type {
   Invoice,
   MonthlyTotal,
   Page,
+  PayBillRequest,
   PeriodComparison,
   Recommendation,
   Transaction,
   TransactionRequest,
 } from '../types'
 import { db, toISODate, toYearMonth, uuid } from './db'
-import type { StoredAccount, StoredGoal, StoredTransaction } from './db'
+import type {
+  StoredAccount,
+  StoredBill,
+  StoredGoal,
+  StoredTransaction,
+} from './db'
 
 // ---------- infraestrutura ----------
 
@@ -952,6 +960,160 @@ route('delete', '/transactions/:id', ({ match, params }) => {
         (x.installmentNumber ?? 0) < (t.installmentNumber ?? 0)),
   )
   return undefined
+})
+
+// Contas a pagar e a receber
+function billStatus(b: StoredBill): Bill['status'] {
+  if (b.paidAt) return 'PAID'
+  return b.dueDate < today() ? 'OVERDUE' : 'PENDING'
+}
+function toBill(b: StoredBill): Bill {
+  const { accountId, categoryId, ...rest } = b
+  const account = db.accounts.find((a) => a.id === accountId)
+  const category = db.categories.find((c) => c.id === categoryId)
+  return compact({
+    ...rest,
+    status: billStatus(b),
+    account: account ? { id: account.id, name: account.name } : undefined,
+    category: category
+      ? compact({
+          id: category.id,
+          name: category.name,
+          color: category.color,
+          icon: category.icon,
+        })
+      : undefined,
+  })
+}
+function findBill(id: string) {
+  const b = db.bills.find((x) => x.id === id)
+  if (!b) throw new HttpError(404, 'Conta a pagar não encontrada.')
+  return b
+}
+function readBill(body: Record<string, unknown>) {
+  const raw = body as Partial<BillRequest>
+  const errors: Record<string, string> = {}
+  if (!String(raw.description ?? '').trim())
+    errors.description = 'não deve estar em branco'
+  if (!(Number(raw.amount) > 0)) errors.amount = 'deve ser maior que 0'
+  if (!raw.dueDate) errors.dueDate = 'não deve ser nulo'
+  if (!raw.categoryId) errors.categoryId = 'não deve ser nulo'
+  validate(errors)
+  const req = raw as BillRequest
+  if (findCategory(req.categoryId).type !== req.type)
+    throw new HttpError(
+      422,
+      'A categoria informada não corresponde ao tipo da conta.',
+    )
+  if (req.accountId) findAccount(req.accountId)
+  return compact({
+    type: req.type,
+    description: req.description.trim(),
+    amount: round2(Number(req.amount)),
+    dueDate: req.dueDate,
+    accountId: req.accountId,
+    categoryId: req.categoryId,
+    notes: req.notes?.trim() || undefined,
+    monthly: Boolean(req.monthly),
+  })
+}
+route('get', '/bills', ({ params }) => {
+  const month = params.month ?? currentMonth()
+  const from = `${month}-01`
+  const includeOverdue = params.includeOverdue !== 'false'
+  const list = db.bills
+    .filter(
+      (b) =>
+        b.dueDate.startsWith(month) ||
+        (includeOverdue && !b.paidAt && b.dueDate < from),
+    )
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .map(toBill)
+  const sum = (pred: (b: Bill) => boolean) =>
+    round2(list.filter(pred).reduce((s, b) => s + b.amount, 0))
+  return {
+    bills: list,
+    summary: {
+      toPay: sum((b) => b.type === 'EXPENSE' && b.status !== 'PAID'),
+      toReceive: sum((b) => b.type === 'INCOME' && b.status !== 'PAID'),
+      paid: sum((b) => b.type === 'EXPENSE' && b.status === 'PAID'),
+      received: sum((b) => b.type === 'INCOME' && b.status === 'PAID'),
+      overdue: sum((b) => b.type === 'EXPENSE' && b.status === 'OVERDUE'),
+      overdueCount: list.filter(
+        (b) => b.type === 'EXPENSE' && b.status === 'OVERDUE',
+      ).length,
+    },
+  }
+})
+route('post', '/bills', ({ body }) => {
+  const b: StoredBill = { ...readBill(body), id: uuid() }
+  db.bills.push(b)
+  return toBill(b)
+})
+route('put', '/bills/:id', ({ match, body }) => {
+  const b = findBill(match[1])
+  if (b.paidAt)
+    throw new HttpError(422, 'Desfaça o pagamento antes de editar esta conta.')
+  delete b.accountId
+  delete b.notes
+  Object.assign(b, readBill(body))
+  return toBill(b)
+})
+route('delete', '/bills/:id', ({ match }) => {
+  db.bills.splice(db.bills.indexOf(findBill(match[1])), 1)
+  return undefined
+})
+route('post', '/bills/:id/pay', ({ match, body }) => {
+  const b = findBill(match[1])
+  if (b.paidAt) throw new HttpError(422, 'Esta conta já foi paga.')
+  const req = body as Partial<PayBillRequest>
+  if (!req.accountId) validate({ accountId: 'não deve ser nulo' })
+  findAccount(req.accountId!)
+  const date = req.date ?? today()
+  const t: StoredTransaction = {
+    ...storeFields({
+      type: b.type,
+      amount: Number(req.amount ?? b.amount),
+      description: b.description,
+      date,
+      accountId: req.accountId!,
+      categoryId: b.categoryId,
+      notes: b.notes,
+      recurring: false,
+    }),
+    id: uuid(),
+    createdAt: new Date().toISOString(),
+  }
+  db.transactions.push(t)
+  Object.assign(b, {
+    paidAt: date,
+    transactionId: t.id,
+    accountId: req.accountId,
+  })
+  if (b.monthly) {
+    const due = addMonths(b.dueDate, 1)
+    if (
+      !db.bills.some(
+        (x) => x.description === b.description && x.dueDate === due,
+      )
+    )
+      db.bills.push({
+        ...b,
+        id: uuid(),
+        dueDate: due,
+        paidAt: undefined,
+        transactionId: undefined,
+      })
+  }
+  return toBill(b)
+})
+route('post', '/bills/:id/unpay', ({ match }) => {
+  const b = findBill(match[1])
+  if (!b.paidAt) throw new HttpError(422, 'Esta conta ainda não foi paga.')
+  db.transactions = db.transactions.filter((t) => t.id !== b.transactionId)
+  delete b.paidAt
+  delete b.transactionId
+  return toBill(b)
 })
 
 // Orçamentos

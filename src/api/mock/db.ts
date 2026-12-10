@@ -4,6 +4,7 @@
  * e imitam o Back-End — na versão real, todos os cálculos são feitos pela API.
  */
 import type {
+  Bill,
   Account,
   AssistantMessage,
   Category,
@@ -35,6 +36,11 @@ export interface StoredGoal {
 }
 
 export type StoredAccount = Omit<Account, 'currentBalance'>
+/** Conta a pagar/receber guardada; a situação (vencida/pendente) é calculada. */
+export type StoredBill = Omit<Bill, 'status' | 'account' | 'category'> & {
+  accountId?: string
+  categoryId?: string
+}
 export type StoredTransaction = Omit<
   Transaction,
   'account' | 'destinationAccount' | 'category'
@@ -379,9 +385,43 @@ function seed() {
     },
   ]
 
+  const billBase = new Date()
+  const thisMonth = (day: number) =>
+    toISODate(new Date(billBase.getFullYear(), billBase.getMonth(), day))
+  const bills: Array<StoredBill> = [
+    {
+      id: uuid(),
+      type: 'EXPENSE',
+      description: 'Conta de luz',
+      amount: 182.4,
+      dueDate: thisMonth(Math.min(28, billBase.getDate() + 2)),
+      categoryId: cat('Contas e serviços'),
+      monthly: true,
+    },
+    {
+      id: uuid(),
+      type: 'EXPENSE',
+      description: 'Internet',
+      amount: 119.9,
+      dueDate: thisMonth(20),
+      categoryId: cat('Contas e serviços'),
+      monthly: true,
+    },
+    {
+      id: uuid(),
+      type: 'INCOME',
+      description: 'Freela do site',
+      amount: 1500,
+      dueDate: thisMonth(25),
+      categoryId: cat('Freelance'),
+      monthly: false,
+    },
+  ]
+
   return {
     user,
     password: 'demo1234',
+    bills,
     categories,
     accounts,
     transactions,

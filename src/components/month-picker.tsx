@@ -5,11 +5,14 @@ import { formatMonth, shiftYearMonth, toYearMonth } from '#/lib/utils'
 export function MonthPicker({
   value,
   onChange,
+  allowFuture = false,
 }: {
   value: string
   onChange: (month: string) => void
+  /** Permite avançar além do mês atual (ex.: contas a pagar). */
+  allowFuture?: boolean
 }) {
-  const isCurrent = value >= toYearMonth(new Date())
+  const isCurrent = !allowFuture && value >= toYearMonth(new Date())
   return (
     <div className="flex items-center gap-1 rounded-lg border bg-card p-0.5">
       <Button

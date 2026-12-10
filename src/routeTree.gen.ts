@@ -19,6 +19,7 @@ import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppCategoriasRouteImport } from './routes/_app/categorias'
 import { Route as AppConfiguracoesRouteImport } from './routes/_app/configuracoes'
 import { Route as AppContasRouteImport } from './routes/_app/contas'
+import { Route as AppContasAPagarRouteImport } from './routes/_app/contas-a-pagar'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppMetasRouteImport } from './routes/_app/metas'
 import { Route as AppMovimentacoesRouteImport } from './routes/_app/movimentacoes'
@@ -76,6 +77,11 @@ const AppContasRoute = AppContasRouteImport.update({
   path: '/contas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppContasAPagarRoute = AppContasAPagarRouteImport.update({
+  id: '/contas-a-pagar',
+  path: '/contas-a-pagar',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/categorias': typeof AppCategoriasRoute
   '/configuracoes': typeof AppConfiguracoesRoute
   '/contas': typeof AppContasRoute
+  '/contas-a-pagar': typeof AppContasAPagarRoute
   '/dashboard': typeof AppDashboardRoute
   '/metas': typeof AppMetasRoute
   '/movimentacoes': typeof AppMovimentacoesRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/categorias': typeof AppCategoriasRoute
   '/configuracoes': typeof AppConfiguracoesRoute
   '/contas': typeof AppContasRoute
+  '/contas-a-pagar': typeof AppContasAPagarRoute
   '/dashboard': typeof AppDashboardRoute
   '/metas': typeof AppMetasRoute
   '/movimentacoes': typeof AppMovimentacoesRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/_app/categorias': typeof AppCategoriasRoute
   '/_app/configuracoes': typeof AppConfiguracoesRoute
   '/_app/contas': typeof AppContasRoute
+  '/_app/contas-a-pagar': typeof AppContasAPagarRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/metas': typeof AppMetasRoute
   '/_app/movimentacoes': typeof AppMovimentacoesRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/categorias'
     | '/configuracoes'
     | '/contas'
+    | '/contas-a-pagar'
     | '/dashboard'
     | '/metas'
     | '/movimentacoes'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/categorias'
     | '/configuracoes'
     | '/contas'
+    | '/contas-a-pagar'
     | '/dashboard'
     | '/metas'
     | '/movimentacoes'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/_app/categorias'
     | '/_app/configuracoes'
     | '/_app/contas'
+    | '/_app/contas-a-pagar'
     | '/_app/dashboard'
     | '/_app/metas'
     | '/_app/movimentacoes'
@@ -314,6 +326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppContasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/contas-a-pagar': {
+      id: '/_app/contas-a-pagar'
+      path: '/contas-a-pagar'
+      fullPath: '/contas-a-pagar'
+      preLoaderRoute: typeof AppContasAPagarRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -378,6 +397,7 @@ interface AppRouteChildren {
   AppCategoriasRoute: typeof AppCategoriasRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppContasRoute: typeof AppContasRoute
+  AppContasAPagarRoute: typeof AppContasAPagarRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppMetasRoute: typeof AppMetasRoute
   AppMovimentacoesRoute: typeof AppMovimentacoesRoute
@@ -389,6 +409,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCategoriasRoute: AppCategoriasRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppContasRoute: AppContasRoute,
+  AppContasAPagarRoute: AppContasAPagarRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppMetasRoute: AppMetasRoute,
   AppMovimentacoesRoute: AppMovimentacoesRoute,

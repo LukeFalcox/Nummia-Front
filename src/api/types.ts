@@ -271,6 +271,61 @@ export interface TransactionFilters {
   size?: number
 }
 
+// ---------- Contas a pagar e a receber ----------
+
+export type BillStatus = 'PENDING' | 'OVERDUE' | 'PAID'
+
+export interface BillRequest {
+  type: Extract<TransactionType, 'INCOME' | 'EXPENSE'>
+  description: string
+  amount: number
+  dueDate: ISODate
+  /** Conta sugerida para pagar/receber. */
+  accountId?: UUID
+  categoryId: UUID
+  notes?: string
+  /** Repete todo mês: ao pagar, a do próximo mês é criada. */
+  monthly?: boolean
+}
+
+export interface Bill {
+  id: UUID
+  type: Extract<TransactionType, 'INCOME' | 'EXPENSE'>
+  description: string
+  amount: number
+  dueDate: ISODate
+  account?: { id: UUID; name: string }
+  category?: { id: UUID; name: string; color?: string; icon?: string }
+  notes?: string
+  monthly: boolean
+  status: BillStatus
+  paidAt?: ISODate
+  /** Movimentação criada no pagamento. */
+  transactionId?: UUID
+}
+
+export interface BillSummary {
+  toPay: number
+  toReceive: number
+  paid: number
+  received: number
+  overdue: number
+  overdueCount: number
+}
+
+export interface BillList {
+  bills: Array<Bill>
+  summary: BillSummary
+}
+
+export interface PayBillRequest {
+  accountId: UUID
+  /** Padrão: hoje. */
+  date?: ISODate
+  /** Padrão: o valor da conta. */
+  amount?: number
+}
+
 // ---------- Orçamentos ----------
 
 export type BudgetStatus = 'OK' | 'WARNING' | 'EXCEEDED'
@@ -465,6 +520,7 @@ export type NotificationType =
   | 'GOAL_COMPLETED'
   | 'RECURRING_EXPENSE'
   | 'RECURRING_CREATED'
+  | 'BILL_DUE'
   | 'MONTHLY_SUMMARY'
   | 'INSIGHT'
 
