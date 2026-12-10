@@ -1197,6 +1197,30 @@ function findGoal(id: string) {
   if (!g) throw new HttpError(404, 'Meta não encontrada.')
   return g
 }
+/** Aporte automático: mesma regra do back-end (dia deste mês se ainda não passou). */
+function applyAuto(goal: StoredGoal, req: GoalRequest) {
+  const amount = Number(req.autoAmount ?? 0)
+  if (!(amount > 0) || goal.status !== 'ACTIVE') {
+    delete goal.autoAmount
+    delete goal.autoDay
+    delete goal.nextAutoDate
+    return
+  }
+  const day = Number(req.autoDay ?? new Date().getDate())
+  const same = goal.nextAutoDate && goal.autoDay === day
+  goal.autoAmount = round2(amount)
+  goal.autoDay = day
+  if (!same) {
+    const at = (ym: string) => {
+      const [y, m] = ym.split('-').map(Number)
+      const d = Math.min(day, new Date(y, m, 0).getDate())
+      return `${ym}-${String(d).padStart(2, '0')}`
+    }
+    const thisMonth = at(currentMonth())
+    goal.nextAutoDate =
+      thisMonth < today() ? at(shiftMonth(currentMonth(), 1)) : thisMonth
+  }
+}
 function readGoal(
   body: Record<string, unknown>,
   creating: boolean,
@@ -1243,6 +1267,7 @@ route('post', '/goals', ({ body }) => {
           ]
         : [],
   })
+  applyAuto(goal, req)
   db.goals.push(goal)
   return toGoal(goal)
 })
@@ -1258,6 +1283,7 @@ route('put', '/goals/:id', ({ match, body }) => {
   goal.status =
     req.status ??
     (goal.currentAmount >= goal.targetAmount ? 'COMPLETED' : 'ACTIVE')
+  applyAuto(goal, req)
   return toGoal(goal)
 })
 route('delete', '/goals/:id', ({ match }) => {

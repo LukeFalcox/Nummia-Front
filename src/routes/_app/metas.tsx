@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Repeat,
   Target,
   Trash2,
 } from 'lucide-react'
@@ -52,6 +53,7 @@ import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
+import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { useAsync } from '#/hooks/use-async'
@@ -79,6 +81,8 @@ function toRequest(g: Goal, overrides: Partial<GoalRequest> = {}): GoalRequest {
     status: g.status,
     icon: g.icon,
     color: g.color,
+    autoAmount: g.autoAmount,
+    autoDay: g.autoDay,
     ...overrides,
   }
 }
@@ -101,6 +105,17 @@ function useFormErrors() {
   }
 }
 
+/** Campos do aporte automático (desligado = sem valor, o que desliga no back-end). */
+function autoFields(on: boolean, form: FormData) {
+  if (!on) return { autoAmount: undefined, autoDay: undefined }
+  const amount = parseAmount(form.get('autoAmount'))
+  const day = Number(form.get('autoDay'))
+  return {
+    autoAmount: amount > 0 ? amount : undefined,
+    autoDay: Number.isInteger(day) && day >= 1 && day <= 31 ? day : undefined,
+  }
+}
+
 function GoalFormDialog({
   open,
   goal,
@@ -113,11 +128,13 @@ function GoalFormDialog({
   onSaved: () => void
 }) {
   const [color, setColor] = useState(colorPalette[0])
+  const [auto, setAuto] = useState(false)
   const errors = useFormErrors()
 
   useEffect(() => {
     if (!open) return
     setColor(goal?.color ?? colorPalette[0])
+    setAuto(!!goal?.autoAmount)
     errors.reset()
   }, [open, goal])
 
@@ -133,6 +150,7 @@ function GoalFormDialog({
       deadline: String(form.get('deadline')) || undefined,
       color,
       icon: goal?.icon ?? 'target',
+      ...autoFields(auto, form),
     }
     try {
       if (goal) await goalApi.update(goal.id, { ...base, status: goal.status })
@@ -230,6 +248,56 @@ function GoalFormDialog({
                 defaultValue={goal?.deadline}
               />
             </Field>
+          </div>
+          <div className="grid gap-3 rounded-lg border p-3">
+            <div className="flex items-center gap-3">
+              <Switch id="auto" checked={auto} onCheckedChange={setAuto} />
+              <Label
+                htmlFor="auto"
+                className="flex flex-col items-start gap-0.5 font-normal"
+              >
+                Aporte automático todo mês
+                <span className="text-xs text-muted-foreground">
+                  O Nummia soma o valor na meta no dia escolhido, sem você
+                  lembrar.
+                </span>
+              </Label>
+            </div>
+            {auto && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Guardar (R$)"
+                  htmlFor="autoAmount"
+                  error={errors.fieldErrors.autoAmount}
+                >
+                  <Input
+                    id="autoAmount"
+                    name="autoAmount"
+                    inputMode="decimal"
+                    required
+                    defaultValue={amountToInput(
+                      goal?.autoAmount ?? goal?.monthlyAmountNeeded,
+                    )}
+                    placeholder="Ex.: 200,00"
+                  />
+                </Field>
+                <Field
+                  label="Todo dia"
+                  htmlFor="autoDay"
+                  error={errors.fieldErrors.autoDay}
+                >
+                  <Input
+                    id="autoDay"
+                    name="autoDay"
+                    type="number"
+                    min={1}
+                    max={31}
+                    required
+                    defaultValue={goal?.autoDay ?? 5}
+                  />
+                </Field>
+              </div>
+            )}
           </div>
           <div className="grid gap-2">
             <Label>Cor</Label>
@@ -537,6 +605,13 @@ function GoalCard({
                 ? `Guarde ${formatCurrency(goal.monthlyAmountNeeded)} por mês para atingir a meta no prazo. Faltam ${formatCurrency(goal.remainingAmount)}.`
                 : `Faltam ${formatCurrency(goal.remainingAmount)} para atingir a meta.`}
         </p>
+        {goal.status === 'ACTIVE' && goal.autoAmount && goal.nextAutoDate && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Repeat className="size-3.5" />
+            Aporte automático de {formatCurrency(goal.autoAmount)} todo dia{' '}
+            {goal.autoDay}. Próximo em {formatDate(goal.nextAutoDate)}.
+          </p>
+        )}
       </CardContent>
       {goal.status === 'ACTIVE' && (
         <CardFooter>

@@ -467,3 +467,19 @@ test('contas a pagar: cadastra, paga e agenda a do próximo mês', async () => {
   await page.getByRole('tab', { name: 'Calendário' }).click()
   await expect(page.getByRole('button', { name: /Internet E2E/ })).toBeVisible()
 })
+
+test('metas: aporte automático mostra o valor e o próximo dia', async () => {
+  await goTo('/metas', 'Metas financeiras')
+  await page.getByRole('button', { name: 'Nova meta' }).first().click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Nome da meta').fill('Reserva E2E')
+  await form.getByLabel('Valor alvo (R$)').fill('6000')
+  await form.getByRole('switch').click()
+  await form.getByLabel('Guardar (R$)').fill('200')
+  await form.getByLabel('Todo dia').fill('5')
+  await form.getByRole('button', { name: 'Criar meta' }).click()
+  await expect(form).toBeHidden()
+  await expect(
+    page.getByText(/Aporte automático de R\$\s?200,00 todo dia 5\. Próximo em/),
+  ).toBeVisible()
+})

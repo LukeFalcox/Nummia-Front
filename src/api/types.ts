@@ -371,6 +371,10 @@ export interface GoalRequest {
   status?: GoalStatus
   icon?: string
   color?: string
+  /** Aporte automático mensal (vazio desliga). */
+  autoAmount?: number
+  /** Dia do mês do aporte automático (1 a 31). */
+  autoDay?: number
 }
 
 export interface Goal {
@@ -388,6 +392,10 @@ export interface Goal {
   status: GoalStatus
   icon?: string
   color?: string
+  autoAmount?: number
+  autoDay?: number
+  /** Próximo aporte automático. */
+  nextAutoDate?: ISODate
 }
 
 export interface ContributionRequest {
@@ -521,6 +529,7 @@ export type NotificationType =
   | 'RECURRING_EXPENSE'
   | 'RECURRING_CREATED'
   | 'BILL_DUE'
+  | 'GOAL_AUTO_CONTRIBUTION'
   | 'MONTHLY_SUMMARY'
   | 'INSIGHT'
 
