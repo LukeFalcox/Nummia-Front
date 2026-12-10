@@ -8,6 +8,7 @@ import { AppHeader } from '#/components/layout/app-header'
 import { AppSidebar } from '#/components/layout/app-sidebar'
 import { mainNav, secondaryNav } from '#/components/layout/nav-items'
 import { authStore } from '#/features/auth/auth-store'
+import { UpgradeDialog } from '#/features/billing/upgrade-dialog'
 import { usePageMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/_app')({
@@ -40,6 +41,7 @@ function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <UpgradeDialog />
     </div>
   )
 }

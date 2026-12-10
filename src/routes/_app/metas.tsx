@@ -11,7 +11,12 @@ import {
   Target,
   Trash2,
 } from 'lucide-react'
-import { apiErrorMessage, apiFieldErrors, goalApi } from '#/api/api'
+import {
+  apiErrorMessage,
+  apiFieldErrors,
+  goalApi,
+  isPlanLimitError,
+} from '#/api/api'
 import type { Contribution, Goal, GoalRequest, GoalStatus } from '#/api/types'
 import { CategoryIcon } from '#/components/category-icon'
 import { ColorPicker, Field, FormError } from '#/components/form'
@@ -139,6 +144,8 @@ function GoalFormDialog({
       onOpenChange(false)
       onSaved()
     } catch (err) {
+      // Limite do plano Grátis: a oferta do Premium abre no lugar do formulário.
+      if (isPlanLimitError(err)) return onOpenChange(false)
       errors.capture(err)
     }
   }

@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { apiErrorMessage, billingApi } from '#/api/api'
+import { PREMIUM_FEATURES } from '#/features/billing/pricing'
 import type { BillingCycle, LimitUsage, PlanOverview } from '#/api/types'
 import { Field, FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
@@ -50,13 +51,6 @@ function freeFeatures(limits: PlanOverview['freeLimits']) {
     `${limits.assistantQuestions} perguntas por mês ao assistente`,
   ]
 }
-
-const PREMIUM_FEATURES = [
-  'Tudo do plano Grátis',
-  'Contas e cartões ilimitados',
-  'Metas ilimitadas',
-  'Assistente sem limite de perguntas',
-]
 
 function longDate(value: string) {
   return formatDate(value, { day: '2-digit', month: 'long', year: 'numeric' })
