@@ -34,6 +34,7 @@ import {
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
+import { GettingStarted } from '#/features/onboarding/getting-started'
 import { useAsync } from '#/hooks/use-async'
 import {
   cn,
@@ -146,6 +147,13 @@ function DashboardPage() {
         <ErrorState error={error} onRetry={reload} />
       ) : data && summary ? (
         <>
+          {user && (
+            <GettingStarted
+              userId={user.id}
+              refreshKey={data}
+              onChanged={reload}
+            />
+          )}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               title="Saldo total"
