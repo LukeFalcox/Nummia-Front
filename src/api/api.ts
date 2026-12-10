@@ -10,6 +10,7 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { env } from '#/lib/env'
 import { notifyPlanLimit } from '#/features/billing/plan-limit'
 import type { PlanLimit } from '#/features/billing/plan-limit'
+import { clearSignupSource, getSignupSource } from '#/lib/signup-source'
 import { mockAdapter } from './mock/adapter'
 import {
   markServerReachable,
@@ -241,10 +242,11 @@ export const authApi = {
     await wakeServer()
     const { data } = await http.post<AuthResponse>(
       '/auth/register',
-      body,
+      { ...body, source: body.source ?? getSignupSource() },
       captcha(captchaToken),
     )
     tokenStorage.save(data)
+    clearSignupSource()
     return data
   },
   /** Com 2FA ativada, devolve um desafio em vez dos tokens (ver loginTwoFactor). */
