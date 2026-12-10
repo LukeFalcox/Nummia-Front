@@ -217,6 +217,8 @@ export interface Transaction {
   category?: { id: UUID; name: string; color?: string; icon?: string }
   notes?: string
   recurring: boolean
+  /** Próximo lançamento automático (só na movimentação mais recente da série). */
+  nextOccurrence?: ISODate
   createdAt: ISODateTime
 }
 
@@ -430,6 +432,7 @@ export type NotificationType =
   | 'GOAL_NEAR'
   | 'GOAL_COMPLETED'
   | 'RECURRING_EXPENSE'
+  | 'RECURRING_CREATED'
   | 'MONTHLY_SUMMARY'
   | 'INSIGHT'
 

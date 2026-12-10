@@ -275,6 +275,45 @@ test('primeiros passos mostram o progresso e podem ser dispensados', async () =>
   await expect(page.getByText('Primeiros passos')).toBeHidden()
 })
 
+test('recorrente mostra o próximo lançamento e o CSV traz as movimentações', async () => {
+  await goTo('/movimentacoes', 'Movimentações')
+  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Descrição').fill('Academia E2E')
+  await dialog.getByLabel('Valor (R$)').fill('99,90')
+  await dialog
+    .getByLabel('Conta', { exact: true })
+    .selectOption({ label: 'Carteira' })
+  await dialog.getByRole('switch').click()
+  await expect(
+    dialog.getByText('O Nummia lança sozinho todo mês, no mesmo dia.'),
+  ).toBeVisible()
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.getByText('Academia E2E').click()
+  await expect(
+    page.getByRole('dialog').getByText(/Próximo lançamento automático em/),
+  ).toBeVisible()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Cancelar' })
+    .click()
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exportar CSV' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(
+    /^nummia-movimentacoes-\d{4}-\d{2}\.csv$/,
+  )
+  const path = await download.path()
+  const csv = (await import('node:fs')).readFileSync(path, 'utf-8')
+  expect(csv).toContain('Data;Descrição;Tipo;Categoria;Conta')
+  expect(csv).toContain('Academia E2E')
+  expect(csv).toContain('-99,90')
+})
+
 test('assinatura: checkout no Asaas, pagamento e liberação do Premium', async () => {
   await goTo('/planos', 'Planos')
   await expect(page.getByText('Seu plano:')).toBeVisible()

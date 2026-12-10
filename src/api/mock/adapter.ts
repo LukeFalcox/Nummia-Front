@@ -554,6 +554,22 @@ route('get', '/billing/plan', () => ({
   freeLimits: { accounts: 2, goals: 2, assistantQuestions: 10, imports: 1 },
   billingEnabled: false,
 }))
+route('get', '/transactions/export', () => {
+  const lines = db.transactions
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((t) =>
+      [
+        t.date.split('-').reverse().join('/'),
+        t.description.replaceAll(';', ','),
+        t.type,
+        (t.type === 'EXPENSE' ? -t.amount : t.amount)
+          .toFixed(2)
+          .replace('.', ','),
+      ].join(';'),
+    )
+  return ['Data;Descrição;Tipo;Valor', ...lines].join('\r\n')
+})
 route('post', '/transactions/import/preview', () => {
   throw new HttpError(
     422,

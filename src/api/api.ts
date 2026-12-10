@@ -388,6 +388,14 @@ export const transactionApi = {
       })
       .then((r) => r.data)
   },
+  /** CSV das movimentações com os filtros informados (todas, sem filtro). */
+  exportCsv: (filters: Omit<TransactionFilters, 'page' | 'size'> = {}) =>
+    http
+      .get<Blob>('/transactions/export', {
+        params: filters,
+        responseType: 'blob',
+      })
+      .then((r) => r.data),
   importConfirm: (body: ImportRequest) =>
     http
       .post<{ imported: number }>('/transactions/import', body)

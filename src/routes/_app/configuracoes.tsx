@@ -1,8 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Monitor, Moon, Sun } from 'lucide-react'
-import { apiErrorMessage, apiFieldErrors, userApi } from '#/api/api'
+import { Download, Monitor, Moon, Sun } from 'lucide-react'
+import {
+  apiErrorMessage,
+  apiFieldErrors,
+  transactionApi,
+  userApi,
+} from '#/api/api'
 import { Field, FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
@@ -31,7 +36,14 @@ import { authStore, useAuth } from '#/features/auth/auth-store'
 import { TwoFactorCard } from '#/features/auth/two-factor-card'
 import { useTheme } from '#/hooks/use-theme'
 import type { Theme } from '#/hooks/use-theme'
-import { amountToInput, cn, getInitials, parseAmount } from '#/lib/utils'
+import { downloadFile } from '#/lib/download'
+import {
+  amountToInput,
+  cn,
+  getInitials,
+  parseAmount,
+  todayISO,
+} from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/configuracoes')({
   component: SettingsPage,
@@ -399,8 +411,9 @@ function SettingsPage() {
         <CardHeader>
           <CardTitle>Privacidade e dados (LGPD)</CardTitle>
           <CardDescription>
-            Você pode excluir sua conta e todos os seus dados a qualquer
-            momento. Veja como tratamos seus dados na{' '}
+            Você pode baixar todas as suas movimentações em CSV (abre no Excel e
+            no Google Planilhas) e excluir sua conta e todos os seus dados a
+            qualquer momento. Veja como tratamos seus dados na{' '}
             <Link to="/privacidade" className="text-primary hover:underline">
               Política de Privacidade
             </Link>{' '}
@@ -412,6 +425,7 @@ function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
+          <ExportAllButton />
           <Button
             variant="outline"
             onClick={() => {
@@ -426,6 +440,33 @@ function SettingsPage() {
         </CardContent>
       </Card>
       <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} />
+    </>
+  )
+}
+
+function ExportAllButton() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <>
+      <Button
+        variant="outline"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true)
+          setError(null)
+          transactionApi
+            .exportCsv()
+            .then((csv) =>
+              downloadFile(csv, `nummia-meus-dados-${todayISO()}.csv`),
+            )
+            .catch((err: unknown) => setError(apiErrorMessage(err)))
+            .finally(() => setBusy(false))
+        }}
+      >
+        <Download /> {busy ? 'Gerando…' : 'Baixar meus dados (CSV)'}
+      </Button>
+      {error && <p className="w-full text-sm text-destructive">{error}</p>}
     </>
   )
 }

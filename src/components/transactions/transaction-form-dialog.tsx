@@ -30,7 +30,7 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
-import { amountToInput, parseAmount, todayISO } from '#/lib/utils'
+import { amountToInput, formatDate, parseAmount, todayISO } from '#/lib/utils'
 
 /**
  * Formulário de criação/edição de movimentação.
@@ -290,8 +290,16 @@ export function TransactionFormDialog({
               checked={recurring}
               onCheckedChange={setRecurring}
             />
-            <Label htmlFor="recurring" className="font-normal">
-              Movimentação recorrente (repete todo mês)
+            <Label
+              htmlFor="recurring"
+              className="flex flex-col items-start gap-0.5 font-normal"
+            >
+              Movimentação recorrente
+              <span className="text-xs text-muted-foreground">
+                {transaction?.nextOccurrence
+                  ? `Próximo lançamento automático em ${formatDate(transaction.nextOccurrence)}.`
+                  : 'O Nummia lança sozinho todo mês, no mesmo dia.'}
+              </span>
             </Label>
           </div>
           {accounts?.length === 0 && (
