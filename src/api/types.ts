@@ -469,10 +469,17 @@ export interface PlanOverview {
     accounts: LimitUsage
     goals: LimitUsage
     assistantQuestions: LimitUsage
+    /** Importações de extrato no mês. */
+    imports?: LimitUsage
   }
   prices: { monthly: number; yearly: number }
   /** Limites do plano Grátis, para a comparação de planos. */
-  freeLimits: { accounts: number; goals: number; assistantQuestions: number }
+  freeLimits: {
+    accounts: number
+    goals: number
+    assistantQuestions: number
+    imports?: number
+  }
   /** false quando a cobrança não está configurada no back-end. */
   billingEnabled: boolean
 }
@@ -481,4 +488,36 @@ export interface CheckoutRequest {
   cycle: BillingCycle
   /** Exigido pelo Asaas para emitir a cobrança; não é guardado pela Nummia. */
   cpfCnpj: string
+}
+
+// ---------- Importação de extrato ----------
+
+export interface ImportPreviewItem {
+  date: ISODate
+  description: string
+  /** Valor positivo. */
+  amount: number
+  type: Extract<TransactionType, 'INCOME' | 'EXPENSE'>
+  /** Categoria sugerida. */
+  categoryId?: UUID
+  /** Já existe na conta uma movimentação com a mesma data, tipo e valor. */
+  duplicate: boolean
+}
+
+export interface ImportPreview {
+  format: 'OFX' | 'CSV'
+  items: Array<ImportPreviewItem>
+  /** Linhas que não pareciam lançamentos (saldos, totais). */
+  skipped: number
+}
+
+export interface ImportRequest {
+  accountId: UUID
+  items: Array<{
+    date: ISODate
+    description: string
+    amount: number
+    type: 'INCOME' | 'EXPENSE'
+    categoryId: UUID
+  }>
 }

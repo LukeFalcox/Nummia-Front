@@ -598,11 +598,13 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
     `Até ${PRICING.free.accounts} contas ou cartões`,
     `Até ${PRICING.free.goals} metas`,
     `${PRICING.free.assistantQuestions} perguntas por mês ao assistente`,
+    `${PRICING.free.imports} importação de extrato por mês`,
   ]
   const premium = [
     'Tudo do plano Grátis',
     'Contas e cartões ilimitados',
     'Metas ilimitadas',
+    'Importação de extrato sem limite',
     'Assistente sem limite de perguntas',
     'Pix, boleto ou cartão',
     'Cancele quando quiser',
@@ -794,7 +796,7 @@ const FAQ: Array<FaqItem> = [
   },
   {
     q: 'O plano Grátis é grátis mesmo?',
-    a: `Sim, para sempre e sem cartão. Ele tem tudo o que é essencial; os limites são ${PRICING.free.accounts} contas, ${PRICING.free.goals} metas e ${PRICING.free.assistantQuestions} perguntas por mês ao assistente.`,
+    a: `Sim, para sempre e sem cartão. Ele tem tudo o que é essencial; os limites são ${PRICING.free.accounts} contas, ${PRICING.free.goals} metas, ${PRICING.free.assistantQuestions} perguntas por mês ao assistente e ${PRICING.free.imports} importação de extrato por mês.`,
   },
   {
     q: 'Como pago o Premium? Posso cancelar?',

@@ -1,0 +1,342 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { FileUp, Upload } from 'lucide-react'
+import {
+  accountApi,
+  apiErrorMessage,
+  categoryApi,
+  isPlanLimitError,
+  transactionApi,
+} from '#/api/api'
+import type { Account, Category, ImportPreviewItem } from '#/api/types'
+import { Field, FormError } from '#/components/form'
+import { Badge } from '#/components/ui/badge'
+import { Button } from '#/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '#/components/ui/dialog'
+import { Input } from '#/components/ui/input'
+import { NativeSelect } from '#/components/ui/native-select'
+import { cn, formatCurrency, formatDate } from '#/lib/utils'
+
+interface Row extends ImportPreviewItem {
+  key: number
+  selected: boolean
+}
+
+/**
+ * Importação de extrato (OFX ou CSV) em duas etapas: escolher a conta e o arquivo, depois
+ * revisar os lançamentos (categoria e quais importar) antes de gravar.
+ */
+export function ImportStatementDialog({
+  open,
+  onOpenChange,
+  onImported,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onImported: (count: number) => void
+}) {
+  const [accounts, setAccounts] = useState<Array<Account>>([])
+  const [categories, setCategories] = useState<Array<Category>>([])
+  const [accountId, setAccountId] = useState('')
+  const [file, setFile] = useState<File | null>(null)
+  const [rows, setRows] = useState<Array<Row> | null>(null)
+  const [skipped, setSkipped] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    setRows(null)
+    setFile(null)
+    setError(null)
+    Promise.all([accountApi.list(), categoryApi.list()])
+      .then(([acc, cats]) => {
+        setAccounts(acc)
+        setCategories(cats.filter((c) => !c.archived))
+        setAccountId((current) => current || acc[0]?.id || '')
+      })
+      .catch((err: unknown) => setError(apiErrorMessage(err)))
+  }, [open])
+
+  async function handlePreview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!file || !accountId) return
+    setBusy(true)
+    setError(null)
+    try {
+      const preview = await transactionApi.importPreview(accountId, file)
+      setRows(
+        preview.items.map((item, key) => ({
+          ...item,
+          key,
+          selected: !item.duplicate,
+        })),
+      )
+      setSkipped(preview.skipped)
+    } catch (err) {
+      // Limite do plano Grátis: a oferta do Premium abre no lugar desta janela.
+      if (isPlanLimitError(err)) return onOpenChange(false)
+      setError(apiErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const selected = useMemo(() => rows?.filter((r) => r.selected) ?? [], [rows])
+  const missingCategory = selected.some((r) => !r.categoryId)
+
+  async function handleImport() {
+    if (!rows || selected.length === 0 || missingCategory) return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await transactionApi.importConfirm({
+        accountId,
+        items: selected.map((r) => ({
+          date: r.date,
+          description: r.description,
+          amount: r.amount,
+          type: r.type,
+          categoryId: r.categoryId!,
+        })),
+      })
+      onOpenChange(false)
+      onImported(result.imported)
+    } catch (err) {
+      if (isPlanLimitError(err)) return onOpenChange(false)
+      setError(apiErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function update(key: number, patch: Partial<Row>) {
+    setRows((current) =>
+      current
+        ? current.map((r) => (r.key === key ? { ...r, ...patch } : r))
+        : current,
+    )
+  }
+
+  function toggleAll(value: boolean) {
+    setRows((current) =>
+      current ? current.map((r) => ({ ...r, selected: value })) : current,
+    )
+  }
+
+  const duplicates = rows?.filter((r) => r.duplicate).length ?? 0
+  const total = selected.reduce(
+    (sum, r) => sum + (r.type === 'INCOME' ? r.amount : -r.amount),
+    0,
+  )
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={cn(rows && 'sm:max-w-4xl')}>
+        <DialogHeader>
+          <DialogTitle>Importar extrato</DialogTitle>
+          <DialogDescription>
+            {rows
+              ? 'Confira os lançamentos e as categorias antes de importar.'
+              : 'Baixe o extrato no app ou site do seu banco em OFX ou CSV e envie aqui. Nada é gravado antes da sua revisão.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        {!rows ? (
+          <form
+            id="import-form"
+            onSubmit={handlePreview}
+            className="grid gap-4"
+          >
+            <Field label="Conta" htmlFor="import-account">
+              <NativeSelect
+                id="import-account"
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                required
+              >
+                {accounts.length === 0 && (
+                  <option value="">Cadastre uma conta primeiro</option>
+                )}
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field
+              label="Arquivo do extrato"
+              htmlFor="import-file"
+              hint="OFX ou CSV, até 2 MB."
+            >
+              <Input
+                id="import-file"
+                type="file"
+                accept=".ofx,.csv,.txt,text/csv,application/x-ofx"
+                required
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </Field>
+            <FormError message={error} />
+          </form>
+        ) : (
+          <div className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <p className="text-muted-foreground">
+                {rows.length} lançamento{rows.length === 1 ? '' : 's'} no
+                arquivo
+                {duplicates > 0 &&
+                  ` · ${duplicates} já cadastrado${duplicates === 1 ? '' : 's'} (desmarcado${duplicates === 1 ? '' : 's'})`}
+                {skipped > 0 &&
+                  ` · ${skipped} linha${skipped === 1 ? '' : 's'} ignorada${skipped === 1 ? '' : 's'}`}
+              </p>
+              <div className="flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => toggleAll(true)}
+                >
+                  Marcar todos
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => toggleAll(false)}
+                >
+                  Desmarcar todos
+                </Button>
+              </div>
+            </div>
+            <div className="max-h-[50vh] overflow-y-auto rounded-lg border">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="w-10 p-2" />
+                    <th className="p-2 font-medium">Data</th>
+                    <th className="p-2 font-medium">Descrição</th>
+                    <th className="p-2 font-medium">Categoria</th>
+                    <th className="p-2 text-right font-medium">Valor</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {rows.map((r) => (
+                    <tr
+                      key={r.key}
+                      className={cn(!r.selected && 'text-muted-foreground')}
+                    >
+                      <td className="p-2 text-center">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          aria-label={`Importar ${r.description}`}
+                          checked={r.selected}
+                          onChange={(e) =>
+                            update(r.key, { selected: e.target.checked })
+                          }
+                        />
+                      </td>
+                      <td className="p-2 whitespace-nowrap tabular-nums">
+                        {formatDate(r.date)}
+                      </td>
+                      <td className="p-2">
+                        <span className="line-clamp-2">{r.description}</span>
+                        {r.duplicate && (
+                          <Badge variant="secondary" className="mt-1">
+                            Já cadastrado
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="min-w-40 p-2">
+                        <NativeSelect
+                          aria-label={`Categoria de ${r.description}`}
+                          value={r.categoryId ?? ''}
+                          disabled={!r.selected}
+                          onChange={(e) =>
+                            update(r.key, {
+                              categoryId: e.target.value || undefined,
+                            })
+                          }
+                        >
+                          <option value="">Escolha…</option>
+                          {categories
+                            .filter((c) => c.type === r.type)
+                            .map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                              </option>
+                            ))}
+                        </NativeSelect>
+                      </td>
+                      <td
+                        className={cn(
+                          'p-2 text-right font-medium whitespace-nowrap tabular-nums',
+                          r.selected &&
+                            (r.type === 'INCOME'
+                              ? 'text-income'
+                              : 'text-expense'),
+                        )}
+                      >
+                        {r.type === 'INCOME' ? '+' : '−'}
+                        {formatCurrency(r.amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {missingCategory && (
+              <p className="text-sm text-expense">
+                Escolha a categoria de todos os lançamentos marcados.
+              </p>
+            )}
+            <FormError message={error} />
+          </div>
+        )}
+
+        <DialogFooter className="items-center">
+          {rows ? (
+            <>
+              <p className="mr-auto text-sm text-muted-foreground">
+                {selected.length} selecionado{selected.length === 1 ? '' : 's'}{' '}
+                · saldo {formatCurrency(total)}
+              </p>
+              <Button variant="outline" onClick={() => setRows(null)}>
+                Voltar
+              </Button>
+              <Button
+                onClick={() => void handleImport()}
+                disabled={busy || selected.length === 0 || missingCategory}
+              >
+                <Upload />
+                {busy
+                  ? 'Importando…'
+                  : `Importar ${selected.length} lançamento${selected.length === 1 ? '' : 's'}`}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                form="import-form"
+                disabled={busy || !file || !accountId}
+              >
+                <FileUp /> {busy ? 'Lendo…' : 'Ler extrato'}
+              </Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -212,6 +212,54 @@ test('lançamentos: receita, despesa, transferência, edição e exclusão', asy
   await expect(page.getByText(/3\.000,00/).first()).toBeVisible()
 })
 
+test('importar extrato: revisa, importa e bate no limite do plano Grátis', async () => {
+  const today = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date())
+  const csv = [
+    'Data;Descrição;Valor',
+    `${today};Uber *Trip E2E;-23,40`,
+    `${today};Netflix E2E;-55,90`,
+    ';SALDO DO DIA;1.000,00',
+  ].join('\n')
+  const upload = async () => {
+    await page.getByRole('button', { name: 'Importar extrato' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Conta').selectOption({ label: 'Carteira' })
+    await dialog.getByLabel('Arquivo do extrato').setInputFiles({
+      name: 'extrato.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv, 'utf-8'),
+    })
+    await dialog.getByRole('button', { name: 'Ler extrato' }).click()
+  }
+
+  await goTo('/movimentacoes', 'Movimentações')
+  await upload()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('2 lançamentos no arquivo')).toBeVisible()
+  await expect(
+    dialog.getByLabel('Categoria de Uber *Trip E2E').locator('option:checked'),
+  ).toHaveText('Transporte')
+  await expect(
+    dialog.getByLabel('Categoria de Netflix E2E').locator('option:checked'),
+  ).toHaveText('Assinaturas')
+  await dialog.getByRole('button', { name: 'Importar 2 lançamentos' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('2 lançamentos importados')).toBeVisible()
+  await expect(page.getByText('Uber *Trip E2E')).toBeVisible()
+  await expect(page.getByText('Netflix E2E')).toBeVisible()
+
+  // o plano Grátis tem 1 importação por mês: a segunda abre a oferta do Premium
+  await upload()
+  const offer = page.getByRole('dialog')
+  await expect(
+    offer.getByText('Você já usou a importação de extrato do mês'),
+  ).toBeVisible()
+  await offer.getByRole('button', { name: 'Agora não' }).click()
+  await expect(offer).toBeHidden()
+})
+
 test('primeiros passos mostram o progresso e podem ser dispensados', async () => {
   await goTo('/dashboard', /Olá/)
   // conta e movimentação já feitas nos testes anteriores

@@ -41,6 +41,8 @@ import type {
   Goal,
   GoalRequest,
   GoalStatus,
+  ImportPreview,
+  ImportRequest,
   LoginRequest,
   MonthlyTotal,
   Notification,
@@ -374,6 +376,22 @@ export const transactionApi = {
   update: (id: UUID, body: TransactionRequest) =>
     http.put<Transaction>(`/transactions/${id}`, body).then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/transactions/${id}`),
+  /** Lê um extrato OFX/CSV e devolve os lançamentos para revisão (não grava nada). */
+  importPreview: (accountId: UUID, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return http
+      .post<ImportPreview>('/transactions/import/preview', form, {
+        params: { accountId },
+        // O padrão do http é JSON; com multipart o axios completa o boundary.
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data)
+  },
+  importConfirm: (body: ImportRequest) =>
+    http
+      .post<{ imported: number }>('/transactions/import', body)
+      .then((r) => r.data),
 }
 
 export const budgetApi = {

@@ -5,12 +5,13 @@
 export const PRICING = {
   monthly: 14.9,
   yearly: 149,
-  free: { accounts: 2, goals: 2, assistantQuestions: 10 },
+  free: { accounts: 2, goals: 2, assistantQuestions: 10, imports: 1 },
 }
 
 export const PREMIUM_FEATURES = [
   'Tudo do plano Grátis',
   'Contas e cartões ilimitados',
   'Metas ilimitadas',
+  'Importação de extrato do banco sem limite',
   'Assistente sem limite de perguntas',
 ]
