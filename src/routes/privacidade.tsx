@@ -82,6 +82,11 @@ const sections: Array<LegalSection> = [
           ações importantes (login, troca de senha, exclusão de conta), e a
           chave da verificação em duas etapas, guardada criptografada.
         </li>
+        <li>
+          <strong>Origem do cadastro:</strong> de onde você chegou ao site no
+          primeiro acesso (por exemplo, um post do Instagram ou o domínio do
+          site que trouxe você), quando essa informação existe.
+        </li>
       </ul>
     ),
   },
@@ -108,6 +113,11 @@ const sections: Array<LegalSection> = [
           <strong>Enviar e-mails do sistema</strong>, como redefinição de senha
           e avisos sobre a conta (execução de contrato).
         </li>
+        <li>
+          <strong>Saber quais divulgações funcionam</strong> — contar quantos
+          cadastros vieram de cada canal, sem cruzar com dados de outros sites
+          (legítimo interesse, art. 7º, IX).
+        </li>
       </ul>
     ),
   },
@@ -124,7 +134,8 @@ const sections: Array<LegalSection> = [
         </li>
         <li>
           Não usamos cookies de publicidade ou rastreamento. O navegador guarda
-          apenas o necessário para manter você conectado.
+          apenas o necessário para manter você conectado e, por até 30 dias, de
+          onde você chegou ao site.
         </li>
       </ul>
     ),
