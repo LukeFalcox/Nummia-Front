@@ -25,6 +25,11 @@ const COMPARISON: Array<{ group: string; rows: Array<[string, Cell, Cell]> }> =
       rows: [
         ['Receitas, despesas e transferências', 'Ilimitadas', 'Ilimitadas'],
         ['Categorias personalizadas', 'Ilimitadas', 'Ilimitadas'],
+        [
+          'Importar extrato do banco (OFX ou CSV)',
+          `${PRICING.free.imports} por mês`,
+          'Sem limite',
+        ],
         ['Contas e cartões', `Até ${PRICING.free.accounts}`, 'Ilimitados'],
         [
           'Metas com aportes e resgates',

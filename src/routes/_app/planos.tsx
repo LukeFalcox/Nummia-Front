@@ -49,6 +49,11 @@ function freeFeatures(limits: PlanOverview['freeLimits']) {
     'Dashboard e relatórios do mês',
     `Até ${limits.accounts} contas e ${limits.goals} metas ativas`,
     `${limits.assistantQuestions} perguntas por mês ao assistente`,
+    ...(limits.imports != null
+      ? [
+          `${limits.imports} importação${limits.imports === 1 ? '' : 'ões'} de extrato por mês`,
+        ]
+      : []),
   ]
 }
 
@@ -328,6 +333,12 @@ function UsageCard({ data }: { data: PlanOverview }) {
           label="Perguntas ao assistente (mês)"
           usage={data.usage.assistantQuestions}
         />
+        {data.usage.imports && (
+          <UsageRow
+            label="Importações de extrato (mês)"
+            usage={data.usage.imports}
+          />
+        )}
       </CardContent>
     </Card>
   )

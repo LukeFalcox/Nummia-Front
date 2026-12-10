@@ -18,6 +18,7 @@ const TITLES: Record<string, string> = {
   ACCOUNTS: 'Você chegou ao limite de contas do plano Grátis',
   GOALS: 'Você chegou ao limite de metas do plano Grátis',
   ASSISTANT_QUESTIONS: 'Você usou todas as perguntas do mês ao assistente',
+  IMPORTS: 'Você já usou a importação de extrato do mês',
 }
 
 const brl = (value: number) =>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import { ImportStatementDialog } from '#/features/import/import-statement-dialog'
 import {
   ArrowLeftRight,
   ChevronLeft,
@@ -10,6 +11,7 @@ import {
   Repeat,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import {
   accountApi,
@@ -61,6 +63,8 @@ function TransactionsPage() {
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState<Transaction | undefined>()
   const [actionError, setActionError] = useState<string | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search)
 
   const lookups = useAsync(async () => {
@@ -120,14 +124,19 @@ function TransactionsPage() {
         title="Movimentações"
         description="Registre e acompanhe receitas, despesas e transferências."
         actions={
-          <TransactionFormDialog
-            onSaved={reloadAll}
-            trigger={
-              <Button>
-                <Plus /> Nova movimentação
-              </Button>
-            }
-          />
+          <>
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload /> Importar extrato
+            </Button>
+            <TransactionFormDialog
+              onSaved={reloadAll}
+              trigger={
+                <Button>
+                  <Plus /> Nova movimentação
+                </Button>
+              }
+            />
+          </>
         }
       />
 
@@ -217,6 +226,26 @@ function TransactionsPage() {
           </Card>
         ))}
       </div>
+
+      <ImportStatementDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={(count) => {
+          setNotice(
+            `${count} lançamento${count === 1 ? '' : 's'} importado${count === 1 ? '' : 's'}. Use o seletor de mês para ver outros períodos.`,
+          )
+          reloadAll()
+        }}
+      />
+
+      {notice && (
+        <p
+          role="status"
+          className="rounded-md bg-income/10 px-3 py-2 text-sm text-income"
+        >
+          {notice}
+        </p>
+      )}
 
       {actionError && (
         <p
