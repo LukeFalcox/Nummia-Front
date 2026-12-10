@@ -14,4 +14,5 @@ export const PREMIUM_FEATURES = [
   'Metas ilimitadas',
   'Importação de extrato do banco sem limite',
   'Assistente sem limite de perguntas',
+  'Conta família: até 4 pessoas no mesmo orçamento',
 ]

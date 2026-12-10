@@ -2,7 +2,8 @@
  * Aviso de "limite do plano Grátis atingido" (HTTP 402 da API). O interceptor do
  * api.ts publica; a janela de oferta do Premium (UpgradeDialog) escuta.
  */
-export type PlanLimit = 'ACCOUNTS' | 'GOALS' | 'ASSISTANT_QUESTIONS' | 'IMPORTS'
+export type PlanLimit =
+  'ACCOUNTS' | 'GOALS' | 'ASSISTANT_QUESTIONS' | 'IMPORTS' | 'HOUSEHOLD'
 
 export interface PlanLimitEvent {
   limit?: PlanLimit

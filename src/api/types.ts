@@ -251,6 +251,8 @@ export interface Transaction {
   installmentGroup?: UUID
   installmentNumber?: number
   installmentTotal?: number
+  /** Quem lançou (conta família). Ausente em lançamentos automáticos e antigos. */
+  createdBy?: UUID
   createdAt: ISODateTime
 }
 
@@ -324,6 +326,47 @@ export interface PayBillRequest {
   date?: ISODate
   /** Padrão: o valor da conta. */
   amount?: number
+}
+
+// ---------- Conta família ----------
+
+export interface HouseholdPerson {
+  id: UUID
+  name: string
+  email: string
+  owner: boolean
+  since?: ISODateTime
+}
+
+export interface Household {
+  /** NONE: sem conta família; OWNER: dono dos dados; MEMBER: usa os dados do dono. */
+  role: 'NONE' | 'OWNER' | 'MEMBER'
+  owner: HouseholdPerson
+  /** Dono e membros. */
+  people: Array<HouseholdPerson>
+  invites: Array<{ id: UUID; email: string; expiresAt: ISODateTime }>
+  /** Pessoas na conta, contando o dono. */
+  maxMembers: number
+  /** O dono é Premium (necessário para convidar). */
+  premium: boolean
+}
+
+export interface InviteCreated {
+  id: UUID
+  email: string
+  expiresAt: ISODateTime
+  /** Só aparece agora: dá para mandar pelo WhatsApp. */
+  link: string
+}
+
+export interface InvitePreview {
+  ownerName: string
+  email: string
+  expiresAt: ISODateTime
+  /** O convite é para o e-mail de quem está logado. */
+  emailMatches: boolean
+  /** Quem foi convidado já tem contas próprias. */
+  hasOwnData: boolean
 }
 
 // ---------- Orçamentos ----------

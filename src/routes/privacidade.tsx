@@ -146,6 +146,14 @@ const sections: Array<LegalSection> = [
     content: (
       <>
         <p>
+          <strong>Conta família.</strong> Se você convidar alguém para a sua
+          conta família (Premium), essa pessoa passa a ver e lançar nas suas
+          contas, cartões, movimentações, metas e contas a pagar, e vê também o
+          seu nome e e-mail. Quem aceita um convite compartilha com o dono o
+          próprio nome e e-mail e os lançamentos que fizer. O dono pode remover
+          a pessoa, e a pessoa pode sair, a qualquer momento.
+        </p>
+        <p>
           Para funcionar, o Nummia usa fornecedores que tratam dados em nosso
           nome, apenas para as finalidades abaixo e sob obrigação de
           confidencialidade e segurança:
