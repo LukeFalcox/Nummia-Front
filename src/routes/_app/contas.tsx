@@ -9,6 +9,7 @@ import {
   Landmark,
   MoreHorizontal,
   Pencil,
+  ReceiptText,
   PiggyBank,
   Plus,
   Trash2,
@@ -58,6 +59,7 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
+import { InvoiceDialog } from '#/features/accounts/invoice-dialog'
 import { useAsync } from '#/hooks/use-async'
 import {
   amountToInput,
@@ -93,6 +95,8 @@ function toRequest(
     creditLimit: a.creditLimit,
     color: a.color,
     archived: a.archived,
+    closingDay: a.closingDay,
+    dueDay: a.dueDay,
     ...overrides,
   }
 }
@@ -102,11 +106,13 @@ function AccountCard({
   onEdit,
   onArchive,
   onRemove,
+  onInvoices,
 }: {
   account: Account
   onEdit: () => void
   onArchive: () => void
   onRemove: () => void
+  onInvoices: () => void
 }) {
   const { label, icon: Icon } = accountTypes[account.type]
   const isCard = account.type === 'CREDIT_CARD'
@@ -148,6 +154,11 @@ function AccountCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {isCard && (
+                <DropdownMenuItem onSelect={onInvoices}>
+                  <ReceiptText /> Ver faturas
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={onEdit}>
                 <Pencil /> Editar
               </DropdownMenuItem>
@@ -190,9 +201,24 @@ function AccountCard({
             </p>
           </div>
         ) : null}
+        {isCard && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={onInvoices}
+          >
+            <ReceiptText /> Faturas e parcelas
+          </Button>
+        )}
       </CardContent>
     </Card>
   )
+}
+
+function dayOrUndefined(value: FormDataEntryValue | null) {
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= 31 ? n : undefined
 }
 
 function AccountFormDialog({
@@ -234,6 +260,12 @@ function AccountFormDialog({
         type === 'CREDIT_CARD' && !Number.isNaN(limit) ? limit : undefined,
       color,
       archived: account?.archived ?? false,
+      closingDay:
+        type === 'CREDIT_CARD'
+          ? dayOrUndefined(form.get('closingDay'))
+          : undefined,
+      dueDay:
+        type === 'CREDIT_CARD' ? dayOrUndefined(form.get('dueDay')) : undefined,
     }
     setSubmitting(true)
     setError(null)
@@ -340,6 +372,40 @@ function AccountFormDialog({
               </Field>
             )}
           </div>
+          {type === 'CREDIT_CARD' && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Dia do fechamento"
+                htmlFor="closingDay"
+                error={fieldErrors.closingDay}
+              >
+                <Input
+                  id="closingDay"
+                  name="closingDay"
+                  type="number"
+                  min={1}
+                  max={31}
+                  defaultValue={account?.closingDay}
+                  placeholder="Ex.: 3"
+                />
+              </Field>
+              <Field
+                label="Dia do vencimento"
+                htmlFor="dueDay"
+                error={fieldErrors.dueDay}
+              >
+                <Input
+                  id="dueDay"
+                  name="dueDay"
+                  type="number"
+                  min={1}
+                  max={31}
+                  defaultValue={account?.dueDay}
+                  placeholder="Ex.: 10"
+                />
+              </Field>
+            </div>
+          )}
           <div className="grid gap-2">
             <Label>Cor</Label>
             <ColorPicker value={color} onChange={setColor} />
@@ -369,6 +435,7 @@ function AccountsPage() {
     open: false,
   })
   const [message, setMessage] = useState<string | null>(null)
+  const [invoiceFor, setInvoiceFor] = useState<Account | null>(null)
   const { data, error, isLoading, reload } = useAsync(
     () => accountApi.list(showArchived),
     [showArchived],
@@ -482,6 +549,7 @@ function AccountsPage() {
                 onEdit={() => setDialog({ open: true, account })}
                 onArchive={() => void toggleArchive(account)}
                 onRemove={() => void remove(account)}
+                onInvoices={() => setInvoiceFor(account)}
               />
             ))}
           </div>
@@ -493,6 +561,13 @@ function AccountsPage() {
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
         onSaved={reload}
       />
+      {invoiceFor && (
+        <InvoiceDialog
+          account={invoiceFor}
+          open
+          onOpenChange={(open) => !open && setInvoiceFor(null)}
+        />
+      )}
     </>
   )
 }

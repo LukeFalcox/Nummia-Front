@@ -41,6 +41,7 @@ import { Input } from '#/components/ui/input'
 import { NativeSelect } from '#/components/ui/native-select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { DeleteInstallmentDialog } from '#/features/accounts/delete-transaction-dialog'
 import { useAsync } from '#/hooks/use-async'
 import { useDebouncedValue } from '#/hooks/use-debounced-value'
 import {
@@ -126,7 +127,14 @@ function TransactionsPage() {
     }
   }
 
+  const [removingInstallment, setRemovingInstallment] =
+    useState<Transaction | null>(null)
+
   async function handleRemove(t: Transaction) {
+    if (t.installmentGroup) {
+      setRemovingInstallment(t)
+      return
+    }
     if (!window.confirm(`Excluir "${t.description}"?`)) return
     setActionError(null)
     try {
@@ -411,6 +419,11 @@ function TransactionsPage() {
         open={!!editing}
         onOpenChange={(open) => !open && setEditing(undefined)}
         onSaved={reloadAll}
+      />
+      <DeleteInstallmentDialog
+        transaction={removingInstallment}
+        onOpenChange={(open) => !open && setRemovingInstallment(null)}
+        onDeleted={reloadAll}
       />
     </>
   )
