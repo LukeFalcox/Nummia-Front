@@ -57,7 +57,7 @@ export function InvoiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] grid-cols-1 overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Faturas de {account.name}</DialogTitle>
           <DialogDescription>
@@ -132,7 +132,7 @@ export function InvoiceDialog({
           <div className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-muted/50 p-3">
               <div>
-                <p className="flex items-center gap-2 text-sm font-medium capitalize">
+                <p className="flex items-center gap-2 text-sm font-medium first-letter:uppercase">
                   Fatura de {formatMonth(invoice.month)}
                   <Badge variant="outline">{statusLabel[invoice.status]}</Badge>
                 </p>
