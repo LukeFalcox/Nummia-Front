@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { ImportStatementDialog } from '#/features/import/import-statement-dialog'
+import { downloadFile } from '#/lib/download'
 import {
   ArrowLeftRight,
   ChevronLeft,
@@ -10,6 +11,7 @@ import {
   Plus,
   Repeat,
   Search,
+  Download,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -102,6 +104,28 @@ function TransactionsPage() {
     void totals.reload()
   }
 
+  const [exporting, setExporting] = useState(false)
+
+  /** Baixa em CSV o que está na tela: mês e filtros atuais. */
+  async function handleExport() {
+    setActionError(null)
+    setExporting(true)
+    try {
+      const csv = await transactionApi.exportCsv({
+        ...monthRange(month),
+        type: type === 'ALL' ? undefined : type,
+        categoryId: categoryId || undefined,
+        accountId: accountId || undefined,
+        search: debouncedSearch.trim() || undefined,
+      })
+      downloadFile(csv, `nummia-movimentacoes-${month}.csv`)
+    } catch (err) {
+      setActionError(apiErrorMessage(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   async function handleRemove(t: Transaction) {
     if (!window.confirm(`Excluir "${t.description}"?`)) return
     setActionError(null)
@@ -125,6 +149,13 @@ function TransactionsPage() {
         description="Registre e acompanhe receitas, despesas e transferências."
         actions={
           <>
+            <Button
+              variant="outline"
+              onClick={() => void handleExport()}
+              disabled={exporting}
+            >
+              <Download /> {exporting ? 'Exportando…' : 'Exportar CSV'}
+            </Button>
             <Button variant="outline" onClick={() => setImportOpen(true)}>
               <Upload /> Importar extrato
             </Button>
@@ -286,10 +317,19 @@ function TransactionsPage() {
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                     {t.description}
                     {t.recurring && (
-                      <Repeat
-                        className="size-3.5 shrink-0 text-muted-foreground"
-                        aria-label="Recorrente"
-                      />
+                      <span
+                        title={
+                          t.nextOccurrence
+                            ? `Recorrente: próximo lançamento em ${formatDate(t.nextOccurrence)}`
+                            : 'Recorrente'
+                        }
+                        className="inline-flex"
+                      >
+                        <Repeat
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                          aria-label="Recorrente"
+                        />
+                      </span>
                     )}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
