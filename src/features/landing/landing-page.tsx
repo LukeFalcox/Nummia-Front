@@ -21,6 +21,7 @@ import {
 import { wakeServer } from '#/api/server-wakeup'
 import { Logo } from '#/components/brand/logo'
 import { Button } from '#/components/ui/button'
+import { PRICING } from '#/features/billing/pricing'
 import { LEGAL } from '#/features/legal/legal-info'
 import { usePageMeta } from '#/lib/seo'
 import { cn } from '#/lib/utils'
@@ -28,11 +29,7 @@ import { ProductMockup } from './product-mockup'
 import { Reveal } from './reveal'
 
 /** Valores e limites dos planos — manter iguais a `nummia.billing` no application.yml do back-end. */
-export const PRICING = {
-  monthly: 14.9,
-  yearly: 149,
-  free: { accounts: 2, goals: 2, assistantQuestions: 10 },
-}
+export { PRICING }
 
 const brl = (value: number) =>
   value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })

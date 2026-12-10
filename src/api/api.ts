@@ -8,6 +8,8 @@
 import axios from 'axios'
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { env } from '#/lib/env'
+import { notifyPlanLimit } from '#/features/billing/plan-limit'
+import type { PlanLimit } from '#/features/billing/plan-limit'
 import { mockAdapter } from './mock/adapter'
 import {
   markServerReachable,
@@ -151,6 +153,11 @@ http.interceptors.response.use(
       | (InternalAxiosRequestConfig & { _retry?: boolean; _woke?: boolean })
       | undefined
     if (error.response && !isServerUnavailable(error)) markServerReachable()
+    if (error.response?.status === 402) {
+      const data = error.response.data as
+        { limit?: PlanLimit; detail?: string } | undefined
+      notifyPlanLimit({ limit: data?.limit, message: data?.detail })
+    }
     // API hibernada (cold start do Render): espera acordar e repete uma vez.
     // Só para GET, que pode ser repetido sem efeito colateral.
     if (

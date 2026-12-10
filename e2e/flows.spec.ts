@@ -112,16 +112,17 @@ test('contas: cria duas e bate no limite do plano Grátis na terceira', async ()
   await expect(page.getByText('Banco', { exact: true })).toBeVisible()
 
   await createAccount('Poupança', '0')
+  // o formulário fecha e abre a oferta do Premium
+  const offer = page.getByRole('dialog')
   await expect(
-    page
-      .getByRole('dialog')
-      .getByText(/limite|Premium/i)
-      .first(),
+    offer.getByText('Você chegou ao limite de contas do plano Grátis'),
   ).toBeVisible()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Cancelar' })
-    .click()
+  await expect(
+    offer.getByRole('link', { name: 'Ver o Premium' }),
+  ).toHaveAttribute('href', '/planos')
+  await offer.getByRole('button', { name: 'Agora não' }).click()
+  await expect(offer).toBeHidden()
+  await expect(page.getByText('Poupança', { exact: true })).toBeHidden()
 })
 
 async function newTransaction(opts: {

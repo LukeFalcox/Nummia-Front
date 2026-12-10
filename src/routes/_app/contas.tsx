@@ -21,6 +21,7 @@ import {
   apiErrorMessage,
   apiErrorStatus,
   apiFieldErrors,
+  isPlanLimitError,
 } from '#/api/api'
 import type { Account, AccountRequest, AccountType } from '#/api/types'
 import { ColorPicker, Field, FormError } from '#/components/form'
@@ -243,6 +244,8 @@ function AccountFormDialog({
       onOpenChange(false)
       onSaved()
     } catch (err) {
+      // Limite do plano Grátis: a oferta do Premium abre no lugar do formulário.
+      if (isPlanLimitError(err)) return onOpenChange(false)
       const fields = apiFieldErrors(err)
       setFieldErrors(fields)
       if (Object.keys(fields).length === 0) setError(apiErrorMessage(err))
