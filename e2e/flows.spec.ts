@@ -57,6 +57,12 @@ test('cadastro valida o formulário e cria a conta', async () => {
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 
+  // conta nova vê o checklist de primeiros passos
+  await expect(page.getByText('Primeiros passos')).toBeVisible()
+  await expect(
+    page.getByText('0 de 4 concluídos', { exact: false }),
+  ).toBeVisible()
+
   // e-mail repetido é recusado
   const other = await page.context().browser()!.newPage()
   await other.goto('/cadastro')
@@ -204,6 +210,21 @@ test('lançamentos: receita, despesa, transferência, edição e exclusão', asy
   // dashboard mostra o mês
   await goTo('/dashboard', /Olá|Dashboard|Visão geral/)
   await expect(page.getByText(/3\.000,00/).first()).toBeVisible()
+})
+
+test('primeiros passos mostram o progresso e podem ser dispensados', async () => {
+  await goTo('/dashboard', /Olá/)
+  // conta e movimentação já feitas nos testes anteriores
+  await expect(
+    page.getByText('2 de 4 concluídos', { exact: false }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Dispensar primeiros passos' }).click()
+  await expect(page.getByText('Primeiros passos')).toBeHidden()
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: /Olá/, level: 1 }),
+  ).toBeVisible()
+  await expect(page.getByText('Primeiros passos')).toBeHidden()
 })
 
 test('assinatura: checkout no Asaas, pagamento e liberação do Premium', async () => {
