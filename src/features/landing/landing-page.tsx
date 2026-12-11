@@ -5,17 +5,21 @@ import {
   ArrowRight,
   BellRing,
   Bot,
+  CalendarClock,
   Check,
   ChevronDown,
   CreditCard,
   Crown,
+  FileUp,
   KeyRound,
   LineChart,
   Lock,
   PieChart,
+  Repeat,
   ScanSearch,
   ShieldCheck,
   Target,
+  Users,
   Wallet,
 } from 'lucide-react'
 import { wakeServer } from '#/api/server-wakeup'
@@ -327,7 +331,7 @@ function Features() {
             <FeatureCard
               icon={Target}
               title="Metas com prazo"
-              text="Viagem, reserva de emergência, carro novo: o Nummia calcula quanto guardar por mês para chegar lá."
+              text="Viagem, reserva de emergência, carro novo: o Nummia calcula quanto guardar por mês e pode fazer o aporte sozinho, todo mês, no dia que você escolher."
               className="h-full"
             />
           </Reveal>
@@ -335,7 +339,7 @@ function Features() {
             <FeatureCard
               icon={BellRing}
               title="Alertas antes do aperto"
-              text="Aviso quando um limite chega perto do fim, lembrete de contas recorrentes e resumo do mês."
+              text="Aviso quando um limite chega perto do fim, lembrete de contas a vencer e resumo do mês."
               className="h-full"
             />
           </Reveal>
@@ -349,20 +353,52 @@ function Features() {
           </Reveal>
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
           <Reveal>
             <FeatureCard
               icon={Wallet}
-              title="Contas e cartões juntos"
-              text="Conta corrente, poupança, carteira, investimentos e cartões de crédito, com transferências entre eles."
+              title="Cartão com fatura e parcelas"
+              text="Lance “10x de R$ 120” uma vez só: as parcelas caem nas faturas certas, com o fechamento e o vencimento do seu cartão."
               className="h-full"
             />
           </Reveal>
           <Reveal delay={80}>
             <FeatureCard
+              icon={CalendarClock}
+              title="Contas a pagar e a receber"
+              text="Aluguel, luz, boletos e o que vão te pagar, em lista ou calendário. Marcou como paga, o lançamento já entra no extrato."
+              className="h-full"
+            />
+          </Reveal>
+          <Reveal delay={160}>
+            <FeatureCard
+              icon={Users}
+              title="Conta família ou do casal"
+              text="Até 4 pessoas no mesmo orçamento, cada uma com o próprio login, e você vê quem lançou cada gasto. No Premium."
+              className="h-full"
+            />
+          </Reveal>
+          <Reveal>
+            <FeatureCard
+              icon={Repeat}
+              title="Recorrentes automáticas"
+              text="Salário, assinaturas e aluguel entram sozinhos todo mês, sem precisar lançar de novo."
+              className="h-full"
+            />
+          </Reveal>
+          <Reveal delay={80}>
+            <FeatureCard
+              icon={FileUp}
+              title="Importe e exporte"
+              text="Traga o extrato do banco em OFX ou CSV e leve todos os seus dados para uma planilha quando quiser."
+              className="h-full"
+            />
+          </Reveal>
+          <Reveal delay={160}>
+            <FeatureCard
               icon={ShieldCheck}
               title="Privacidade de verdade"
-              text="Você registra só o que quiser — sem conectar o banco. Seus dados não são vendidos e podem ser apagados quando você quiser."
+              text="Você registra só o que quiser, sem conectar o banco. Seus dados não são vendidos e podem ser apagados quando você quiser."
               className="h-full"
             />
           </Reveal>
@@ -598,6 +634,8 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
     `Até ${PRICING.free.accounts} contas ou cartões`,
     `Até ${PRICING.free.goals} metas`,
     `${PRICING.free.assistantQuestions} perguntas por mês ao assistente`,
+    'Parcelas, fatura do cartão e contas a pagar',
+    'Recorrentes e aportes automáticos',
     `${PRICING.free.imports} importação de extrato por mês`,
   ]
   const premium = [
@@ -606,6 +644,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
     'Metas ilimitadas',
     'Importação de extrato sem limite',
     'Assistente sem limite de perguntas',
+    'Conta família: até 4 pessoas no mesmo orçamento',
     'Pix, boleto ou cartão',
     'Cancele quando quiser',
   ]
@@ -801,6 +840,10 @@ const FAQ: Array<FaqItem> = [
   {
     q: 'Como pago o Premium? Posso cancelar?',
     a: 'Você paga com Pix, boleto ou cartão, pelo Asaas. Pode cancelar a qualquer momento na página Planos: o Premium continua até o fim do período já pago. Nos primeiros 7 dias, você pode desistir e receber o valor de volta.',
+  },
+  {
+    q: 'Dá para usar junto com quem divide as contas comigo?',
+    a: 'Dá. No Premium você convida até 3 pessoas para o mesmo orçamento. Cada uma entra com o próprio e-mail e senha, todo mundo vê as mesmas contas, metas e lançamentos, e o Nummia mostra quem lançou cada gasto.',
   },
   {
     q: 'Funciona no celular?',
