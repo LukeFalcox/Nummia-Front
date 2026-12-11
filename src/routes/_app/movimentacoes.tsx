@@ -20,6 +20,7 @@ import {
   analysisApi,
   apiErrorMessage,
   categoryApi,
+  householdApi,
   transactionApi,
 } from '#/api/api'
 import type { Transaction, TransactionType } from '#/api/types'
@@ -71,11 +72,18 @@ function TransactionsPage() {
   const debouncedSearch = useDebouncedValue(search)
 
   const lookups = useAsync(async () => {
-    const [categories, accounts] = await Promise.all([
+    const [categories, accounts, household] = await Promise.all([
       categoryApi.list(),
       accountApi.list(true),
+      // Conta família: mostra quem lançou. Falhar aqui não impede a lista.
+      householdApi.overview().catch(() => null),
     ])
-    return { categories, accounts }
+    const people = new Map(
+      (household && household.people.length > 1 ? household.people : []).map(
+        (p) => [p.id, p.name.split(' ')[0]] as const,
+      ),
+    )
+    return { categories, accounts, people }
   })
 
   const list = useAsync(
@@ -344,6 +352,9 @@ function TransactionsPage() {
                     {t.type === 'TRANSFER'
                       ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
                       : `${t.category?.name ?? ''} · ${t.account.name}`}
+                    {t.createdBy && lookups.data?.people.get(t.createdBy)
+                      ? ` · por ${lookups.data.people.get(t.createdBy)}`
+                      : ''}
                   </p>
                 </button>
                 <span className="hidden w-20 text-right text-xs text-muted-foreground sm:block">

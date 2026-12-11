@@ -34,6 +34,7 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
 import { authStore, useAuth } from '#/features/auth/auth-store'
 import { TwoFactorCard } from '#/features/auth/two-factor-card'
+import { HouseholdCard } from '#/features/household/household-card'
 import { useTheme } from '#/hooks/use-theme'
 import type { Theme } from '#/hooks/use-theme'
 import { downloadFile } from '#/lib/download'
@@ -402,6 +403,7 @@ function SettingsPage() {
               ))}
             </CardContent>
           </Card>
+          <HouseholdCard />
           <PasswordCard />
           <TwoFactorCard />
         </div>

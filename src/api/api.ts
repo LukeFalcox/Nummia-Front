@@ -45,9 +45,12 @@ import type {
   Goal,
   GoalRequest,
   GoalStatus,
+  Household,
   ImportPreview,
   ImportRequest,
   Invoice,
+  InviteCreated,
+  InvitePreview,
   LoginRequest,
   MonthlyTotal,
   Notification,
@@ -381,6 +384,31 @@ export const billApi = {
     http.post<Bill>(`/bills/${id}/pay`, body).then((r) => r.data),
   unpay: (id: UUID) =>
     http.post<Bill>(`/bills/${id}/unpay`, {}).then((r) => r.data),
+}
+
+export const householdApi = {
+  overview: () => http.get<Household>('/household').then((r) => r.data),
+  invite: (email: string) =>
+    http
+      .post<InviteCreated>('/household/invites', { email })
+      .then((r) => r.data),
+  cancelInvite: (id: UUID) => http.delete<void>(`/household/invites/${id}`),
+  preview: (token: string) =>
+    http
+      .get<InvitePreview>(
+        `/household/invites/token/${encodeURIComponent(token)}`,
+      )
+      .then((r) => r.data),
+  accept: (token: string) =>
+    http
+      .post<Household>(
+        `/household/invites/token/${encodeURIComponent(token)}/accept`,
+        {},
+      )
+      .then((r) => r.data),
+  removeMember: (memberId: UUID) =>
+    http.delete<void>(`/household/members/${memberId}`),
+  leave: () => http.post<void>('/household/leave', {}),
 }
 
 export const categoryApi = {

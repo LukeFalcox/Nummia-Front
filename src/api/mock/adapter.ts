@@ -1116,6 +1116,30 @@ route('post', '/bills/:id/unpay', ({ match }) => {
   return toBill(b)
 })
 
+// Conta família (no modo demonstração, só a visão de quem ainda não usa)
+route('get', '/household', () => {
+  const owner = {
+    id: db.user.id,
+    name: db.user.name,
+    email: db.user.email,
+    owner: true,
+  }
+  return {
+    role: 'NONE',
+    owner,
+    people: [owner],
+    invites: [],
+    maxMembers: 4,
+    premium: false,
+  }
+})
+route('post', '/household/invites', () => {
+  throw new HttpError(
+    422,
+    'No modo demonstração não dá para convidar pessoas. Crie sua conta para usar a conta família.',
+  )
+})
+
 // Orçamentos
 function readBudget(body: Record<string, unknown>): BudgetRequest {
   const req = body as unknown as BudgetRequest

@@ -9,6 +9,7 @@ import { Bot, Loader2, PieChart, ShieldCheck } from 'lucide-react'
 import { useServerWaking, wakeServer } from '#/api/server-wakeup'
 import { Logo } from '#/components/brand/logo'
 import { authStore } from '#/features/auth/auth-store'
+import { hasPendingInvite } from '#/features/household/pending-invite'
 import { LegalLinks } from '#/features/legal/legal-page'
 import { usePageMeta } from '#/lib/seo'
 
@@ -70,6 +71,15 @@ function AuthLayout() {
         <Logo />
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-sm">
+            {hasPendingInvite() &&
+              (pathname === '/login' || pathname === '/cadastro') && (
+                <p className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                  Você recebeu um convite para a conta família.{' '}
+                  {pathname === '/cadastro'
+                    ? 'Crie sua conta com o e-mail que recebeu o convite (ou entre, se já tiver uma).'
+                    : 'Entre com o e-mail que recebeu o convite.'}
+                </p>
+              )}
             <Outlet />
             <ServerWakeNotice />
           </div>

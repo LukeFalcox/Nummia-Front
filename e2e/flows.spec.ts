@@ -483,3 +483,65 @@ test('metas: aporte automático mostra o valor e o próximo dia', async () => {
     page.getByText(/Aporte automático de R\$\s?200,00 todo dia 5\. Próximo em/),
   ).toBeVisible()
 })
+
+test('conta família: convite por link, quem lança aparece e a pessoa sai', async ({
+  browser,
+}) => {
+  // o dono (Premium até o fim do período) convida pelo e-mail da segunda pessoa
+  const partner = {
+    name: 'Parceira E2E',
+    email: `e2e+parceira${stamp}@nummia.test`,
+    password: 'Senha1234',
+  }
+  await goTo('/configuracoes', 'Configurações e perfil')
+  await page.getByLabel('Convidar por e-mail').fill(partner.email)
+  await page.getByRole('button', { name: 'Convidar' }).click()
+  const link = await page.getByLabel('Link do convite').inputValue()
+  expect(link).toContain('/convite/')
+  await expect(page.getByText(partner.email).first()).toBeVisible()
+
+  // a segunda pessoa abre o link sem conta: vai para o cadastro e volta ao convite
+  const other = await browser.newContext()
+  const p2 = await other.newPage()
+  await p2.goto(new URL(link).pathname)
+  await expect(p2).toHaveURL(/\/cadastro$/)
+  await expect(
+    p2.getByText('Você recebeu um convite para a conta família.'),
+  ).toBeVisible()
+  await p2.getByLabel('Nome').fill(partner.name)
+  await p2.getByLabel('E-mail').fill(partner.email)
+  await p2.getByLabel('Senha', { exact: true }).fill(partner.password)
+  await p2.getByLabel('Confirmar senha').fill(partner.password)
+  await p2.getByRole('checkbox').check()
+  await p2.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(p2.getByText(/convidou você para a conta família/)).toBeVisible()
+  await p2.getByRole('button', { name: 'Aceitar convite' }).click()
+  await expect(p2).toHaveURL(/\/dashboard$/)
+
+  // ela vê as contas do dono e lança uma despesa
+  await p2.goto('/movimentacoes')
+  await p2.getByRole('button', { name: 'Nova movimentação' }).click()
+  const dialog = p2.getByRole('dialog')
+  await dialog.getByLabel('Descrição').fill('Feira E2E')
+  await dialog.getByLabel('Valor (R$)').fill('80')
+  await dialog
+    .getByLabel('Conta', { exact: true })
+    .selectOption({ label: 'Carteira' })
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(dialog).toBeHidden()
+
+  // o dono vê o lançamento com o nome de quem lançou
+  await goTo('/movimentacoes', 'Movimentações')
+  await expect(page.getByText(/por Parceira/)).toBeVisible()
+
+  // ela sai e volta a ver só os próprios dados
+  await p2.goto('/configuracoes')
+  p2.once('dialog', (d) => void d.accept())
+  await p2.getByRole('button', { name: 'Sair da conta família' }).click()
+  await expect(
+    p2.getByText(
+      'Assine o Premium para convidar quem divide as contas com você.',
+    ),
+  ).toBeVisible()
+  await other.close()
+})

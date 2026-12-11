@@ -2,18 +2,31 @@ import {
   Outlet,
   createFileRoute,
   redirect,
+  useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { AppHeader } from '#/components/layout/app-header'
 import { AppSidebar } from '#/components/layout/app-sidebar'
 import { mainNav, secondaryNav } from '#/components/layout/nav-items'
 import { authStore } from '#/features/auth/auth-store'
 import { UpgradeDialog } from '#/features/billing/upgrade-dialog'
+import {
+  savePendingInvite,
+  takePendingInvite,
+} from '#/features/household/pending-invite'
 import { usePageMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/_app')({
-  beforeLoad: async () => {
-    if (!authStore.isAuthenticated()) throw redirect({ to: '/login' })
+  beforeLoad: async ({ location }) => {
+    if (!authStore.isAuthenticated()) {
+      // Convite da conta família aberto sem login: volta a ele depois de entrar.
+      if (location.pathname.startsWith('/convite/'))
+        savePendingInvite(location.pathname)
+      throw redirect({
+        to: location.pathname.startsWith('/convite/') ? '/cadastro' : '/login',
+      })
+    }
     try {
       await authStore.ensureUser()
     } catch {
@@ -26,6 +39,12 @@ export const Route = createFileRoute('/_app')({
 
 function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const navigate = useNavigate()
+  useEffect(() => {
+    const invite = takePendingInvite()
+    if (invite && invite !== pathname) void navigate({ to: invite })
+    // só ao entrar na área logada
+  }, [])
   const page = [...mainNav, ...secondaryNav].find(
     (item) => item.to === pathname,
   )
