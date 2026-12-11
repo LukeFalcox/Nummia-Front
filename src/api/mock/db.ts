@@ -32,6 +32,9 @@ export interface StoredGoal {
   status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
   icon?: string
   color?: string
+  autoAmount?: number
+  autoDay?: number
+  nextAutoDate?: string
   contributions: Array<Contribution>
 }
 
