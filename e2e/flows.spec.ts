@@ -383,3 +383,55 @@ test('assinatura: cancelamento mantém o Premium até o fim do período', async 
     page.getByRole('button', { name: 'Reativar a assinatura' }),
   ).toBeVisible()
 })
+
+test('cartão: compra parcelada aparece nas próximas faturas e sai inteira', async () => {
+  // o Premium segue ativo até o fim do período, então dá para criar a terceira conta
+  await goTo('/contas', 'Contas e cartões')
+  await page.getByRole('button', { name: 'Nova conta' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Nome').fill('Cartão E2E')
+  await form.getByLabel('Tipo').selectOption({ label: 'Cartão de crédito' })
+  await form.getByLabel('Limite (R$)').fill('5000')
+  await form.getByLabel('Dia do fechamento').fill('3')
+  await form.getByLabel('Dia do vencimento').fill('10')
+  await form.getByRole('button', { name: 'Salvar' }).click()
+  await expect(form).toBeHidden()
+
+  await goTo('/movimentacoes', 'Movimentações')
+  await page.getByRole('button', { name: 'Nova movimentação' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Descrição').fill('Notebook E2E')
+  await dialog
+    .getByLabel('Conta', { exact: true })
+    .selectOption({ label: 'Cartão E2E' })
+  await dialog.getByLabel('Parcelas').selectOption({ label: '10x' })
+  await dialog.getByRole('radio', { name: 'Valor da parcela' }).click()
+  await dialog.getByLabel('Valor da parcela (R$)').fill('120')
+  await expect(dialog.getByText(/10x de R\$\s?120,00/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('Notebook E2E (1/10)')).toBeVisible()
+
+  await goTo('/contas', 'Contas e cartões')
+  await page.getByRole('button', { name: 'Faturas e parcelas' }).click()
+  const invoices = page.getByRole('dialog')
+  await expect(invoices.getByRole('tab')).toHaveCount(12)
+  await expect(invoices.getByText('Notebook E2E (1/10)')).toBeVisible()
+  // parcelas já lançadas nas próximas faturas: 9 x 120
+  await expect(invoices.getByText(/R\$\s?1\.080,00/)).toBeVisible()
+  await invoices.getByRole('tab').nth(2).click()
+  await expect(invoices.getByText('Notebook E2E (3/10)')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await goTo('/movimentacoes', 'Movimentações')
+  await page
+    .getByRole('button', { name: 'Ações de Notebook E2E (1/10)' })
+    .click()
+  await page.getByRole('menuitem', { name: 'Excluir' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'A compra inteira (10 parcelas)' })
+    .click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByText('Notebook E2E (1/10)')).toBeHidden()
+})

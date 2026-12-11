@@ -36,6 +36,7 @@ import type {
   Contribution,
   ContributionRequest,
   Dashboard,
+  DeleteScope,
   FinancialSummary,
   ForgotPasswordRequest,
   Goal,
@@ -43,6 +44,7 @@ import type {
   GoalStatus,
   ImportPreview,
   ImportRequest,
+  Invoice,
   LoginRequest,
   MonthlyTotal,
   Notification,
@@ -348,6 +350,16 @@ export const accountApi = {
   update: (id: UUID, body: AccountRequest) =>
     http.put<Account>(`/accounts/${id}`, body).then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/accounts/${id}`),
+  /** Fatura do cartão no mês do vencimento; sem mês, a fatura aberta hoje. */
+  invoice: (id: UUID, month?: YearMonth) =>
+    http
+      .get<Invoice>(`/accounts/${id}/invoice`, { params: { month } })
+      .then((r) => r.data),
+  /** A fatura aberta e as próximas, só com os totais. */
+  invoices: (id: UUID, count = 12) =>
+    http
+      .get<Array<Invoice>>(`/accounts/${id}/invoices`, { params: { count } })
+      .then((r) => r.data),
 }
 
 export const categoryApi = {
@@ -375,7 +387,11 @@ export const transactionApi = {
     http.post<Transaction>('/transactions', body).then((r) => r.data),
   update: (id: UUID, body: TransactionRequest) =>
     http.put<Transaction>(`/transactions/${id}`, body).then((r) => r.data),
-  remove: (id: UUID) => http.delete<void>(`/transactions/${id}`),
+  /** Parcelas: scope THIS (só esta), FUTURE (esta e as próximas) ou ALL (a compra toda). */
+  remove: (id: UUID, scope?: DeleteScope) =>
+    http.delete<void>(`/transactions/${id}`, {
+      params: scope ? { scope } : undefined,
+    }),
   /** Lê um extrato OFX/CSV e devolve os lançamentos para revisão (não grava nada). */
   importPreview: (accountId: UUID, file: File) => {
     const form = new FormData()

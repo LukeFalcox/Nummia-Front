@@ -30,7 +30,19 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
-import { amountToInput, formatDate, parseAmount, todayISO } from '#/lib/utils'
+import {
+  amountToInput,
+  formatCurrency,
+  formatDate,
+  parseAmount,
+  todayISO,
+} from '#/lib/utils'
+
+const INSTALLMENT_OPTIONS = [
+  ...Array.from({ length: 24 }, (_, i) => i + 1),
+  36,
+  48,
+]
 
 /**
  * Formulário de criação/edição de movimentação.
@@ -61,6 +73,9 @@ export function TransactionFormDialog({
   const [accounts, setAccounts] = useState<Array<Account> | null>(null)
   const [categories, setCategories] = useState<Array<Category> | null>(null)
   const [recurring, setRecurring] = useState(transaction?.recurring ?? false)
+  const [installments, setInstallments] = useState(1)
+  const [amountIsPerInstallment, setAmountIsPerInstallment] = useState(false)
+  const [amountText, setAmountText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
@@ -69,6 +84,9 @@ export function TransactionFormDialog({
     if (!open) return
     setType(transaction?.type ?? 'EXPENSE')
     setRecurring(transaction?.recurring ?? false)
+    setInstallments(1)
+    setAmountIsPerInstallment(false)
+    setAmountText(amountToInput(transaction?.amount))
     setError(null)
     setFieldErrors({})
     setAccounts(null)
@@ -100,11 +118,17 @@ export function TransactionFormDialog({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const amount = parseAmount(form.get('amount'))
-    if (!(amount > 0)) {
+    const typed = parseAmount(form.get('amount'))
+    if (!(typed > 0)) {
       setFieldErrors({ amount: 'Informe um valor maior que zero.' })
       return
     }
+    const split = canSplit && installments > 1
+    // O back-end recebe o valor total da compra e divide nas parcelas.
+    const amount =
+      split && amountIsPerInstallment
+        ? Math.round(typed * installments * 100) / 100
+        : typed
     const body = {
       type,
       amount,
@@ -118,7 +142,8 @@ export function TransactionFormDialog({
       categoryId:
         type === 'TRANSFER' ? undefined : String(form.get('categoryId')),
       notes: String(form.get('notes') ?? '').trim() || undefined,
-      recurring,
+      recurring: split ? false : recurring,
+      installments: split ? installments : undefined,
     }
     setSubmitting(true)
     setError(null)
@@ -136,6 +161,24 @@ export function TransactionFormDialog({
       setSubmitting(false)
     }
   }
+
+  // Parcelar só na criação de despesas.
+  const canSplit = !transaction && type === 'EXPENSE'
+  const split = canSplit && installments > 1
+  const isInstallment = !!transaction?.installmentTotal
+  const typedAmount = parseAmount(amountText)
+  const preview =
+    split && typedAmount > 0
+      ? amountIsPerInstallment
+        ? {
+            each: typedAmount,
+            total: Math.round(typedAmount * installments * 100) / 100,
+          }
+        : {
+            each: Math.floor((typedAmount / installments) * 100) / 100,
+            total: typedAmount,
+          }
+      : null
 
   // Só permite salvar quando as listas carregaram (evita enviar ids vazios).
   const ready =
@@ -188,7 +231,13 @@ export function TransactionFormDialog({
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Valor (R$)"
+              label={
+                split
+                  ? amountIsPerInstallment
+                    ? 'Valor da parcela (R$)'
+                    : 'Valor total (R$)'
+                  : 'Valor (R$)'
+              }
               htmlFor="amount"
               error={fieldErrors.amount}
             >
@@ -197,7 +246,8 @@ export function TransactionFormDialog({
                 name="amount"
                 inputMode="decimal"
                 required
-                defaultValue={amountToInput(transaction?.amount)}
+                value={amountText}
+                onChange={(e) => setAmountText(e.target.value)}
                 placeholder="0,00"
               />
             </Field>
@@ -271,6 +321,67 @@ export function TransactionFormDialog({
               </Field>
             )}
           </div>
+          {canSplit && (
+            <div className="grid gap-2 rounded-lg border p-3">
+              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+                <Field label="Parcelas" htmlFor="installments">
+                  <NativeSelect
+                    id="installments"
+                    value={String(installments)}
+                    onChange={(e) => setInstallments(Number(e.target.value))}
+                  >
+                    {INSTALLMENT_OPTIONS.map((n) => (
+                      <option key={n} value={n}>
+                        {n === 1 ? 'À vista' : `${n}x`}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                {split && (
+                  <div
+                    className="flex gap-1 rounded-md bg-muted p-1 text-sm"
+                    role="radiogroup"
+                    aria-label="O valor digitado é"
+                  >
+                    {[
+                      { per: false, label: 'Valor total' },
+                      { per: true, label: 'Valor da parcela' },
+                    ].map((o) => (
+                      <button
+                        key={o.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={amountIsPerInstallment === o.per}
+                        onClick={() => setAmountIsPerInstallment(o.per)}
+                        className={
+                          'flex-1 rounded px-2 py-1 ' +
+                          (amountIsPerInstallment === o.per
+                            ? 'bg-background font-medium shadow-sm'
+                            : 'text-muted-foreground')
+                        }
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {preview
+                  ? `${installments}x de ${formatCurrency(preview.each)} (total ${formatCurrency(preview.total)}). Uma parcela por mês a partir da data da compra, cada uma na sua fatura.`
+                  : split
+                    ? 'Uma parcela por mês a partir da data da compra, cada uma na sua fatura.'
+                    : 'Comprou parcelado? Escolha o número de parcelas e o Nummia lança as futuras.'}
+              </p>
+            </div>
+          )}
+          {isInstallment && (
+            <p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+              Parcela {transaction.installmentNumber} de{' '}
+              {transaction.installmentTotal}. As mudanças valem só para esta
+              parcela.
+            </p>
+          )}
           <Field
             label="Observações (opcional)"
             htmlFor="notes"
@@ -284,24 +395,26 @@ export function TransactionFormDialog({
               defaultValue={transaction?.notes}
             />
           </Field>
-          <div className="flex items-center gap-3">
-            <Switch
-              id="recurring"
-              checked={recurring}
-              onCheckedChange={setRecurring}
-            />
-            <Label
-              htmlFor="recurring"
-              className="flex flex-col items-start gap-0.5 font-normal"
-            >
-              Movimentação recorrente
-              <span className="text-xs text-muted-foreground">
-                {transaction?.nextOccurrence
-                  ? `Próximo lançamento automático em ${formatDate(transaction.nextOccurrence)}.`
-                  : 'O Nummia lança sozinho todo mês, no mesmo dia.'}
-              </span>
-            </Label>
-          </div>
+          {!split && !isInstallment && (
+            <div className="flex items-center gap-3">
+              <Switch
+                id="recurring"
+                checked={recurring}
+                onCheckedChange={setRecurring}
+              />
+              <Label
+                htmlFor="recurring"
+                className="flex flex-col items-start gap-0.5 font-normal"
+              >
+                Movimentação recorrente
+                <span className="text-xs text-muted-foreground">
+                  {transaction?.nextOccurrence
+                    ? `Próximo lançamento automático em ${formatDate(transaction.nextOccurrence)}.`
+                    : 'O Nummia lança sozinho todo mês, no mesmo dia.'}
+                </span>
+              </Label>
+            </div>
+          )}
           {accounts?.length === 0 && (
             <FormError message="Cadastre uma conta em “Contas e cartões” antes de registrar movimentações." />
           )}

@@ -24,6 +24,7 @@ import type {
   FinancialSummary,
   Goal,
   GoalRequest,
+  Invoice,
   MonthlyTotal,
   Page,
   PeriodComparison,
@@ -643,6 +644,85 @@ route('put', '/accounts/:id', ({ match, body }) => {
   )
   return toAccount(account)
 })
+// Faturas do cartão (mesma regra do back-end: compras a partir do fechamento vão para a próxima).
+function invoicePeriod(month: string, closingDay?: number, dueDay?: number) {
+  const dayIn = (ym: string, day: number) => {
+    const [y, m] = ym.split('-').map(Number)
+    const last = new Date(y, m, 0).getDate()
+    return `${ym}-${String(Math.min(day, last)).padStart(2, '0')}`
+  }
+  if (!closingDay) {
+    const [y, m] = month.split('-').map(Number)
+    return {
+      start: `${month}-01`,
+      end: `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`,
+      closingDate: undefined,
+      dueDate: dueDay ? dayIn(month, dueDay) : undefined,
+    }
+  }
+  const closing = (ym: string) =>
+    dayIn(!dueDay || dueDay > closingDay ? ym : shiftMonth(ym, -1), closingDay)
+  const closingDate = closing(month)
+  return {
+    start: closing(shiftMonth(month, -1)),
+    end: toISODate(
+      new Date(new Date(`${closingDate}T12:00:00`).getTime() - 86400000),
+    ),
+    closingDate,
+    dueDate: dueDay ? dayIn(month, dueDay) : undefined,
+  }
+}
+function currentInvoiceMonth(a: StoredAccount) {
+  let month = currentMonth()
+  const now = today()
+  while (now > invoicePeriod(month, a.closingDay, a.dueDay).end)
+    month = shiftMonth(month, 1)
+  while (now < invoicePeriod(month, a.closingDay, a.dueDay).start)
+    month = shiftMonth(month, -1)
+  return month
+}
+function toInvoice(a: StoredAccount, month: string, detail: boolean): Invoice {
+  const p = invoicePeriod(month, a.closingDay, a.dueDay)
+  const inPeriod = db.transactions.filter(
+    (t) =>
+      t.date >= p.start &&
+      t.date <= p.end &&
+      (t.accountId === a.id || t.destinationAccountId === a.id),
+  )
+  const total = inPeriod
+    .filter((t) => t.accountId === a.id && t.type !== 'TRANSFER')
+    .reduce((s, t) => s + (t.type === 'EXPENSE' ? t.amount : -t.amount), 0)
+  const now = today()
+  return compact({
+    month,
+    periodStart: p.start,
+    periodEnd: p.end,
+    closingDate: p.closingDate,
+    dueDate: p.dueDate,
+    status: now < p.start ? 'FUTURE' : now > p.end ? 'CLOSED' : 'OPEN',
+    total: round2(total),
+    transactions: detail
+      ? inPeriod.sort((x, y) => x.date.localeCompare(y.date)).map(toTransaction)
+      : undefined,
+  })
+}
+function findCard(id: string) {
+  const a = findAccount(id)
+  if (a.type !== 'CREDIT_CARD')
+    throw new HttpError(422, 'Faturas existem apenas para cartões de crédito.')
+  return a
+}
+route('get', '/accounts/:id/invoice', ({ match, params }) => {
+  const a = findCard(match[1])
+  return toInvoice(a, params.month ?? currentInvoiceMonth(a), true)
+})
+route('get', '/accounts/:id/invoices', ({ match, params }) => {
+  const a = findCard(match[1])
+  const first = currentInvoiceMonth(a)
+  return Array.from({ length: Number(params.count ?? 12) }, (_, i) =>
+    toInvoice(a, shiftMonth(first, i), false),
+  )
+})
 route('delete', '/accounts/:id', ({ match }) => {
   const account = findAccount(match[1])
   if (
@@ -806,9 +886,43 @@ route('get', '/transactions', ({ params: p }) => {
 route('get', '/transactions/:id', ({ match }) =>
   toTransaction(findTransaction(match[1])),
 )
+function addMonths(date: string, months: number) {
+  const [y, m, d] = date.split('-').map(Number)
+  const last = new Date(y, m - 1 + months + 1, 0).getDate()
+  return toISODate(new Date(y, m - 1 + months, Math.min(d, last)))
+}
 route('post', '/transactions', ({ body }) => {
+  const req = readTransaction(body)
+  const n = Number(req.installments ?? 1)
+  if (n > 1) {
+    if (req.type !== 'EXPENSE')
+      throw new HttpError(422, 'Só despesas podem ser parceladas.')
+    const total = round2(Number(req.amount))
+    const part = Math.floor((total / n) * 100) / 100
+    const first = round2(total - part * (n - 1))
+    const group = uuid()
+    const created: Array<StoredTransaction> = []
+    for (let i = 1; i <= n; i++) {
+      created.push({
+        ...storeFields({
+          ...req,
+          amount: i === 1 ? first : part,
+          description: `${req.description.trim()} (${i}/${n})`,
+          date: addMonths(req.date, i - 1),
+          recurring: false,
+        }),
+        installmentGroup: group,
+        installmentNumber: i,
+        installmentTotal: n,
+        id: uuid(),
+        createdAt: new Date().toISOString(),
+      })
+    }
+    db.transactions.push(...created)
+    return toTransaction(created[0])
+  }
   const t: StoredTransaction = {
-    ...storeFields(readTransaction(body)),
+    ...storeFields(req),
     id: uuid(),
     createdAt: new Date().toISOString(),
   }
@@ -824,8 +938,19 @@ route('put', '/transactions/:id', ({ match, body }) => {
   Object.assign(t, fields)
   return toTransaction(t)
 })
-route('delete', '/transactions/:id', ({ match }) => {
-  db.transactions.splice(db.transactions.indexOf(findTransaction(match[1])), 1)
+route('delete', '/transactions/:id', ({ match, params }) => {
+  const t = findTransaction(match[1])
+  const scope = params.scope ?? 'THIS'
+  if (!t.installmentGroup || scope === 'THIS') {
+    db.transactions.splice(db.transactions.indexOf(t), 1)
+    return undefined
+  }
+  db.transactions = db.transactions.filter(
+    (x) =>
+      x.installmentGroup !== t.installmentGroup ||
+      (scope === 'FUTURE' &&
+        (x.installmentNumber ?? 0) < (t.installmentNumber ?? 0)),
+  )
   return undefined
 })
 
@@ -1020,7 +1145,8 @@ route('get', '/dashboard', ({ params }) => {
     accounts: db.accounts.filter((a) => !a.archived).map(toAccount),
     budgets: db.budgets.filter((b) => b.month === month).map(toBudget),
     goals: db.goals.filter((g) => g.status === 'ACTIVE').map(toGoal),
-    recentTransactions: [...db.transactions]
+    recentTransactions: db.transactions
+      .filter((t) => t.date <= today())
       .sort(
         (a, b) =>
           b.date.localeCompare(a.date) ||

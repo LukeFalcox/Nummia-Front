@@ -150,6 +150,10 @@ export interface AccountRequest {
   /** "#RRGGBB" */
   color?: string
   archived?: boolean
+  /** Cartão: dia do fechamento da fatura (1 a 31). */
+  closingDay?: number
+  /** Cartão: dia do vencimento da fatura (1 a 31). */
+  dueDay?: number
 }
 
 export interface Account {
@@ -163,7 +167,29 @@ export interface Account {
   creditLimit?: number
   color?: string
   archived: boolean
+  closingDay?: number
+  dueDay?: number
 }
+
+// ---------- Faturas do cartão ----------
+
+export type InvoiceStatus = 'FUTURE' | 'OPEN' | 'CLOSED'
+
+export interface Invoice {
+  /** Mês do vencimento. */
+  month: YearMonth
+  periodStart: ISODate
+  periodEnd: ISODate
+  closingDate?: ISODate
+  dueDate?: ISODate
+  status: InvoiceStatus
+  /** Despesas menos estornos do período (pagamentos não entram). */
+  total: number
+  /** Só no detalhe de uma fatura. */
+  transactions?: Array<Transaction>
+}
+
+export type DeleteScope = 'THIS' | 'FUTURE' | 'ALL'
 
 // ---------- Categorias ----------
 
@@ -204,6 +230,8 @@ export interface TransactionRequest {
   categoryId?: UUID
   notes?: string
   recurring?: boolean
+  /** Só na criação de despesas: divide o valor total em parcelas mensais (2 a 48). */
+  installments?: number
 }
 
 export interface Transaction {
@@ -219,6 +247,10 @@ export interface Transaction {
   recurring: boolean
   /** Próximo lançamento automático (só na movimentação mais recente da série). */
   nextOccurrence?: ISODate
+  /** Compra parcelada: parcelas da mesma compra compartilham o grupo. */
+  installmentGroup?: UUID
+  installmentNumber?: number
+  installmentTotal?: number
   createdAt: ISODateTime
 }
 
