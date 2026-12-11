@@ -24,6 +24,9 @@ import type {
   ApiError,
   AssistantMessage,
   AuthResponse,
+  Bill,
+  BillList,
+  BillRequest,
   Budget,
   BudgetRequest,
   BudgetSuggestion,
@@ -49,6 +52,7 @@ import type {
   MonthlyTotal,
   Notification,
   Page,
+  PayBillRequest,
   PeriodComparison,
   PlanOverview,
   Recommendation,
@@ -360,6 +364,23 @@ export const accountApi = {
     http
       .get<Array<Invoice>>(`/accounts/${id}/invoices`, { params: { count } })
       .then((r) => r.data),
+}
+
+export const billApi = {
+  /** Contas do mês e, por padrão, as pendentes vencidas antes dele. */
+  list: (month: YearMonth, includeOverdue = true) =>
+    http
+      .get<BillList>('/bills', { params: { month, includeOverdue } })
+      .then((r) => r.data),
+  create: (body: BillRequest) =>
+    http.post<Bill>('/bills', body).then((r) => r.data),
+  update: (id: UUID, body: BillRequest) =>
+    http.put<Bill>(`/bills/${id}`, body).then((r) => r.data),
+  remove: (id: UUID) => http.delete<void>(`/bills/${id}`),
+  pay: (id: UUID, body: PayBillRequest) =>
+    http.post<Bill>(`/bills/${id}/pay`, body).then((r) => r.data),
+  unpay: (id: UUID) =>
+    http.post<Bill>(`/bills/${id}/unpay`, {}).then((r) => r.data),
 }
 
 export const categoryApi = {
