@@ -36,6 +36,18 @@ const COMPARISON: Array<{ group: string; rows: Array<[string, Cell, Cell]> }> =
           `Até ${PRICING.free.goals}`,
           'Ilimitadas',
         ],
+        ['Compras parceladas e fatura do cartão', true, true],
+        ['Contas a pagar e a receber com calendário', true, true],
+        ['Lançamentos recorrentes automáticos', true, true],
+        ['Aporte automático nas metas', true, true],
+        ['Exportar tudo em CSV', true, true],
+      ],
+    },
+    {
+      group: 'Família',
+      rows: [
+        ['Orçamento compartilhado com até 4 pessoas', false, true],
+        ['Ver quem lançou cada gasto', false, true],
       ],
     },
     {
