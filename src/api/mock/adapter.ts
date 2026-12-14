@@ -1140,6 +1140,11 @@ route('post', '/household/invites', () => {
   )
 })
 
+// Pesquisa de uso: no modo demonstração não é mostrada
+route('get', '/survey/usage', () => ({ pending: false }))
+route('post', '/survey/usage', () => undefined)
+route('post', '/survey/usage/dismiss', () => undefined)
+
 // Orçamentos
 function readBudget(body: Record<string, unknown>): BudgetRequest {
   const req = body as unknown as BudgetRequest

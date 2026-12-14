@@ -568,3 +568,28 @@ export const notificationApi = {
       .then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/notifications/${id}`),
 }
+
+/** Motivos da pesquisa "por que você usa o Nummia" (códigos do back). */
+export type UsageReason =
+  | 'ORGANIZAR'
+  | 'DIVIDAS'
+  | 'ECONOMIZAR'
+  | 'CARTAO'
+  | 'FAMILIA'
+  | 'PLANILHA'
+  | 'OUTRO_APP'
+  | 'OUTRO'
+
+export interface UsageSurveyAnswer {
+  reasons: Array<UsageReason>
+  otherReason?: string
+  missing?: string
+}
+
+/** Pesquisa curta mostrada uma vez, a partir de um dia de conta. */
+export const surveyApi = {
+  status: () =>
+    http.get<{ pending: boolean }>('/survey/usage').then((r) => r.data),
+  answer: (body: UsageSurveyAnswer) => http.post<void>('/survey/usage', body),
+  dismiss: () => http.post<void>('/survey/usage/dismiss'),
+}

@@ -35,6 +35,7 @@ import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
 import { GettingStarted } from '#/features/onboarding/getting-started'
+import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
 import { useAsync } from '#/hooks/use-async'
 import {
   cn,
@@ -148,11 +149,14 @@ function DashboardPage() {
       ) : data && summary ? (
         <>
           {user && (
-            <GettingStarted
-              userId={user.id}
-              refreshKey={data}
-              onChanged={reload}
-            />
+            <>
+              <GettingStarted
+                userId={user.id}
+                refreshKey={data}
+                onChanged={reload}
+              />
+              <UsageSurveyDialog userId={user.id} />
+            </>
           )}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
