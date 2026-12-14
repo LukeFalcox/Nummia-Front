@@ -5,6 +5,7 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { blogPlugin } from './blog/vite-plugin'
 
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
@@ -13,6 +14,7 @@ const config = defineConfig({
     tailwindcss(),
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     viteReact(),
+    blogPlugin(),
   ],
 })
 
