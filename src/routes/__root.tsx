@@ -1,7 +1,10 @@
+import { useEffect } from 'react'
 import { Link, Outlet, createRootRoute } from '@tanstack/react-router'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { Button } from '#/components/ui/button'
+import { reportError } from '#/lib/monitoring'
 import { usePageMeta } from '#/lib/seo'
 
 import '../styles.css'
@@ -9,6 +12,7 @@ import '../styles.css'
 export const Route = createRootRoute({
   component: RootComponent,
   notFoundComponent: NotFound,
+  errorComponent: RootError,
 })
 
 function RootComponent() {
@@ -43,6 +47,30 @@ function NotFound() {
       <Button asChild className="mt-2">
         <Link to="/">Voltar ao início</Link>
       </Button>
+    </div>
+  )
+}
+
+function RootError({ error, reset }: ErrorComponentProps) {
+  usePageMeta({ title: 'Algo deu errado', noindex: true })
+
+  // O router segura o erro para mostrar esta tela; avisa o Sentry aqui.
+  useEffect(() => {
+    reportError(error)
+  }, [error])
+
+  return (
+    <div className="flex min-h-svh flex-col items-center justify-center gap-3 p-6 text-center">
+      <h1 className="text-xl font-semibold">Algo deu errado</h1>
+      <p className="text-muted-foreground">
+        Já fomos avisados do problema. Tente de novo em instantes.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <Button onClick={reset}>Tentar de novo</Button>
+        <Button asChild variant="outline">
+          <Link to="/">Voltar ao início</Link>
+        </Button>
+      </div>
     </div>
   )
 }
