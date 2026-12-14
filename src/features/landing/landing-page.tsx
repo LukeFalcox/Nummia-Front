@@ -955,6 +955,8 @@ export function Footer() {
             <Link to="/" hash="duvidas">
               Dúvidas
             </Link>
+            {/* O blog é HTML estático, fora da SPA: link comum. */}
+            <a href="/blog/">Blog</a>
           </FooterColumn>
           <FooterColumn title="Conta">
             <Link to="/login">Entrar</Link>
