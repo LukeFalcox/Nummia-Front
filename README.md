@@ -88,6 +88,8 @@ Open [http://localhost:8080](http://localhost:8080). The container listens on po
 
 O site oficial é publicado pelo Cloudflare Pages em [nummia.app.br](https://nummia.app.br), a partir da branch `main`. A variável `VITE_API_URL` é configurada no painel do Cloudflare Pages.
 
+Monitoramento de erros: com `VITE_SENTRY_DSN` (também no painel do Cloudflare Pages) os erros do navegador vão para o Sentry, sem dados pessoais e sem query string nas URLs. Sem a variável, ou no modo demonstração, o Sentry nem entra no bundle. `VITE_SENTRY_ENVIRONMENT` é opcional (padrão `production`).
+
 ## Useful scripts
 
 - `npm run dev` — start the development server on port 5173.
