@@ -9,7 +9,9 @@ import type {
   AssistantMessage,
   Category,
   Contribution,
+  Investment,
   Notification,
+  OpenFinanceConnection,
   Transaction,
   User,
 } from '../types'
@@ -421,9 +423,43 @@ function seed() {
     },
   ]
 
+  const investments: Array<Investment> = [
+    {
+      id: uuid(),
+      source: 'MANUAL',
+      name: 'CDB liquidez diária',
+      type: 'FIXED_INCOME',
+      subtype: 'CDB',
+      institution: 'Nubank',
+      balance: 8420.55,
+      investedAmount: 7800,
+      profit: 620.55,
+      annualRate: 100,
+      rateType: 'CDI',
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: uuid(),
+      source: 'MANUAL',
+      name: 'Tesouro IPCA+ 2035',
+      type: 'FIXED_INCOME',
+      subtype: 'TREASURY',
+      institution: 'Tesouro Direto',
+      balance: 3150.2,
+      investedAmount: 3000,
+      profit: 150.2,
+      annualRate: 6.2,
+      rateType: 'IPCA',
+      dueDate: '2035-05-15',
+      updatedAt: new Date().toISOString(),
+    },
+  ]
+
   return {
     user,
     password: 'demo1234',
+    investments,
+    openFinanceConnections: [] as Array<OpenFinanceConnection>,
     bills,
     categories,
     accounts,

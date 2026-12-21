@@ -1,0 +1,895 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import {
+  Building2,
+  Landmark,
+  Link2,
+  MoreHorizontal,
+  Pencil,
+  PiggyBank,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  Unplug,
+  Wallet,
+} from 'lucide-react'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import {
+  apiErrorMessage,
+  apiFieldErrors,
+  investmentApi,
+  isPlanLimitError,
+  openFinanceApi,
+} from '#/api/api'
+import type {
+  Investment,
+  InvestmentRequest,
+  InvestmentSummary,
+  InvestmentType,
+  OpenFinanceAvailability,
+  OpenFinanceConnection,
+} from '#/api/types'
+import { Field, FormError } from '#/components/form'
+import { PageHeader } from '#/components/layout/page-header'
+import { EmptyState, ErrorState } from '#/components/layout/states'
+import { Badge } from '#/components/ui/badge'
+import { Button } from '#/components/ui/button'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '#/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '#/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { Input } from '#/components/ui/input'
+import { NativeSelect } from '#/components/ui/native-select'
+import { Skeleton } from '#/components/ui/skeleton'
+import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import {
+  INVESTMENT_TYPES,
+  connectionStatus,
+  investmentSubtypeLabel,
+  investmentTypeColor,
+  investmentTypeLabel,
+  rateLabel,
+} from '#/features/investments/investment-labels'
+import { openPluggyConnect } from '#/features/investments/pluggy-connect'
+import { useAsync } from '#/hooks/use-async'
+import {
+  amountToInput,
+  cn,
+  formatCurrency,
+  formatDate,
+  formatPercent,
+  parseAmount,
+} from '#/lib/utils'
+
+export const Route = createFileRoute('/_app/investimentos')({
+  component: InvestmentsPage,
+})
+
+interface PageData {
+  investments: Array<Investment>
+  summary: InvestmentSummary
+  connections: Array<OpenFinanceConnection>
+  availability: OpenFinanceAvailability
+}
+
+async function loadPage(): Promise<PageData> {
+  const [investments, summary, connections, availability] = await Promise.all([
+    investmentApi.list(),
+    investmentApi.summary(),
+    openFinanceApi.connections(),
+    openFinanceApi.status(),
+  ])
+  return { investments, summary, connections, availability }
+}
+
+// ---------- Resumo ----------
+
+function SummaryCards({ summary }: { summary: InvestmentSummary }) {
+  const positive = summary.profit >= 0
+  const items = [
+    {
+      label: 'Patrimônio investido',
+      value: formatCurrency(summary.totalBalance),
+      hint: `${summary.count} ${summary.count === 1 ? 'investimento' : 'investimentos'}`,
+      icon: Wallet,
+    },
+    {
+      label: 'Valor aplicado',
+      value: formatCurrency(summary.totalInvested),
+      hint: 'Dos investimentos com valor aplicado informado',
+      icon: PiggyBank,
+    },
+    {
+      label: 'Rendimento',
+      value: `${positive ? '+ ' : '− '}${formatCurrency(Math.abs(summary.profit))}`,
+      hint:
+        summary.profitPercent !== undefined
+          ? `${positive ? '+' : ''}${formatPercent(summary.profitPercent, 2)} sobre o aplicado`
+          : 'Informe o valor aplicado para ver o rendimento',
+      icon: positive ? TrendingUp : TrendingDown,
+      tone:
+        summary.profitPercent !== undefined
+          ? positive
+            ? 'text-income'
+            : 'text-expense'
+          : undefined,
+    },
+  ]
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      {items.map((item) => (
+        <Card key={item.label} className="gap-2">
+          <CardHeader>
+            <CardDescription className="flex items-center gap-2">
+              <item.icon className="size-4" /> {item.label}
+            </CardDescription>
+            <CardTitle
+              className={cn('text-2xl tabular-nums', item.tone ?? undefined)}
+            >
+              {item.value}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-muted-foreground">
+            {item.hint}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+function AllocationCard({ summary }: { summary: InvestmentSummary }) {
+  const data = summary.byType.map((s) => ({
+    ...s,
+    name: investmentTypeLabel(s.type),
+    fill: investmentTypeColor(s.type),
+  }))
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Divisão da carteira</CardTitle>
+        <CardDescription>
+          Quanto cada classe representa do total.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {data.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Seus investimentos aparecem aqui divididos por classe.
+          </p>
+        ) : (
+          <div className="flex flex-col items-center gap-4 sm:flex-row">
+            <div className="relative size-40 shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={data}
+                    dataKey="balance"
+                    nameKey="name"
+                    innerRadius="68%"
+                    outerRadius="100%"
+                    paddingAngle={2}
+                    stroke="none"
+                  >
+                    {data.map((entry) => (
+                      <Cell key={entry.type} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      background: 'var(--popover)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 8,
+                      fontSize: 13,
+                    }}
+                    itemStyle={{ color: 'var(--popover-foreground)' }}
+                    formatter={(value) => formatCurrency(Number(value))}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <ul className="w-full space-y-2 text-sm">
+              {data.map((item) => (
+                <li key={item.type} className="flex items-center gap-2">
+                  <span
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: item.fill }}
+                  />
+                  <span className="flex-1 truncate">{item.name}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {formatPercent(item.percent, 1)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+// ---------- Open Finance ----------
+
+function InstitutionLogo({
+  connection,
+}: {
+  connection: OpenFinanceConnection
+}) {
+  if (connection.imageUrl)
+    return (
+      <img
+        src={connection.imageUrl}
+        alt=""
+        className="size-9 shrink-0 rounded-full border bg-white object-contain p-1"
+      />
+    )
+  return (
+    <span
+      className="flex size-9 shrink-0 items-center justify-center rounded-full text-white"
+      style={{ backgroundColor: connection.primaryColor ?? 'var(--primary)' }}
+    >
+      <Landmark className="size-4" />
+    </span>
+  )
+}
+
+function ConnectionsCard({
+  availability,
+  connections,
+  busy,
+  onConnect,
+  onReconnect,
+  onSync,
+  onRemove,
+}: {
+  availability: OpenFinanceAvailability
+  connections: Array<OpenFinanceConnection>
+  busy: string | null
+  onConnect: () => void
+  onReconnect: (c: OpenFinanceConnection) => void
+  onSync: (c: OpenFinanceConnection) => void
+  onRemove: (c: OpenFinanceConnection) => void
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Link2 className="size-4" /> Open Finance
+        </CardTitle>
+        <CardDescription>
+          Traga os investimentos do seu banco ou corretora automaticamente.
+        </CardDescription>
+        {availability.enabled && connections.length > 0 && (
+          <CardAction>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onConnect}
+              disabled={busy !== null}
+            >
+              <Plus /> Conectar
+            </Button>
+          </CardAction>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {!availability.enabled ? (
+          <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+            A conexão com bancos e corretoras pelo Open Finance está chegando.
+            Enquanto isso, lance seus investimentos à mão para acompanhar a
+            carteira.
+          </p>
+        ) : connections.length === 0 ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">
+              Conecte sua corretora ou banco e veja renda fixa, fundos, ações e
+              previdência em um só lugar, atualizados todo dia.
+            </p>
+            <Button onClick={onConnect} disabled={busy !== null}>
+              <Building2 /> Conectar banco ou corretora
+            </Button>
+          </div>
+        ) : (
+          <ul className="divide-y">
+            {connections.map((c) => {
+              const status = connectionStatus(c.status)
+              const needsLogin = status.tone === 'warn'
+              return (
+                <li key={c.id} className="flex items-center gap-3 py-2.5">
+                  <InstitutionLogo connection={c} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium">
+                      {c.institution}
+                      <Badge
+                        variant={
+                          status.tone === 'ok'
+                            ? 'income'
+                            : status.tone === 'warn'
+                              ? 'expense'
+                              : 'secondary'
+                        }
+                      >
+                        {status.label}
+                      </Badge>
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {c.investments}{' '}
+                      {c.investments === 1 ? 'investimento' : 'investimentos'}
+                      {c.lastSyncedAt &&
+                        ` · atualizado em ${new Date(c.lastSyncedAt).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
+                    </p>
+                    {c.errorMessage && needsLogin && (
+                      <p className="truncate text-xs text-expense">
+                        {c.errorMessage}
+                      </p>
+                    )}
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Ações de ${c.institution}`}
+                        disabled={busy !== null}
+                      >
+                        {busy === c.id ? (
+                          <RefreshCw className="animate-spin" />
+                        ) : (
+                          <MoreHorizontal />
+                        )}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => onSync(c)}>
+                        <RefreshCw /> Atualizar agora
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onReconnect(c)}>
+                        <Link2 /> Reconectar
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => onRemove(c)}
+                      >
+                        <Unplug /> Desconectar
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {availability.enabled && (
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+            Conexão pelo Open Finance Brasil, com o seu consentimento, feita
+            pela Pluggy. O Nummia só lê seus investimentos: não vê sua senha e
+            não movimenta dinheiro.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+// ---------- Lista ----------
+
+function InvestmentRow({
+  investment: i,
+  onEdit,
+  onRemove,
+}: {
+  investment: Investment
+  onEdit: () => void
+  onRemove: () => void
+}) {
+  const details = [
+    investmentSubtypeLabel(i.subtype) ?? investmentTypeLabel(i.type),
+    i.institution,
+    rateLabel(i.annualRate, i.rateType),
+    i.dueDate &&
+      `vence ${formatDate(i.dueDate, { day: '2-digit', month: 'short', year: 'numeric' })}`,
+  ].filter(Boolean)
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <span
+        className="h-9 w-1 shrink-0 rounded-full"
+        style={{ backgroundColor: investmentTypeColor(i.type) }}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 truncate text-sm font-medium">
+          {i.name}
+          {i.code && (
+            <span className="text-xs text-muted-foreground">{i.code}</span>
+          )}
+          {i.source === 'OPEN_FINANCE' && (
+            <Link2
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-label="Trazido pelo Open Finance"
+            />
+          )}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">
+          {details.join(' · ')}
+        </p>
+      </div>
+      <div className="text-right">
+        <p className="text-sm font-semibold tabular-nums">
+          {formatCurrency(i.balance)}
+        </p>
+        {i.profit !== undefined && (
+          <p
+            className={cn(
+              'text-xs tabular-nums',
+              i.profit >= 0 ? 'text-income' : 'text-expense',
+            )}
+          >
+            {i.profit >= 0 ? '+ ' : '− '}
+            {formatCurrency(Math.abs(i.profit))}
+          </p>
+        )}
+      </div>
+      {i.source === 'MANUAL' ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Ações de ${i.name}`}
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onEdit}>
+              <Pencil /> Editar
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={onRemove}>
+              <Trash2 /> Excluir
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <span className="size-9" />
+      )}
+    </li>
+  )
+}
+
+// ---------- Formulário (lançamento manual) ----------
+
+const RATE_TYPES = [
+  { value: '', label: 'Prefixado (% a.a.)' },
+  { value: 'CDI', label: '% do CDI' },
+  { value: 'SELIC', label: '% da Selic' },
+  { value: 'IPCA', label: 'IPCA + % a.a.' },
+]
+
+function InvestmentFormDialog({
+  open,
+  investment,
+  onOpenChange,
+  onSaved,
+}: {
+  open: boolean
+  investment?: Investment
+  onOpenChange: (open: boolean) => void
+  onSaved: () => void
+}) {
+  const [type, setType] = useState<InvestmentType>('FIXED_INCOME')
+  const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (!open) return
+    setType(investment?.type ?? 'FIXED_INCOME')
+    setError(null)
+    setFieldErrors({})
+  }, [open, investment])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const balance = parseAmount(form.get('balance'))
+    const invested = parseAmount(form.get('investedAmount'))
+    const rate = parseAmount(form.get('annualRate'))
+    const body: InvestmentRequest = {
+      name: String(form.get('name')).trim(),
+      type,
+      institution: String(form.get('institution') ?? '').trim() || undefined,
+      code: String(form.get('code') ?? '').trim() || undefined,
+      balance: Number.isNaN(balance) ? -1 : balance,
+      investedAmount: Number.isNaN(invested) ? undefined : invested,
+      annualRate: Number.isNaN(rate) ? undefined : rate,
+      rateType: String(form.get('rateType') ?? '') || undefined,
+      dueDate: String(form.get('dueDate') ?? '') || undefined,
+      subtype: investment?.subtype,
+      note: investment?.note,
+    }
+    try {
+      if (investment) await investmentApi.update(investment.id, body)
+      else await investmentApi.create(body)
+      onOpenChange(false)
+      onSaved()
+    } catch (err) {
+      if (isPlanLimitError(err)) return onOpenChange(false)
+      const fields = apiFieldErrors(err)
+      setFieldErrors(fields)
+      setError(Object.keys(fields).length === 0 ? apiErrorMessage(err) : null)
+    }
+  }
+
+  const fixedIncome = type === 'FIXED_INCOME'
+  const listed = type === 'EQUITY' || type === 'ETF' || type === 'CRYPTO'
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {investment ? 'Editar investimento' : 'Lançar investimento'}
+          </DialogTitle>
+          <DialogDescription>
+            Atualize o saldo quando quiser para acompanhar o rendimento.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Tipo" htmlFor="type" error={fieldErrors.type}>
+              <NativeSelect
+                id="type"
+                value={type}
+                onChange={(e) => setType(e.target.value as InvestmentType)}
+              >
+                {INVESTMENT_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label="Nome" htmlFor="name" error={fieldErrors.name}>
+              <Input
+                id="name"
+                name="name"
+                required
+                maxLength={200}
+                defaultValue={investment?.name}
+                placeholder={
+                  fixedIncome ? 'Ex.: CDB Banco X' : 'Ex.: Fundo Y, PETR4'
+                }
+              />
+            </Field>
+            <Field
+              label="Instituição (opcional)"
+              htmlFor="institution"
+              error={fieldErrors.institution}
+            >
+              <Input
+                id="institution"
+                name="institution"
+                maxLength={120}
+                defaultValue={investment?.institution}
+                placeholder="Ex.: Nubank, XP, Rico"
+              />
+            </Field>
+            {listed && (
+              <Field
+                label="Código (opcional)"
+                htmlFor="code"
+                error={fieldErrors.code}
+              >
+                <Input
+                  id="code"
+                  name="code"
+                  maxLength={40}
+                  defaultValue={investment?.code}
+                  placeholder="Ex.: PETR4, BTC"
+                />
+              </Field>
+            )}
+            <Field
+              label="Saldo atual (R$)"
+              htmlFor="balance"
+              error={fieldErrors.balance}
+            >
+              <Input
+                id="balance"
+                name="balance"
+                inputMode="decimal"
+                required
+                defaultValue={amountToInput(investment?.balance)}
+              />
+            </Field>
+            <Field
+              label="Valor aplicado (R$, opcional)"
+              htmlFor="investedAmount"
+              error={fieldErrors.investedAmount}
+            >
+              <Input
+                id="investedAmount"
+                name="investedAmount"
+                inputMode="decimal"
+                defaultValue={amountToInput(investment?.investedAmount)}
+              />
+            </Field>
+            {fixedIncome && (
+              <>
+                <Field
+                  label="Rentabilidade"
+                  htmlFor="rateType"
+                  error={fieldErrors.rateType}
+                >
+                  <NativeSelect
+                    id="rateType"
+                    name="rateType"
+                    defaultValue={investment?.rateType ?? 'CDI'}
+                  >
+                    {RATE_TYPES.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                <Field
+                  label="Taxa (opcional)"
+                  htmlFor="annualRate"
+                  error={fieldErrors.annualRate}
+                >
+                  <Input
+                    id="annualRate"
+                    name="annualRate"
+                    inputMode="decimal"
+                    defaultValue={amountToInput(investment?.annualRate)}
+                    placeholder="Ex.: 110"
+                  />
+                </Field>
+                <Field
+                  label="Vencimento (opcional)"
+                  htmlFor="dueDate"
+                  error={fieldErrors.dueDate}
+                >
+                  <Input
+                    id="dueDate"
+                    name="dueDate"
+                    type="date"
+                    defaultValue={investment?.dueDate}
+                  />
+                </Field>
+              </>
+            )}
+          </div>
+          <FormError message={error} />
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit">{investment ? 'Salvar' : 'Lançar'}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ---------- Página ----------
+
+function InvestmentsPage() {
+  const { data, error, isLoading, reload } = useAsync(loadPage, [])
+  const [filter, setFilter] = useState<InvestmentType | 'ALL'>('ALL')
+  const [form, setForm] = useState<{ open: boolean; investment?: Investment }>({
+    open: false,
+  })
+  const [busy, setBusy] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const types = useMemo(
+    () => data?.summary.byType.map((t) => t.type) ?? [],
+    [data],
+  )
+  const visible = useMemo(
+    () =>
+      (data?.investments ?? []).filter(
+        (i) => filter === 'ALL' || i.type === filter,
+      ),
+    [data, filter],
+  )
+
+  async function run(key: string, action: () => Promise<unknown>) {
+    setMessage(null)
+    setNotice(null)
+    setBusy(key)
+    try {
+      await action()
+      await reload()
+    } catch (err) {
+      if (!isPlanLimitError(err)) setMessage(apiErrorMessage(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function connect(connection?: OpenFinanceConnection) {
+    void run(connection?.id ?? 'new', async () => {
+      const token = await openFinanceApi.connectToken(connection?.id)
+      const itemId = await openPluggyConnect(token)
+      if (!itemId) return
+      const saved = connection
+        ? await openFinanceApi.sync(connection.id)
+        : await openFinanceApi.register(itemId)
+      setNotice(
+        saved.status === 'UPDATING'
+          ? `Conexão com ${saved.institution} feita. A instituição ainda está enviando os dados: use "Atualizar agora" em alguns minutos.`
+          : `Conexão com ${saved.institution} feita: ${saved.investments} ${saved.investments === 1 ? 'investimento trazido' : 'investimentos trazidos'}.`,
+      )
+    })
+  }
+
+  const availability = data?.availability
+  const canConnect = availability?.enabled && availability.canConnect
+
+  return (
+    <>
+      <PageHeader
+        title="Investimentos"
+        description="Sua carteira em um só lugar: conecte bancos e corretoras pelo Open Finance ou lance à mão."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setForm({ open: true })}>
+              <Plus /> Lançar investimento
+            </Button>
+            {availability?.enabled && (
+              <Button onClick={() => connect()} disabled={busy !== null}>
+                {busy === 'new' ? (
+                  <RefreshCw className="animate-spin" />
+                ) : (
+                  <Building2 />
+                )}
+                Conectar banco ou corretora
+              </Button>
+            )}
+          </>
+        }
+      />
+      <FormError message={message} />
+      {notice && (
+        <p
+          role="status"
+          className="rounded-lg border border-income/30 bg-income/10 p-3 text-sm"
+        >
+          {notice}
+        </p>
+      )}
+      {error ? (
+        <ErrorState error={error} onRetry={reload} />
+      ) : isLoading && !data ? (
+        <div className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-64 rounded-xl" />
+        </div>
+      ) : data ? (
+        <>
+          <SummaryCards summary={data.summary} />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <AllocationCard summary={data.summary} />
+            <ConnectionsCard
+              availability={data.availability}
+              connections={data.connections}
+              busy={busy}
+              onConnect={() => connect()}
+              onReconnect={(c) => connect(c)}
+              onSync={(c) => void run(c.id, () => openFinanceApi.sync(c.id))}
+              onRemove={(c) => {
+                if (
+                  window.confirm(
+                    `Desconectar ${c.institution}? O acesso pelo Open Finance é revogado e os investimentos trazidos dessa instituição saem da carteira.`,
+                  )
+                )
+                  void run(c.id, () => openFinanceApi.remove(c.id))
+              }}
+            />
+          </div>
+          {data.investments.length === 0 ? (
+            <EmptyState
+              title="Nenhum investimento ainda"
+              description={
+                canConnect
+                  ? 'Conecte seu banco ou corretora pelo Open Finance, ou lance um investimento à mão.'
+                  : 'Lance seus investimentos para acompanhar quanto você tem e quanto está rendendo.'
+              }
+              action={
+                <Button onClick={() => setForm({ open: true })}>
+                  <Plus /> Lançar investimento
+                </Button>
+              }
+            />
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Seus investimentos</CardTitle>
+                <CardDescription>
+                  Os marcados com <Link2 className="inline size-3.5" /> vêm do
+                  Open Finance e se atualizam sozinhos.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {types.length > 1 && (
+                  <Tabs
+                    value={filter}
+                    onValueChange={(v) =>
+                      setFilter(v as InvestmentType | 'ALL')
+                    }
+                  >
+                    <TabsList className="h-auto max-w-full flex-wrap justify-start">
+                      <TabsTrigger value="ALL">Todos</TabsTrigger>
+                      {types.map((t) => (
+                        <TabsTrigger key={t} value={t}>
+                          {investmentTypeLabel(t)}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
+                )}
+                <ul className="divide-y">
+                  {visible.map((i) => (
+                    <InvestmentRow
+                      key={i.id}
+                      investment={i}
+                      onEdit={() => setForm({ open: true, investment: i })}
+                      onRemove={() => {
+                        if (window.confirm(`Excluir "${i.name}"?`))
+                          void run(i.id, () => investmentApi.remove(i.id))
+                      }}
+                    />
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </>
+      ) : null}
+      <InvestmentFormDialog
+        open={form.open}
+        investment={form.investment}
+        onOpenChange={(open) => setForm((f) => ({ ...f, open }))}
+        onSaved={reload}
+      />
+    </>
+  )
+}

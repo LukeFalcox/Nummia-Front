@@ -3,7 +3,12 @@
  * api.ts publica; a janela de oferta do Premium (UpgradeDialog) escuta.
  */
 export type PlanLimit =
-  'ACCOUNTS' | 'GOALS' | 'ASSISTANT_QUESTIONS' | 'IMPORTS' | 'HOUSEHOLD'
+  | 'ACCOUNTS'
+  | 'GOALS'
+  | 'ASSISTANT_QUESTIONS'
+  | 'IMPORTS'
+  | 'HOUSEHOLD'
+  | 'OPEN_FINANCE'
 
 export interface PlanLimitEvent {
   limit?: PlanLimit
