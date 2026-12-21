@@ -31,6 +31,12 @@ const providers: Array<{ name: string; purpose: string; place: string }> = [
     place: 'Brasil',
   },
   {
+    name: 'Pluggy',
+    purpose:
+      'Conexão com bancos e corretoras pelo Open Finance (só quando você conecta uma instituição)',
+    place: 'Brasil',
+  },
+  {
     name: 'Resend',
     purpose: 'Envio de e-mails do sistema (ex.: redefinição de senha)',
     place: 'Estados Unidos (envio pela região de São Paulo)',
@@ -64,6 +70,14 @@ const sections: Array<LegalSection> = [
         <li>
           <strong>Dados financeiros que você informa:</strong> contas, cartões,
           movimentações, categorias, limites, metas e aportes.
+        </li>
+        <li>
+          <strong>Investimentos:</strong> os que você lança e, se você conectar
+          um banco ou corretora pelo Open Finance, os investimentos dessa
+          instituição (nome, tipo, saldo, valor aplicado, taxa e vencimento),
+          lidos pela Pluggy com o seu consentimento. O Nummia só lê esses dados
+          e não movimenta dinheiro. Você pode desconectar a qualquer momento, o
+          que revoga o acesso e apaga os investimentos trazidos.
         </li>
         <li>
           <strong>Assistente:</strong> as perguntas que você faz e as respostas

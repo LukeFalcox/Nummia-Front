@@ -36,6 +36,7 @@ import type {
   ChangePasswordRequest,
   ChatResponse,
   CheckoutRequest,
+  ConnectToken,
   Contribution,
   ContributionRequest,
   Dashboard,
@@ -49,11 +50,16 @@ import type {
   ImportPreview,
   ImportRequest,
   Invoice,
+  Investment,
+  InvestmentRequest,
+  InvestmentSummary,
   InviteCreated,
   InvitePreview,
   LoginRequest,
   MonthlyTotal,
   Notification,
+  OpenFinanceAvailability,
+  OpenFinanceConnection,
   Page,
   PayBillRequest,
   PeriodComparison,
@@ -497,6 +503,43 @@ export const goalApi = {
     http
       .get<Array<Contribution>>(`/goals/${id}/contributions`)
       .then((r) => r.data),
+}
+
+export const investmentApi = {
+  list: () => http.get<Array<Investment>>('/investments').then((r) => r.data),
+  summary: () =>
+    http.get<InvestmentSummary>('/investments/summary').then((r) => r.data),
+  create: (body: InvestmentRequest) =>
+    http.post<Investment>('/investments', body).then((r) => r.data),
+  update: (id: UUID, body: InvestmentRequest) =>
+    http.put<Investment>(`/investments/${id}`, body).then((r) => r.data),
+  remove: (id: UUID) => http.delete<void>(`/investments/${id}`),
+}
+
+/** Conexões com bancos e corretoras pelo Open Finance (Pluggy). */
+export const openFinanceApi = {
+  status: () =>
+    http
+      .get<OpenFinanceAvailability>('/open-finance/status')
+      .then((r) => r.data),
+  connections: () =>
+    http
+      .get<Array<OpenFinanceConnection>>('/open-finance/connections')
+      .then((r) => r.data),
+  /** Sem connectionId: conexão nova. Com: reconectar a existente. */
+  connectToken: (connectionId?: UUID) =>
+    http
+      .post<ConnectToken>('/open-finance/connect-token', { connectionId })
+      .then((r) => r.data),
+  register: (itemId: string) =>
+    http
+      .post<OpenFinanceConnection>('/open-finance/connections', { itemId })
+      .then((r) => r.data),
+  sync: (id: UUID) =>
+    http
+      .post<OpenFinanceConnection>(`/open-finance/connections/${id}/sync`)
+      .then((r) => r.data),
+  remove: (id: UUID) => http.delete<void>(`/open-finance/connections/${id}`),
 }
 
 export const dashboardApi = {

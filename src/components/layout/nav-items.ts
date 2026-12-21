@@ -7,6 +7,7 @@ import {
   PieChart,
   Settings,
   Target,
+  TrendingUp,
   Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -19,6 +20,7 @@ export interface NavItem {
     | '/contas'
     | '/categorias'
     | '/metas'
+    | '/investimentos'
     | '/assistente'
     | '/planos'
     | '/configuracoes'
@@ -37,6 +39,7 @@ export const mainNav: Array<NavItem> = [
   { to: '/contas', label: 'Contas e cartões', icon: Wallet },
   { to: '/categorias', label: 'Categorias e limites', icon: PieChart },
   { to: '/metas', label: 'Metas', icon: Target },
+  { to: '/investimentos', label: 'Investimentos', icon: TrendingUp },
   { to: '/assistente', label: 'Assistente', icon: Bot },
 ]
 

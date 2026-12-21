@@ -664,3 +664,96 @@ export interface ImportRequest {
     categoryId: UUID
   }>
 }
+
+// ---------- Investimentos e Open Finance ----------
+
+/** Classes do Open Finance (Pluggy) + CRYPTO e OTHER, só para lançamentos manuais. */
+export type InvestmentType =
+  | 'FIXED_INCOME'
+  | 'SECURITY'
+  | 'MUTUAL_FUND'
+  | 'EQUITY'
+  | 'ETF'
+  | 'COE'
+  | 'CRYPTO'
+  | 'OTHER'
+
+export type InvestmentSource = 'MANUAL' | 'OPEN_FINANCE'
+
+export interface InvestmentRequest {
+  name: string
+  type: InvestmentType
+  subtype?: string
+  institution?: string
+  code?: string
+  /** Saldo atual. */
+  balance: number
+  /** Quanto foi aplicado (para calcular o rendimento). */
+  investedAmount?: number
+  /** Ex.: 110 (110% do CDI) ou 12,5 (12,5% a.a.). */
+  annualRate?: number
+  /** CDI, SELIC, IPCA... (vazio = taxa prefixada). */
+  rateType?: string
+  dueDate?: ISODate
+  note?: string
+}
+
+export interface Investment extends InvestmentRequest {
+  id: UUID
+  source: InvestmentSource
+  connectionId?: UUID
+  /** Saldo menos o aplicado (ausente se o aplicado não é conhecido). */
+  profit?: number
+  quantity?: number
+  updatedAt: string
+}
+
+export interface InvestmentTypeShare {
+  type: InvestmentType
+  balance: number
+  /** 0 a 100. */
+  percent: number
+  count: number
+}
+
+export interface InvestmentSummary {
+  totalBalance: number
+  /** Só dos investimentos com valor aplicado conhecido. */
+  totalInvested: number
+  profit: number
+  profitPercent?: number
+  count: number
+  byType: Array<InvestmentTypeShare>
+}
+
+/** Status do item na Pluggy. */
+export type OpenFinanceStatus =
+  'UPDATED' | 'UPDATING' | 'LOGIN_ERROR' | 'OUTDATED' | 'WAITING_USER_INPUT'
+
+export interface OpenFinanceConnection {
+  id: UUID
+  institution: string
+  imageUrl?: string
+  primaryColor?: string
+  status: OpenFinanceStatus | string
+  errorMessage?: string
+  lastSyncedAt?: string
+  investments: number
+}
+
+export interface OpenFinanceAvailability {
+  /** O servidor tem credenciais da Pluggy. */
+  enabled: boolean
+  includeSandbox: boolean
+  /** O plano permite mais uma conexão. */
+  canConnect: boolean
+  /** Ausente = ilimitado. */
+  maxConnections?: number
+}
+
+export interface ConnectToken {
+  accessToken: string
+  /** Reconexão: o widget abre direto nesse item. */
+  updateItemId?: string
+  includeSandbox: boolean
+}

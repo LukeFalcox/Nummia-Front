@@ -20,6 +20,7 @@ const TITLES: Record<string, string> = {
   ASSISTANT_QUESTIONS: 'Você usou todas as perguntas do mês ao assistente',
   IMPORTS: 'Você já usou a importação de extrato do mês',
   HOUSEHOLD: 'A conta família faz parte do Premium',
+  OPEN_FINANCE: 'Conectar bancos e corretoras faz parte do Premium',
 }
 
 const brl = (value: number) =>

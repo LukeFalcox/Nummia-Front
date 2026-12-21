@@ -26,6 +26,10 @@ import type {
   FinancialSummary,
   Goal,
   GoalRequest,
+  Investment,
+  InvestmentRequest,
+  InvestmentSummary,
+  InvestmentType,
   Invoice,
   MonthlyTotal,
   Page,
@@ -1374,6 +1378,196 @@ route('get', '/dashboard', ({ params }) => {
     unreadNotifications: db.notifications.filter((n) => !n.read).length,
   }
 })
+// ---------- investimentos e Open Finance (simulado) ----------
+
+function toInvestment(req: InvestmentRequest, base: Partial<Investment>) {
+  const errors: Record<string, string> = {}
+  if (!req.name || !String(req.name).trim())
+    errors.name = 'não pode ficar em branco'
+  if (!(Number(req.balance) >= 0))
+    errors.balance = 'deve ser maior ou igual a 0'
+  validate(errors)
+  const balance = round2(Number(req.balance))
+  const invested =
+    req.investedAmount === undefined
+      ? undefined
+      : round2(Number(req.investedAmount))
+  return compact({
+    ...base,
+    source: base.source ?? 'MANUAL',
+    name: String(req.name).trim(),
+    type: req.type,
+    subtype: req.subtype,
+    institution: req.institution,
+    code: req.code,
+    balance,
+    investedAmount: invested,
+    profit: invested === undefined ? undefined : round2(balance - invested),
+    annualRate: req.annualRate,
+    rateType: req.rateType,
+    dueDate: req.dueDate,
+    note: req.note,
+    updatedAt: new Date().toISOString(),
+  }) as Investment
+}
+
+function findManualInvestment(id: string) {
+  const i = db.investments.find((x) => x.id === id)
+  if (!i) throw new HttpError(404, 'Investimento não encontrado(a).')
+  if (i.source !== 'MANUAL')
+    throw new HttpError(
+      422,
+      'Este investimento vem do Open Finance e é atualizado pela instituição.',
+    )
+  return i
+}
+
+route('get', '/investments', () =>
+  [...db.investments].sort((a, b) => b.balance - a.balance),
+)
+route('get', '/investments/summary', (): InvestmentSummary => {
+  const all = db.investments
+  const total = all.reduce((s, i) => s + i.balance, 0)
+  const withInvested = all.filter((i) => i.investedAmount !== undefined)
+  const invested = withInvested.reduce((s, i) => s + (i.investedAmount ?? 0), 0)
+  const profit = withInvested.reduce((s, i) => s + i.balance, 0) - invested
+  const byType = new Map<InvestmentType, { balance: number; count: number }>()
+  for (const i of all) {
+    const t = byType.get(i.type) ?? { balance: 0, count: 0 }
+    t.balance += i.balance
+    t.count++
+    byType.set(i.type, t)
+  }
+  return compact({
+    totalBalance: round2(total),
+    totalInvested: round2(invested),
+    profit: round2(profit),
+    profitPercent: invested > 0 ? round2((profit * 100) / invested) : undefined,
+    count: all.length,
+    byType: [...byType.entries()]
+      .map(([type, v]) => ({
+        type,
+        balance: round2(v.balance),
+        percent: total > 0 ? round2((v.balance * 100) / total) : 0,
+        count: v.count,
+      }))
+      .sort((a, b) => b.balance - a.balance),
+  })
+})
+route('post', '/investments', ({ body }) => {
+  const i = toInvestment(body as unknown as InvestmentRequest, { id: uuid() })
+  db.investments.push(i)
+  return i
+})
+route('put', '/investments/:id', ({ match, body }) => {
+  const current = findManualInvestment(match[1])
+  const updated = toInvestment(body as unknown as InvestmentRequest, {
+    id: current.id,
+  })
+  db.investments.splice(db.investments.indexOf(current), 1, updated)
+  return updated
+})
+route('delete', '/investments/:id', ({ match }) => {
+  db.investments.splice(
+    db.investments.indexOf(findManualInvestment(match[1])),
+    1,
+  )
+})
+
+function findConnection(id: string) {
+  const c = db.openFinanceConnections.find((x) => x.id === id)
+  if (!c) throw new HttpError(404, 'Conexão não encontrado(a).')
+  return c
+}
+
+route('get', '/open-finance/status', () => ({
+  enabled: true,
+  includeSandbox: true,
+  canConnect: true,
+}))
+route('get', '/open-finance/connections', () => db.openFinanceConnections)
+route('post', '/open-finance/connect-token', ({ body }) => {
+  const id = body.connectionId as string | undefined
+  return compact({
+    accessToken: 'demo-connect-token',
+    updateItemId: id ? `demo-item-${findConnection(id).id}` : undefined,
+    includeSandbox: true,
+  })
+})
+route('post', '/open-finance/connections', () => {
+  // Simula uma corretora com alguns investimentos.
+  const id = uuid()
+  const now = new Date().toISOString()
+  const imported: Array<Investment> = [
+    {
+      id: uuid(),
+      source: 'OPEN_FINANCE',
+      connectionId: id,
+      name: 'Fundo Multimercado Demo',
+      type: 'MUTUAL_FUND',
+      subtype: 'MULTIMARKET_FUND',
+      institution: 'Corretora Demonstração',
+      balance: 5230.4,
+      investedAmount: 5000,
+      profit: 230.4,
+      updatedAt: now,
+    },
+    {
+      id: uuid(),
+      source: 'OPEN_FINANCE',
+      connectionId: id,
+      name: 'ITSA4',
+      code: 'ITSA4',
+      type: 'EQUITY',
+      subtype: 'STOCK',
+      institution: 'Corretora Demonstração',
+      balance: 2140,
+      investedAmount: 2380,
+      profit: -240,
+      quantity: 200,
+      updatedAt: now,
+    },
+    {
+      id: uuid(),
+      source: 'OPEN_FINANCE',
+      connectionId: id,
+      name: 'LCI 95% CDI',
+      type: 'FIXED_INCOME',
+      subtype: 'LCI',
+      institution: 'Corretora Demonstração',
+      balance: 10480.12,
+      investedAmount: 10000,
+      profit: 480.12,
+      annualRate: 95,
+      rateType: 'CDI',
+      dueDate: toISODate(new Date(new Date().getFullYear() + 2, 0, 15)),
+      updatedAt: now,
+    },
+  ]
+  db.investments.push(...imported)
+  const connection = {
+    id,
+    institution: 'Corretora Demonstração',
+    primaryColor: '#0f766e',
+    status: 'UPDATED',
+    lastSyncedAt: now,
+    investments: imported.length,
+  }
+  db.openFinanceConnections.push(connection)
+  return connection
+})
+route('post', '/open-finance/connections/:id/sync', ({ match }) => {
+  const c = findConnection(match[1])
+  c.status = 'UPDATED'
+  c.lastSyncedAt = new Date().toISOString()
+  return c
+})
+route('delete', '/open-finance/connections/:id', ({ match }) => {
+  const c = findConnection(match[1])
+  db.investments = db.investments.filter((i) => i.connectionId !== c.id)
+  db.openFinanceConnections.splice(db.openFinanceConnections.indexOf(c), 1)
+})
+
 route('get', '/analysis/summary', ({ params }) =>
   summary(params.month ?? currentMonth()),
 )
