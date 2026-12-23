@@ -130,6 +130,8 @@ export function ImportStatementDialog({
   const missingCategory = selected.some((r) => !destination(r))
   const otherAccounts = accounts.filter((a) => a.id !== accountId)
   const payments = rows?.filter((r) => r.transfer).length ?? 0
+  const investmentMoves =
+    rows?.filter((r) => r.selected && r.investmentName).length ?? 0
 
   async function handleImport() {
     if (!rows || selected.length === 0 || missingCategory) return
@@ -145,7 +147,7 @@ export function ImportStatementDialog({
           type: r.type,
           ...(r.transferAccountId
             ? { transferAccountId: r.transferAccountId }
-            : { categoryId: r.categoryId }),
+            : { categoryId: r.categoryId, investmentName: r.investmentName }),
         })),
       })
       onOpenChange(false)
@@ -322,6 +324,12 @@ export function ImportStatementDialog({
                             Pagamento de fatura
                           </Badge>
                         )}
+                        {r.investmentName && !r.transferAccountId && (
+                          <Badge variant="income" className="mt-1">
+                            {r.type === 'EXPENSE' ? 'Aplica em' : 'Resgata de'}{' '}
+                            {r.investmentName}
+                          </Badge>
+                        )}
                       </td>
                       <td className="min-w-40 p-2 max-sm:order-5 max-sm:col-span-2 max-sm:col-start-2 max-sm:pt-0">
                         <NativeSelect
@@ -388,6 +396,13 @@ export function ImportStatementDialog({
                 </tbody>
               </table>
             </div>
+            {investmentMoves > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Aplicações e resgates também atualizam o saldo do investimento
+                na aba Investimentos. Os rendimentos não aparecem no extrato:
+                corrija o saldo lá quando quiser.
+              </p>
+            )}
             {payments > 0 && (
               <p className="text-sm text-muted-foreground">
                 {otherAccounts.length > 0

@@ -665,6 +665,8 @@ export interface ImportPreviewItem {
   transfer?: boolean
   /** A outra conta da transferência, quando dá para saber. */
   transferAccountId?: UUID
+  /** Aplicação ou resgate: investimento que o lançamento atualiza (ex.: "RDB Nubank"). */
+  investmentName?: string
 }
 
 export interface ImportPreview {
@@ -685,6 +687,8 @@ export interface ImportRequest {
     categoryId?: UUID
     /** Vira transferência: INCOME = veio dessa conta, EXPENSE = foi para ela. */
     transferAccountId?: UUID
+    /** Aplicação (EXPENSE) soma, resgate (INCOME) tira deste investimento. */
+    investmentName?: string
   }>
 }
 
@@ -701,7 +705,8 @@ export type InvestmentType =
   | 'CRYPTO'
   | 'OTHER'
 
-export type InvestmentSource = 'MANUAL' | 'OPEN_FINANCE'
+/** B3 = planilha da Área do Investidor; cada importação substitui a anterior. */
+export type InvestmentSource = 'MANUAL' | 'OPEN_FINANCE' | 'B3'
 
 export interface InvestmentRequest {
   name: string

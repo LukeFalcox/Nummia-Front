@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import {
   Building2,
+  FileUp,
   Landmark,
   Link2,
   MoreHorizontal,
@@ -299,9 +300,9 @@ function ConnectionsCard({
       <CardContent className="space-y-3">
         {!availability.enabled ? (
           <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-            A conexão com bancos e corretoras pelo Open Finance está chegando.
-            Enquanto isso, lance seus investimentos à mão para acompanhar a
-            carteira.
+            A conexão automática com bancos e corretoras pelo Open Finance está
+            chegando. Enquanto isso, importe a planilha da B3 (traz XP, Rico, Nu
+            e outras corretoras de uma vez) ou lance seus investimentos à mão.
           </p>
         ) : connections.length === 0 ? (
           <div className="flex flex-col items-start gap-3">
@@ -426,6 +427,11 @@ function InvestmentRow({
           {i.name}
           {i.code && (
             <span className="text-xs text-muted-foreground">{i.code}</span>
+          )}
+          {i.source === 'B3' && (
+            <Badge variant="secondary" title="Importado da planilha da B3">
+              B3
+            </Badge>
           )}
           {i.source === 'OPEN_FINANCE' && (
             <Link2
@@ -703,6 +709,108 @@ function InvestmentFormDialog({
   )
 }
 
+// ---------- Importar da B3 ----------
+
+function B3ImportDialog({
+  open,
+  onOpenChange,
+  onImported,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onImported: (count: number) => void
+}) {
+  const [file, setFile] = useState<File | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setFile(null)
+    setError(null)
+  }, [open])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!file) return setError('Escolha a planilha baixada da B3.')
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await investmentApi.importB3(file)
+      onOpenChange(false)
+      onImported(result.imported)
+    } catch (err) {
+      setError(apiErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Importar investimentos da B3</DialogTitle>
+          <DialogDescription>
+            A B3 junta numa planilha os investimentos de todas as corretoras e
+            bancos do seu CPF: XP, Rico, Clear, Nu, Inter, BTG e outros. É
+            grátis.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>
+              Entre na{' '}
+              <a
+                href="https://www.investidor.b3.com.br"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline"
+              >
+                Área do Investidor da B3
+              </a>{' '}
+              com o login do gov.br ou da B3.
+            </li>
+            <li>
+              Vá em <strong>Extratos</strong> &gt; <strong>Posição</strong> e
+              toque em <strong>Baixar</strong>, no formato Excel (.xlsx).
+            </li>
+            <li>Envie o arquivo aqui.</li>
+          </ol>
+          <Field label="Planilha da B3 (.xlsx)" htmlFor="b3file">
+            <Input
+              id="b3file"
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+          </Field>
+          <p className="text-xs text-muted-foreground">
+            Ações, FIIs, ETFs, BDRs, fundos, Tesouro Direto e renda fixa
+            registrada na B3 (CDB, LCI, LCA). Cada importação substitui a
+            anterior. Previdência e caixinhas de banco não aparecem na B3: lance
+            à mão ou importe o extrato da conta.
+          </p>
+          <FormError message={error} />
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {busy ? <RefreshCw className="animate-spin" /> : <FileUp />}
+              Importar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 // ---------- Página ----------
 
 function InvestmentsPage() {
@@ -712,6 +820,7 @@ function InvestmentsPage() {
     open: false,
   })
   const [busy, setBusy] = useState<string | null>(null)
+  const [b3Open, setB3Open] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -764,11 +873,14 @@ function InvestmentsPage() {
     <>
       <PageHeader
         title="Investimentos"
-        description="Sua carteira em um só lugar: conecte bancos e corretoras pelo Open Finance ou lance à mão."
+        description="Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão."
         actions={
           <>
             <Button variant="outline" onClick={() => setForm({ open: true })}>
               <Plus /> Lançar investimento
+            </Button>
+            <Button variant="outline" onClick={() => setB3Open(true)}>
+              <FileUp /> Importar da B3
             </Button>
             {availability?.enabled && (
               <Button onClick={() => connect()} disabled={busy !== null}>
@@ -831,7 +943,7 @@ function InvestmentsPage() {
               description={
                 canConnect
                   ? 'Conecte seu banco ou corretora pelo Open Finance, ou lance um investimento à mão.'
-                  : 'Lance seus investimentos para acompanhar quanto você tem e quanto está rendendo.'
+                  : 'Importe a planilha da B3 para trazer XP, Rico, Nu e outras corretoras de uma vez, ou lance seus investimentos à mão.'
               }
               action={
                 <Button onClick={() => setForm({ open: true })}>
@@ -845,7 +957,8 @@ function InvestmentsPage() {
                 <CardTitle>Seus investimentos</CardTitle>
                 <CardDescription>
                   Os marcados com <Link2 className="inline size-3.5" /> vêm do
-                  Open Finance e se atualizam sozinhos.
+                  Open Finance e se atualizam sozinhos. Os marcados com B3 se
+                  atualizam quando você importa a planilha de novo.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -884,6 +997,17 @@ function InvestmentsPage() {
           )}
         </>
       ) : null}
+      <B3ImportDialog
+        open={b3Open}
+        onOpenChange={setB3Open}
+        onImported={(count) => {
+          setMessage(null)
+          setNotice(
+            `${count} ${count === 1 ? 'investimento importado' : 'investimentos importados'} da B3.`,
+          )
+          void reload()
+        }}
+      />
       <InvestmentFormDialog
         open={form.open}
         investment={form.investment}

@@ -544,6 +544,16 @@ export const investmentApi = {
   update: (id: UUID, body: InvestmentRequest) =>
     http.put<Investment>(`/investments/${id}`, body).then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/investments/${id}`),
+  /** Planilha de posição da Área do Investidor da B3 (substitui a anterior). */
+  importB3: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return http
+      .post<{ imported: number }>('/investments/import/b3', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data)
+  },
 }
 
 /** Conexões com bancos e corretoras pelo Open Finance (Pluggy). */
