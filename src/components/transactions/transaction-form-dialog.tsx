@@ -31,6 +31,10 @@ import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import {
+  DEFAULT_WALLET,
+  ensureAccount,
+} from '#/features/onboarding/default-account'
+import {
   amountToInput,
   formatCurrency,
   formatDate,
@@ -129,12 +133,12 @@ export function TransactionFormDialog({
       split && amountIsPerInstallment
         ? Math.round(typed * installments * 100) / 100
         : typed
+    const selectedAccountId = String(form.get('accountId'))
     const body = {
       type,
       amount,
       description: String(form.get('description')).trim(),
       date: String(form.get('date')),
-      accountId: String(form.get('accountId')),
       destinationAccountId:
         type === 'TRANSFER'
           ? String(form.get('destinationAccountId'))
@@ -149,8 +153,12 @@ export function TransactionFormDialog({
     setError(null)
     setFieldErrors({})
     try {
-      if (transaction) await transactionApi.update(transaction.id, body)
-      else await transactionApi.create(body)
+      // Sem nenhuma conta cadastrada, a "Carteira" é criada junto com o lançamento.
+      const accountId =
+        selectedAccountId || (await ensureAccount(DEFAULT_WALLET)).id
+      const request = { ...body, accountId }
+      if (transaction) await transactionApi.update(transaction.id, request)
+      else await transactionApi.create(request)
       setOpen(false)
       onSaved?.()
     } catch (err) {
@@ -183,7 +191,6 @@ export function TransactionFormDialog({
   // Só permite salvar quando as listas carregaram (evita enviar ids vazios).
   const ready =
     accounts !== null &&
-    accounts.length > 0 &&
     (type === 'TRANSFER' ? accounts.length > 1 : (categories?.length ?? 0) > 0)
 
   const accountOptions = (accounts ?? []).map((a) => (
@@ -274,6 +281,11 @@ export function TransactionFormDialog({
                 key={`acc-${accounts?.length ?? 0}`}
                 defaultValue={transaction?.account.id}
               >
+                {accounts?.length === 0 && type !== 'TRANSFER' && (
+                  <option value="">
+                    {DEFAULT_WALLET.name} (criada ao salvar)
+                  </option>
+                )}
                 {accountOptions}
               </NativeSelect>
             </Field>
@@ -415,10 +427,7 @@ export function TransactionFormDialog({
               </Label>
             </div>
           )}
-          {accounts?.length === 0 && (
-            <FormError message="Cadastre uma conta em “Contas e cartões” antes de registrar movimentações." />
-          )}
-          {type === 'TRANSFER' && accounts?.length === 1 && (
+          {type === 'TRANSFER' && accounts !== null && accounts.length < 2 && (
             <FormError message="Transferências precisam de pelo menos duas contas." />
           )}
           <FormError message={error} />

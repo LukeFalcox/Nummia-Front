@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { BrowserContext, Page } from '@playwright/test'
+import type { Browser, BrowserContext, Page } from '@playwright/test'
 
 /**
  * Fluxo principal contra o back-end de verdade:
@@ -57,11 +57,8 @@ test('cadastro valida o formulário e cria a conta', async () => {
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 
-  // conta nova vê o checklist de primeiros passos
-  await expect(page.getByText('Primeiros passos')).toBeVisible()
-  await expect(
-    page.getByText('0 de 4 concluídos', { exact: false }),
-  ).toBeVisible()
+  // conta nova vê uma pergunta só, sem precisar cadastrar uma conta antes
+  await expect(page.getByText('Qual foi seu último gasto?')).toBeVisible()
 
   // e-mail repetido é recusado
   const other = await page.context().browser()!.newPage()
@@ -76,6 +73,75 @@ test('cadastro valida o formulário e cria a conta', async () => {
     other.getByText(/já (está )?cadastrado|já existe|em uso/i),
   ).toBeVisible()
   await other.close()
+})
+
+/** Cadastra outra pessoa, em um navegador limpo, e para no dashboard. */
+async function signUp(browser: Browser, label: string) {
+  const fresh = await browser.newContext()
+  const tab = await fresh.newPage()
+  await tab.goto('/cadastro')
+  await tab.getByLabel('Nome').fill(`Teste ${label}`)
+  await tab.getByLabel('E-mail').fill(`e2e+${label}${stamp}@nummia.test`)
+  await tab.getByLabel('Senha', { exact: true }).fill(user.password)
+  await tab.getByLabel('Confirmar senha').fill(user.password)
+  await tab.getByRole('checkbox').check()
+  await tab.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(tab.getByText('Qual foi seu último gasto?')).toBeVisible()
+  return { fresh, tab }
+}
+
+test('primeiro gasto pelo painel cria a Carteira sozinho', async ({
+  browser,
+}) => {
+  const { fresh, tab } = await signUp(browser, 'gasto')
+  await tab.getByRole('button', { name: 'Lançar gasto' }).click()
+  await expect(tab.getByText('Informe um valor maior que zero.')).toBeVisible()
+
+  await tab.getByLabel('Quanto foi? (R$)').fill('42,50')
+  await tab.getByLabel('Com o quê?').fill('Padaria E2E')
+  await tab.getByRole('button', { name: 'Lançar gasto' }).click()
+  await expect(tab.getByText('gasto lançado na conta “Carteira”')).toBeVisible()
+  await expect(tab.getByText('2 de 4 concluídos')).toBeVisible()
+  await expect(tab.getByText('Padaria E2E')).toBeVisible()
+  await fresh.close()
+})
+
+test('"Nova movimentação" funciona sem nenhuma conta cadastrada', async ({
+  browser,
+}) => {
+  const { fresh, tab } = await signUp(browser, 'nova')
+  await tab.getByRole('button', { name: 'Nova movimentação' }).click()
+  const dialog = tab.getByRole('dialog')
+  await dialog.getByLabel('Descrição').fill('Ônibus E2E')
+  await dialog.getByLabel('Valor (R$)').fill('5,00')
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(tab.getByText('Ônibus E2E')).toBeVisible()
+  await fresh.close()
+})
+
+test('quem prefere começa importando o extrato, sem cadastrar conta', async ({
+  browser,
+}) => {
+  const { fresh, tab } = await signUp(browser, 'extrato')
+  await tab.getByRole('button', { name: /importar o extrato/ }).click()
+  const dialog = tab.getByRole('dialog')
+  await dialog.getByLabel('Arquivo do extrato').setInputFiles({
+    name: 'extrato.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'Data;Descrição;Valor\n01/12/2026;Farmácia E2E;-30,00\n',
+      'utf-8',
+    ),
+  })
+  await dialog.getByRole('button', { name: 'Ler extrato' }).click()
+  await dialog
+    .getByLabel('Categoria de Farmácia E2E')
+    .selectOption({ label: 'Saúde' })
+  await dialog.getByRole('button', { name: 'Importar 1 lançamento' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(tab.getByText('1 lançamento importado')).toBeVisible()
+  await fresh.close()
 })
 
 test('sair e entrar de novo, recusando senha errada', async () => {
