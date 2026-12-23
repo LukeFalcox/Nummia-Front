@@ -499,7 +499,10 @@ export const transactionApi = {
       .then((r) => r.data),
   importConfirm: (body: ImportRequest) =>
     http
-      .post<{ imported: number }>('/transactions/import', body)
+      .post<{ imported: number; investmentsUpdated?: number }>(
+        '/transactions/import',
+        body,
+      )
       .then((r) => r.data),
 }
 

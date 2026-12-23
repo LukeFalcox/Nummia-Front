@@ -32,6 +32,8 @@ import { cn, formatCurrency, formatDate } from '#/lib/utils'
 interface Row extends ImportPreviewItem {
   key: number
   selected: boolean
+  /** Aplicação já lançada na conta: só atualiza o investimento, sem novo lançamento. */
+  investmentOnly: boolean
 }
 
 /** Categoria ou conta da transferência escolhida; vazio = falta escolher. */
@@ -56,7 +58,8 @@ export function ImportStatementDialog({
   /** Extrato que já chegou pelo botão Compartilhar do Android. */
   sharedFile?: File | null
   onOpenChange: (open: boolean) => void
-  onImported: (count: number) => void
+  /** investmentsUpdated: aplicações já lançadas que só atualizaram a aba Investimentos. */
+  onImported: (count: number, investmentsUpdated?: number) => void
 }) {
   const [accounts, setAccounts] = useState<Array<Account>>([])
   const [categories, setCategories] = useState<Array<Category>>([])
@@ -113,7 +116,11 @@ export function ImportStatementDialog({
           ...item,
           key,
           // Pagamento de fatura sem outra conta cadastrada não tem de onde vir.
-          selected: !item.duplicate && (!item.transfer || canTransfer),
+          // Aplicação já lançada: vem marcada só para atualizar o investimento.
+          selected:
+            (!item.duplicate || !!item.investmentName) &&
+            (!item.transfer || canTransfer),
+          investmentOnly: item.duplicate && !!item.investmentName,
         })),
       )
       setSkipped(preview.skipped)
@@ -127,7 +134,9 @@ export function ImportStatementDialog({
   }
 
   const selected = useMemo(() => rows?.filter((r) => r.selected) ?? [], [rows])
-  const missingCategory = selected.some((r) => !destination(r))
+  const missingCategory = selected.some(
+    (r) => !r.investmentOnly && !destination(r),
+  )
   const otherAccounts = accounts.filter((a) => a.id !== accountId)
   const payments = rows?.filter((r) => r.transfer).length ?? 0
   const investmentMoves =
@@ -145,13 +154,15 @@ export function ImportStatementDialog({
           description: r.description,
           amount: r.amount,
           type: r.type,
-          ...(r.transferAccountId
-            ? { transferAccountId: r.transferAccountId }
-            : { categoryId: r.categoryId, investmentName: r.investmentName }),
+          ...(r.investmentOnly
+            ? { investmentName: r.investmentName, investmentOnly: true }
+            : r.transferAccountId
+              ? { transferAccountId: r.transferAccountId }
+              : { categoryId: r.categoryId, investmentName: r.investmentName }),
         })),
       })
       onOpenChange(false)
-      onImported(result.imported)
+      onImported(result.imported, result.investmentsUpdated)
     } catch (err) {
       if (isPlanLimitError(err)) return onOpenChange(false)
       setError(apiErrorMessage(err))
@@ -330,12 +341,18 @@ export function ImportStatementDialog({
                             {r.investmentName}
                           </Badge>
                         )}
+                        {r.investmentOnly && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Já está na conta: só atualiza o investimento, sem
+                            lançar de novo.
+                          </p>
+                        )}
                       </td>
                       <td className="min-w-40 p-2 max-sm:order-5 max-sm:col-span-2 max-sm:col-start-2 max-sm:pt-0">
                         <NativeSelect
                           aria-label={`Categoria de ${r.description}`}
                           value={destination(r)}
-                          disabled={!r.selected}
+                          disabled={!r.selected || r.investmentOnly}
                           onChange={(e) =>
                             update(
                               r.key,

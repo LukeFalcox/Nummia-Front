@@ -292,9 +292,13 @@ function TransactionsPage() {
           setImportOpen(open)
           if (!open) setSharedFile(null)
         }}
-        onImported={(count) => {
+        onImported={(count, investmentsUpdated = 0) => {
           setNotice(
-            `${count} lançamento${count === 1 ? '' : 's'} importado${count === 1 ? '' : 's'}. Use o seletor de mês para ver outros períodos.`,
+            `${count} lançamento${count === 1 ? '' : 's'} importado${count === 1 ? '' : 's'}.` +
+              (investmentsUpdated > 0
+                ? ` ${investmentsUpdated} aplicaç${investmentsUpdated === 1 ? 'ão já lançada atualizou' : 'ões já lançadas atualizaram'} a aba Investimentos.`
+                : '') +
+              ' Use o seletor de mês para ver outros períodos.',
           )
           reloadAll()
         }}

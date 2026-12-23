@@ -689,6 +689,8 @@ export interface ImportRequest {
     transferAccountId?: UUID
     /** Aplicação (EXPENSE) soma, resgate (INCOME) tira deste investimento. */
     investmentName?: string
+    /** Só atualiza o investimento, sem criar o lançamento (aplicação já importada). */
+    investmentOnly?: boolean
   }>
 }
 
