@@ -629,6 +629,12 @@ route('get', '/transactions/export', () => {
     )
   return ['Data;Descrição;Tipo;Valor', ...lines].join('\r\n')
 })
+route('post', '/investments/import/b3', () => {
+  throw new HttpError(
+    422,
+    'No modo demonstração não dá para importar a planilha da B3. Crie sua conta para usar.',
+  )
+})
 route('post', '/transactions/import/preview', () => {
   throw new HttpError(
     422,
