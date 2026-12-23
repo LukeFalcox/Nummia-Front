@@ -68,6 +68,10 @@ const INSTALL_FAQ: Array<FaqItem> = [
     a: 'Não. É a mesma conta, com os mesmos dados. No iPhone pode ser preciso entrar de novo na primeira vez que abrir o app.',
   },
   {
+    q: 'Dá para mandar o extrato do banco direto para o app?',
+    a: 'No Android, sim. No app do banco, exporte o extrato em OFX ou CSV, toque em Compartilhar e escolha o Nummia. Você só confere os lançamentos antes de confirmar. No iPhone, envie o arquivo em Movimentações, no botão Importar extrato.',
+  },
+  {
     q: 'Como desinstalo?',
     a: 'Do mesmo jeito que qualquer aplicativo do aparelho. A sua conta e os seus dados continuam guardados.',
   },

@@ -144,6 +144,81 @@ test('quem prefere começa importando o extrato, sem cadastrar conta', async ({
   await fresh.close()
 })
 
+/**
+ * Simula o botão Compartilhar do Android: o Chrome envia o arquivo num POST
+ * para a action do share_target, que o service worker atende.
+ */
+async function shareStatement(tab: Page, name: string, content: string) {
+  await tab.evaluate(async () => {
+    // o `vite dev` não registra o service worker sozinho
+    await navigator.serviceWorker.register('/sw.js')
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller)
+      await new Promise((resolve) =>
+        navigator.serviceWorker.addEventListener('controllerchange', resolve, {
+          once: true,
+        }),
+      )
+  })
+  await tab.evaluate(
+    ([fileName, text]) => {
+      const form = document.createElement('form')
+      form.method = 'POST'
+      form.action = '/receber-extrato'
+      form.enctype = 'multipart/form-data'
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.name = 'extrato'
+      const files = new DataTransfer()
+      files.items.add(new File([text], fileName))
+      input.files = files.files
+      form.append(input)
+      document.body.append(form)
+      form.submit()
+    },
+    [name, content],
+  )
+}
+
+test('extrato enviado pelo botão Compartilhar abre a importação', async ({
+  browser,
+}) => {
+  const { fresh, tab } = await signUp(browser, 'compartilhar')
+  const ofx = `OFXHEADER:100
+<OFX><BANKTRANLIST>
+<STMTTRN><DTPOSTED>20261203120000<TRNAMT>-18.90<MEMO>Padaria Compartilhada</STMTTRN>
+</BANKTRANLIST></OFX>`
+
+  await shareStatement(tab, 'extrato março.ofx', ofx)
+  await expect(tab).toHaveURL(/\/movimentacoes$/)
+  const dialog = tab.getByRole('dialog')
+  await expect(dialog.getByText('extrato março.ofx')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Ler extrato' }).click()
+  await expect(dialog.getByText('Padaria Compartilhada')).toBeVisible()
+
+  // o arquivo é apagado do aparelho: recarregar não abre a importação de novo
+  await tab.reload()
+  await expect(
+    tab.getByRole('heading', { name: 'Movimentações', level: 1 }),
+  ).toBeVisible()
+  expect(
+    await tab.evaluate(() => caches.has('nummia-extrato-compartilhado')),
+  ).toBe(false)
+  await expect(tab.getByRole('dialog')).toBeHidden()
+
+  // sem login: entra e continua a importação
+  await tab.getByRole('button', { name: 'Menu da conta' }).click()
+  await tab.getByRole('menuitem', { name: 'Sair' }).click()
+  await expect(tab).toHaveURL(/\/login/)
+  await shareStatement(tab, 'depois-do-login.ofx', ofx)
+  await expect(tab).toHaveURL(/\/login/)
+  await tab.getByLabel('E-mail').fill(`e2e+compartilhar${stamp}@nummia.test`)
+  await tab.getByLabel('Senha', { exact: true }).fill(user.password)
+  await tab.getByRole('button', { name: 'Entrar' }).click()
+  await expect(dialog.getByText('depois-do-login.ofx')).toBeVisible()
+  await fresh.close()
+})
+
 test('sair e entrar de novo, recusando senha errada', async () => {
   await page.getByRole('button', { name: 'Menu da conta' }).click()
   await page.getByRole('menuitem', { name: 'Sair' }).click()
@@ -316,11 +391,11 @@ test('importar extrato: revisa, importa e bate no limite do plano Grátis', asyn
   await expect(page.getByText('Uber *Trip E2E')).toBeVisible()
   await expect(page.getByText('Netflix E2E')).toBeVisible()
 
-  // o plano Grátis tem 1 importação por mês: a segunda abre a oferta do Premium
+  // o back dos testes usa FREE_MAX_IMPORTS=1: a segunda abre a oferta do Premium
   await upload()
   const offer = page.getByRole('dialog')
   await expect(
-    offer.getByText('Você já usou a importação de extrato do mês'),
+    offer.getByText('Você já usou as importações de extrato do mês'),
   ).toBeVisible()
   await offer.getByRole('button', { name: 'Agora não' }).click()
   await expect(offer).toBeHidden()

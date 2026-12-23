@@ -149,7 +149,9 @@ const sections: Array<LegalSection> = [
         <li>
           Não usamos cookies de publicidade ou rastreamento. O navegador guarda
           apenas o necessário para manter você conectado e, por até 30 dias, de
-          onde você chegou ao site.
+          onde você chegou ao site. Um extrato que você compartilhe com o app
+          instalado também fica no aparelho, só até ser aberto na tela de
+          importação.
         </li>
       </ul>
     ),

@@ -51,7 +51,7 @@ function freeFeatures(limits: PlanOverview['freeLimits']) {
     `${limits.assistantQuestions} perguntas por mês ao assistente`,
     ...(limits.imports != null
       ? [
-          `${limits.imports} importação${limits.imports === 1 ? '' : 'ões'} de extrato por mês`,
+          `${limits.imports} ${limits.imports === 1 ? 'importação' : 'importações'} de extrato por mês`,
         ]
       : []),
   ]

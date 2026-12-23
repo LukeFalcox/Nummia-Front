@@ -21,7 +21,7 @@ para o back-end, como o sandbox faz.
    JWT_SECRET=e2e-secret-e2e-secret-e2e-secret-0123456789 \
    CORS_ALLOWED_ORIGINS=http://localhost:5173 \
    ASAAS_API_KEY=e2e-asaas-key ASAAS_BASE_URL=http://localhost:4010/v3 \
-   ASAAS_WEBHOOK_TOKEN=e2e-webhook-token RATE_LIMIT_ENABLED=false \
+   ASAAS_WEBHOOK_TOKEN=e2e-webhook-token RATE_LIMIT_ENABLED=false FREE_MAX_IMPORTS=1 \
    java -jar target/*.jar
    ```
 

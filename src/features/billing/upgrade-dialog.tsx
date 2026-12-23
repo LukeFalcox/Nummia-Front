@@ -18,7 +18,7 @@ const TITLES: Record<string, string> = {
   ACCOUNTS: 'Você chegou ao limite de contas do plano Grátis',
   GOALS: 'Você chegou ao limite de metas do plano Grátis',
   ASSISTANT_QUESTIONS: 'Você usou todas as perguntas do mês ao assistente',
-  IMPORTS: 'Você já usou a importação de extrato do mês',
+  IMPORTS: 'Você já usou as importações de extrato do mês',
   HOUSEHOLD: 'A conta família faz parte do Premium',
   OPEN_FINANCE: 'Conectar bancos e corretoras faz parte do Premium',
 }

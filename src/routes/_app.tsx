@@ -15,6 +15,7 @@ import {
   savePendingInvite,
   takePendingInvite,
 } from '#/features/household/pending-invite'
+import { hasSharedStatement } from '#/features/import/shared-statement'
 import { usePageMeta } from '#/lib/seo'
 
 export const Route = createFileRoute('/_app')({
@@ -43,6 +44,11 @@ function AppLayout() {
   useEffect(() => {
     const invite = takePendingInvite()
     if (invite && invite !== pathname) void navigate({ to: invite })
+    // Extrato compartilhado antes do login: continua a importação depois de entrar.
+    else if (pathname !== '/movimentacoes')
+      void hasSharedStatement().then((shared) => {
+        if (shared) void navigate({ to: '/movimentacoes' })
+      })
     // só ao entrar na área logada
   }, [])
   const page = [...mainNav, ...secondaryNav].find(

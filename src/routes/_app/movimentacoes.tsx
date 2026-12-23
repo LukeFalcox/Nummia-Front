@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { ImportStatementDialog } from '#/features/import/import-statement-dialog'
+import { takeSharedStatement } from '#/features/import/shared-statement'
 import { downloadFile } from '#/lib/download'
 import {
   ArrowLeftRight,
@@ -68,8 +69,18 @@ function TransactionsPage() {
   const [editing, setEditing] = useState<Transaction | undefined>()
   const [actionError, setActionError] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [sharedFile, setSharedFile] = useState<File | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search)
+
+  // Extrato enviado pelo botão Compartilhar do Android.
+  useEffect(() => {
+    void takeSharedStatement().then((file) => {
+      if (!file) return
+      setSharedFile(file)
+      setImportOpen(true)
+    })
+  }, [])
 
   const lookups = useAsync(async () => {
     const [categories, accounts, household] = await Promise.all([
@@ -276,7 +287,11 @@ function TransactionsPage() {
 
       <ImportStatementDialog
         open={importOpen}
-        onOpenChange={setImportOpen}
+        sharedFile={sharedFile}
+        onOpenChange={(open) => {
+          setImportOpen(open)
+          if (!open) setSharedFile(null)
+        }}
         onImported={(count) => {
           setNotice(
             `${count} lançamento${count === 1 ? '' : 's'} importado${count === 1 ? '' : 's'}. Use o seletor de mês para ver outros períodos.`,

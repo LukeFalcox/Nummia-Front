@@ -22,6 +22,7 @@ import {
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { NativeSelect } from '#/components/ui/native-select'
+import { detectPlatform } from '#/features/install/install-app'
 import {
   DEFAULT_BANK,
   ensureAccount,
@@ -39,10 +40,13 @@ interface Row extends ImportPreviewItem {
  */
 export function ImportStatementDialog({
   open,
+  sharedFile = null,
   onOpenChange,
   onImported,
 }: {
   open: boolean
+  /** Extrato que já chegou pelo botão Compartilhar do Android. */
+  sharedFile?: File | null
   onOpenChange: (open: boolean) => void
   onImported: (count: number) => void
 }) {
@@ -59,7 +63,7 @@ export function ImportStatementDialog({
   useEffect(() => {
     if (!open) return
     setRows(null)
-    setFile(null)
+    setFile(sharedFile)
     setError(null)
     Promise.all([accountApi.list(), categoryApi.list()])
       .then(([acc, cats]) => {
@@ -69,7 +73,7 @@ export function ImportStatementDialog({
         setAccountId((current) => current || acc[0]?.id || '')
       })
       .catch((err: unknown) => setError(apiErrorMessage(err)))
-  }, [open])
+  }, [open, sharedFile])
 
   async function handlePreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -168,7 +172,9 @@ export function ImportStatementDialog({
           <DialogDescription>
             {rows
               ? 'Confira os lançamentos e as categorias antes de importar.'
-              : 'Baixe o extrato no app ou site do seu banco em OFX ou CSV e envie aqui. Nenhum lançamento é gravado antes da sua revisão.'}
+              : sharedFile
+                ? 'Recebemos o seu extrato. Escolha a conta e confira os lançamentos: nada é gravado antes da sua revisão.'
+                : 'Baixe o extrato no app ou site do seu banco em OFX ou CSV e envie aqui. Nenhum lançamento é gravado antes da sua revisão.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -199,15 +205,31 @@ export function ImportStatementDialog({
             <Field
               label="Arquivo do extrato"
               htmlFor="import-file"
-              hint="OFX ou CSV, até 2 MB."
+              hint={
+                sharedFile
+                  ? undefined
+                  : detectPlatform() === 'android'
+                    ? 'OFX ou CSV, até 2 MB. Com o app do Nummia instalado, dá para enviar direto pelo botão Compartilhar do banco.'
+                    : 'OFX ou CSV, até 2 MB.'
+              }
             >
-              <Input
-                id="import-file"
-                type="file"
-                accept=".ofx,.csv,.txt,text/csv,application/x-ofx"
-                required
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
+              {sharedFile ? (
+                <p
+                  id="import-file"
+                  className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
+                >
+                  <FileUp className="size-4 shrink-0 text-primary" />
+                  <span className="truncate">{sharedFile.name}</span>
+                </p>
+              ) : (
+                <Input
+                  id="import-file"
+                  type="file"
+                  accept=".ofx,.csv,.txt,text/csv,application/x-ofx"
+                  required
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                />
+              )}
             </Field>
             <FormError message={error} />
           </form>
@@ -240,8 +262,9 @@ export function ImportStatementDialog({
               </div>
             </div>
             <div className="max-h-[50vh] overflow-y-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
+              {/* No celular cada lançamento vira um bloco, para o valor não ficar cortado. */}
+              <table className="w-full text-sm max-sm:block">
+                <thead className="max-sm:hidden sticky top-0 bg-muted text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="w-10 p-2" />
                     <th className="p-2 font-medium">Data</th>
@@ -250,13 +273,16 @@ export function ImportStatementDialog({
                     <th className="p-2 text-right font-medium">Valor</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y max-sm:block">
                   {rows.map((r) => (
                     <tr
                       key={r.key}
-                      className={cn(!r.selected && 'text-muted-foreground')}
+                      className={cn(
+                        'max-sm:grid max-sm:grid-cols-[2rem_1fr_auto] max-sm:p-1',
+                        !r.selected && 'text-muted-foreground',
+                      )}
                     >
-                      <td className="p-2 text-center">
+                      <td className="p-2 text-center max-sm:order-1">
                         <input
                           type="checkbox"
                           className="size-4 accent-primary"
@@ -267,10 +293,10 @@ export function ImportStatementDialog({
                           }
                         />
                       </td>
-                      <td className="p-2 whitespace-nowrap tabular-nums">
+                      <td className="p-2 whitespace-nowrap tabular-nums max-sm:order-4 max-sm:col-start-2 max-sm:self-center max-sm:text-xs max-sm:text-muted-foreground">
                         {formatDate(r.date)}
                       </td>
-                      <td className="p-2">
+                      <td className="p-2 max-sm:order-2">
                         <span className="line-clamp-2">{r.description}</span>
                         {r.duplicate && (
                           <Badge variant="secondary" className="mt-1">
@@ -278,7 +304,7 @@ export function ImportStatementDialog({
                           </Badge>
                         )}
                       </td>
-                      <td className="min-w-40 p-2">
+                      <td className="min-w-40 p-2 max-sm:order-5 max-sm:col-span-2 max-sm:col-start-2 max-sm:pt-0">
                         <NativeSelect
                           aria-label={`Categoria de ${r.description}`}
                           value={r.categoryId ?? ''}
@@ -301,7 +327,7 @@ export function ImportStatementDialog({
                       </td>
                       <td
                         className={cn(
-                          'p-2 text-right font-medium whitespace-nowrap tabular-nums',
+                          'p-2 text-right font-medium whitespace-nowrap tabular-nums max-sm:order-3',
                           r.selected &&
                             (r.type === 'INCOME'
                               ? 'text-income'

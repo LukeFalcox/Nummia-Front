@@ -561,10 +561,10 @@ route('get', '/billing/plan', () => ({
       max: 2,
     },
     assistantQuestions: { used: 0, max: 10 },
-    imports: { used: 0, max: 1 },
+    imports: { used: 0, max: 5 },
   },
   prices: { monthly: 14.9, yearly: 149 },
-  freeLimits: { accounts: 2, goals: 2, assistantQuestions: 10, imports: 1 },
+  freeLimits: { accounts: 2, goals: 2, assistantQuestions: 10, imports: 5 },
   billingEnabled: false,
 }))
 route('get', '/transactions/export', () => {
