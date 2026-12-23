@@ -49,7 +49,9 @@ No Nummia a importação acontece em duas etapas, e nada é gravado antes da sua
 3. Revise a lista: ajuste a **categoria** de cada lançamento e desmarque o que não quiser importar. Lançamentos que já existem aparecem como **já cadastrados** e vêm desmarcados, para não duplicar.
 4. Confirme. Os lançamentos entram no extrato, nos relatórios e nos limites do mês.
 
-O plano Grátis inclui uma importação por mês. No Premium, as importações são ilimitadas.
+No Android, com o [app do Nummia instalado](/baixar), dá para pular a etapa de baixar o arquivo: no app do banco, exporte o extrato em OFX ou CSV, toque em **Compartilhar** e escolha o **Nummia**. A tela de revisão abre com o arquivo já carregado.
+
+O plano Grátis inclui cinco importações por mês, o bastante para uma por semana. No Premium, as importações são ilimitadas.
 
 ## Depois de importar: o que fazer com os dados
 

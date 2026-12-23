@@ -5,7 +5,7 @@
 export const PRICING = {
   monthly: 14.9,
   yearly: 149,
-  free: { accounts: 2, goals: 2, assistantQuestions: 10, imports: 1 },
+  free: { accounts: 2, goals: 2, assistantQuestions: 10, imports: 5 },
 }
 
 export const PREMIUM_FEATURES = [
