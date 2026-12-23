@@ -11,6 +11,7 @@ import {
   SectionHeading,
 } from './landing-page'
 import type { FaqItem } from './landing-page'
+import { MotionProvider } from './motion'
 import { Reveal } from './reveal'
 
 const brl = (value: number) =>
@@ -114,41 +115,43 @@ export function PricingPage() {
   })
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
-      <Header />
-      <main>
-        <section className="relative isolate overflow-hidden bg-sidebar pt-32 pb-40 text-center text-sidebar-foreground md:pt-40">
-          <div
-            aria-hidden="true"
-            className="absolute -top-40 left-1/2 -z-10 size-[40rem] -translate-x-1/2 rounded-full bg-sidebar-primary/25 blur-[120px]"
-          />
-          <div className="mx-auto max-w-3xl px-4 md:px-6">
-            <Reveal>
-              <p className="text-sm font-semibold tracking-wide text-sidebar-primary uppercase">
-                Preços
-              </p>
-              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-                Comece grátis. Evolua quando quiser.
-              </h1>
-              <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-sidebar-muted">
-                O plano Grátis tem tudo o que é essencial para organizar o seu
-                dinheiro. O Premium tira os limites. Sem fidelidade e sem letras
-                miúdas.
-              </p>
-            </Reveal>
+    <MotionProvider>
+      <div className="min-h-svh bg-background text-foreground">
+        <Header />
+        <main>
+          <section className="relative isolate overflow-hidden bg-sidebar pt-32 pb-40 text-center text-sidebar-foreground md:pt-40">
+            <div
+              aria-hidden="true"
+              className="absolute -top-40 left-1/2 -z-10 size-[40rem] -translate-x-1/2 rounded-full bg-sidebar-primary/25 blur-[120px]"
+            />
+            <div className="mx-auto max-w-3xl px-4 md:px-6">
+              <Reveal>
+                <p className="text-sm font-semibold tracking-wide text-sidebar-primary uppercase">
+                  Preços
+                </p>
+                <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+                  Comece grátis. Evolua quando quiser.
+                </h1>
+                <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-sidebar-muted">
+                  O plano Grátis tem tudo o que é essencial para organizar o seu
+                  dinheiro. O Premium tira os limites. Sem fidelidade e sem
+                  letras miúdas.
+                </p>
+              </Reveal>
+            </div>
+          </section>
+
+          <div className="-mt-28">
+            <Pricing standalone />
           </div>
-        </section>
 
-        <div className="-mt-28">
-          <Pricing standalone />
-        </div>
-
-        <Comparison />
-        <Faq items={PRICING_FAQ} title="Dúvidas sobre planos e pagamento" />
-        <FinalCta />
-      </main>
-      <Footer />
-    </div>
+          <Comparison />
+          <Faq items={PRICING_FAQ} title="Dúvidas sobre planos e pagamento" />
+          <FinalCta />
+        </main>
+        <Footer />
+      </div>
+    </MotionProvider>
   )
 }
 

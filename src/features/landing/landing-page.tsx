@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useReducedMotion, useScroll, useTransform } from 'motion/react'
+import * as m from 'motion/react-m'
 import {
   ArrowRight,
   BellRing,
@@ -29,6 +31,13 @@ import { PRICING } from '#/features/billing/pricing'
 import { LEGAL } from '#/features/legal/legal-info'
 import { usePageMeta } from '#/lib/seo'
 import { cn } from '#/lib/utils'
+import {
+  AnimatedNumber,
+  EASE_OUT,
+  MotionProvider,
+  ScrollProgress,
+  WordReveal,
+} from './motion'
 import { ProductMockup } from './product-mockup'
 import { Reveal } from './reveal'
 
@@ -53,20 +62,23 @@ export function LandingPage() {
   }, [])
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
-      <Header />
-      <main>
-        <Hero />
-        <TrustStrip />
-        <Features />
-        <Assistant />
-        <HowItWorks />
-        <Pricing />
-        <Faq />
-        <FinalCta />
-      </main>
-      <Footer />
-    </div>
+    <MotionProvider>
+      <div className="min-h-svh bg-background text-foreground">
+        <ScrollProgress />
+        <Header />
+        <main>
+          <Hero />
+          <TrustStrip />
+          <Features />
+          <Assistant />
+          <HowItWorks />
+          <Pricing />
+          <Faq />
+          <FinalCta />
+        </main>
+        <Footer />
+      </div>
+    </MotionProvider>
   )
 }
 
@@ -129,16 +141,30 @@ export function Header() {
 /* ------------------------------------------------------------------ */
 
 function Hero() {
+  const ref = useRef<HTMLElement>(null)
+  const reduceMotion = useReducedMotion()
+  // 0 com o topo da página à vista, 1 quando a abertura sai da tela.
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start start', 'end start'],
+  })
+  const depth = (distance: number) => [0, reduceMotion ? 0 : distance]
+  const gridY = useTransform(scrollYProgress, [0, 1], depth(140))
+  const glowY = useTransform(scrollYProgress, [0, 1], depth(220))
+  const mockupY = useTransform(scrollYProgress, [0, 1], depth(-70))
+
   return (
     <section
+      ref={ref}
       id="topo"
       className="relative isolate overflow-hidden bg-sidebar pt-32 pb-24 text-sidebar-foreground md:pt-40 md:pb-32"
     >
       {/* fundo: grade + brilhos */}
-      <div
+      <m.div
         aria-hidden="true"
         className="absolute inset-0 -z-10 opacity-[0.15]"
         style={{
+          y: gridY,
           backgroundImage:
             'linear-gradient(to right, rgb(255 255 255 / 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.14) 1px, transparent 1px)',
           backgroundSize: '56px 56px',
@@ -146,12 +172,14 @@ function Hero() {
             'radial-gradient(ellipse 70% 60% at 50% 30%, black 40%, transparent 100%)',
         }}
       />
-      <div
+      <m.div
         aria-hidden="true"
+        style={{ y: glowY }}
         className="absolute -top-40 left-1/2 -z-10 size-[42rem] -translate-x-1/2 rounded-full bg-sidebar-primary/25 blur-[120px]"
       />
-      <div
+      <m.div
         aria-hidden="true"
+        style={{ y: glowY }}
         className="absolute -bottom-48 -left-32 -z-10 size-[30rem] rounded-full bg-chart-2/20 blur-[110px]"
       />
 
@@ -163,32 +191,39 @@ function Hero() {
               Sem conectar o banco e sem dar senha
             </span>
           </Reveal>
-          <Reveal delay={80}>
-            <h1 className="mt-6 text-4xl leading-[1.05] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Seu dinheiro,{' '}
-              <span className="bg-linear-to-r from-sidebar-primary via-[oklch(0.85_0.12_175)] to-chart-2 bg-clip-text text-transparent">
-                finalmente
-              </span>{' '}
-              em ordem.
-            </h1>
-          </Reveal>
-          <Reveal delay={160}>
+          <h1 className="mt-6 text-4xl leading-[1.05] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+            <WordReveal
+              delay={0.1}
+              words={[
+                { text: 'Seu' },
+                { text: 'dinheiro,' },
+                {
+                  text: 'finalmente',
+                  className:
+                    'bg-linear-to-r from-sidebar-primary via-[oklch(0.85_0.12_175)] to-chart-2 bg-clip-text text-transparent',
+                },
+                { text: 'em' },
+                { text: 'ordem.' },
+              ]}
+            />
+          </h1>
+          <Reveal delay={450}>
             <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-sidebar-muted xl:mx-0">
               Contas, cartões, gastos e metas num só lugar — com alertas antes
               de estourar o orçamento e um assistente que mostra na hora para
               onde o seu dinheiro está indo.
             </p>
           </Reveal>
-          <Reveal delay={240}>
+          <Reveal delay={570}>
             <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center xl:justify-start">
               <Button
                 asChild
                 size="lg"
                 className="h-12 w-full bg-sidebar-primary px-7 text-base text-sidebar shadow-lg shadow-sidebar-primary/25 hover:bg-sidebar-primary/90 sm:w-auto"
               >
-                <Link to="/cadastro">
+                <Link to="/cadastro" className="group/cta">
                   Começar grátis
-                  <ArrowRight className="size-4" />
+                  <ArrowRight className="size-4 transition-transform group-hover/cta:translate-x-1" />
                 </Link>
               </Button>
               <Button
@@ -201,7 +236,7 @@ function Hero() {
               </Button>
             </div>
           </Reveal>
-          <Reveal delay={320}>
+          <Reveal delay={690}>
             <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-sidebar-muted xl:justify-start">
               {[
                 'Grátis para começar',
@@ -217,9 +252,9 @@ function Hero() {
           </Reveal>
         </div>
 
-        <Reveal delay={200} className="xl:pl-4">
+        <m.div style={{ y: mockupY }} className="xl:pl-4">
           <ProductMockup />
-        </Reveal>
+        </m.div>
       </div>
     </section>
   )
@@ -237,14 +272,15 @@ function TrustStrip() {
   return (
     <section className="border-b bg-card">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-5 px-4 py-8 md:grid-cols-4 md:px-6">
-        {items.map(({ icon: Icon, label }) => (
-          <div
+        {items.map(({ icon: Icon, label }, i) => (
+          <Reveal
             key={label}
+            delay={i * 90}
             className="flex items-center justify-center gap-2.5 text-sm text-muted-foreground"
           >
             <Icon className="size-4.5 shrink-0 text-primary" />
             {label}
-          </div>
+          </Reveal>
         ))}
       </div>
     </section>
@@ -301,10 +337,19 @@ function Features() {
               <div className="mt-6 flex h-28 items-end gap-2">
                 {[38, 52, 45, 64, 58, 72, 66, 80, 74, 88, 82, 95].map(
                   (height, i) => (
-                    <span
+                    <m.span
                       key={i}
-                      className="flex-1 rounded-t-md bg-linear-to-t from-primary/70 to-chart-2/70 transition-all duration-500 group-hover:from-primary group-hover:to-chart-2"
+                      className="flex-1 origin-bottom rounded-t-md bg-linear-to-t from-primary/70 to-chart-2/70 transition-colors duration-500 group-hover:from-primary group-hover:to-chart-2"
                       style={{ height: `${height}%` }}
+                      initial={{ scaleY: 0 }}
+                      whileInView={{ scaleY: 1 }}
+                      viewport={{ once: true }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 150,
+                        damping: 15,
+                        delay: 0.25 + i * 0.05,
+                      }}
                     />
                   ),
                 )}
@@ -424,12 +469,12 @@ function FeatureCard({
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-2xl border bg-card p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5',
+        'group relative overflow-hidden rounded-2xl border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5',
         className,
       )}
     >
       <div className="absolute -top-16 -right-16 size-40 rounded-full bg-primary/5 blur-2xl transition-colors duration-300 group-hover:bg-primary/10" />
-      <span className="relative flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground ring-1 ring-primary/10">
+      <span className="relative flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground ring-1 ring-primary/10 transition-transform duration-300 ease-out motion-safe:group-hover:scale-110 motion-safe:group-hover:-rotate-6">
         <Icon className="size-5" />
       </span>
       <h3 className="relative mt-5 text-lg font-semibold">{title}</h3>
@@ -461,9 +506,13 @@ function BudgetBar({
         </span>
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
-        <div
-          className={cn('h-full rounded-full', tone)}
+        <m.div
+          className={cn('h-full origin-left rounded-full', tone)}
           style={{ width: `${Math.min(percent, 100)}%` }}
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.1, ease: EASE_OUT, delay: 0.35 }}
         />
       </div>
     </div>
@@ -525,20 +574,30 @@ function Assistant() {
                 </p>
               </div>
             </div>
-            <div className="space-y-4 pt-5 text-sm">
-              <ChatBubble from="user">Onde eu mais gastei este mês?</ChatBubble>
-              <ChatBubble from="bot">
+            {/* a conversa "acontece" quando a seção entra na tela */}
+            <m.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.4 }}
+              className="space-y-4 pt-5 text-sm"
+            >
+              <ChatBubble from="user" at={0.3}>
+                Onde eu mais gastei este mês?
+              </ChatBubble>
+              <ChatBubble from="bot" at={1.9}>
                 Em novembro você gastou <strong>R$ 5.130</strong>. Principais
                 categorias: <strong>Moradia (R$ 1.950)</strong>,{' '}
                 <strong>Mercado (R$ 1.330)</strong> e{' '}
                 <strong>Lazer (R$ 1.020)</strong>.
               </ChatBubble>
-              <ChatBubble from="user">Como estão minhas metas?</ChatBubble>
-              <ChatBubble from="bot">
+              <ChatBubble from="user" at={2.9}>
+                Como estão minhas metas?
+              </ChatBubble>
+              <ChatBubble from="bot" at={4.5}>
                 <strong>Viagem de férias</strong>: R$ 3.200 de R$ 4.800 (67%).
                 Guarde <strong>R$ 400 por mês</strong> para cumprir o prazo.
               </ChatBubble>
-            </div>
+            </m.div>
             <p className="mt-5 text-center text-[11px] text-muted-foreground">
               Exemplo ilustrativo de conversa
             </p>
@@ -549,25 +608,70 @@ function Assistant() {
   )
 }
 
+/** Quanto tempo o assistente fica "digitando" antes de responder (segundos). */
+const TYPING = 1
+
 function ChatBubble({
   from,
+  at,
   children,
 }: {
   from: 'user' | 'bot'
+  /** Momento em que a mensagem aparece, em segundos desde o início da conversa. */
+  at: number
   children: ReactNode
 }) {
   return (
-    <div className={cn('flex', from === 'user' && 'justify-end')}>
-      <p
+    <div className={cn('relative flex', from === 'user' && 'justify-end')}>
+      {from === 'bot' && (
+        <m.span
+          aria-hidden="true"
+          variants={{
+            hidden: { opacity: 0 },
+            visible: {
+              opacity: [0, 1, 1, 0],
+              transition: {
+                delay: at - TYPING,
+                duration: TYPING,
+                times: [0, 0.15, 0.85, 1],
+              },
+            },
+          }}
+          className="absolute top-0 left-0 flex gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3.5"
+        >
+          {[0, 1, 2].map((dot) => (
+            <span
+              key={dot}
+              style={{ animationDelay: `${dot * 150}ms` }}
+              className="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-bounce"
+            />
+          ))}
+        </m.span>
+      )}
+      <m.p
+        variants={{
+          hidden: { opacity: 0, y: 12, scale: 0.94 },
+          visible: {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            transition: {
+              type: 'spring',
+              stiffness: 260,
+              damping: 22,
+              delay: at,
+            },
+          },
+        }}
         className={cn(
           'max-w-[85%] rounded-2xl px-4 py-2.5 leading-relaxed',
           from === 'user'
-            ? 'rounded-br-md bg-primary text-primary-foreground'
-            : 'rounded-bl-md bg-muted [&_strong]:font-semibold [&_strong]:text-foreground',
+            ? 'origin-bottom-right rounded-br-md bg-primary text-primary-foreground'
+            : 'origin-top-left rounded-bl-md bg-muted [&_strong]:font-semibold [&_strong]:text-foreground',
         )}
       >
         {children}
-      </p>
+      </m.p>
     </div>
   )
 }
@@ -597,15 +701,30 @@ function HowItWorks() {
           title="Comece hoje, em três passos"
         />
         <div className="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-6">
-          <div
+          <m.div
             aria-hidden="true"
-            className="absolute top-7 right-[16%] left-[16%] hidden h-px bg-linear-to-r from-transparent via-primary/40 to-transparent md:block"
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, margin: '0px 0px -20% 0px' }}
+            transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.2 }}
+            className="absolute top-7 right-[16%] left-[16%] hidden h-px origin-left bg-linear-to-r from-transparent via-primary/40 to-transparent md:block"
           />
           {steps.map((step, i) => (
-            <Reveal key={step.title} delay={i * 100} className="text-center">
-              <span className="relative mx-auto flex size-14 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-chart-2 text-xl font-semibold text-primary-foreground shadow-lg shadow-primary/20">
+            <Reveal key={step.title} delay={i * 200} className="text-center">
+              <m.span
+                initial={{ scale: 0, rotate: -25 }}
+                whileInView={{ scale: 1, rotate: 0 }}
+                viewport={{ once: true, margin: '0px 0px -20% 0px' }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 240,
+                  damping: 14,
+                  delay: 0.2 + i * 0.2,
+                }}
+                className="relative mx-auto flex size-14 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-chart-2 text-xl font-semibold text-primary-foreground shadow-lg shadow-primary/20"
+              >
                 {i + 1}
-              </span>
+              </m.span>
               <h3 className="mt-6 text-lg font-semibold">{step.title}</h3>
               <p className="mx-auto mt-2 max-w-xs leading-relaxed text-muted-foreground">
                 {step.text}
@@ -750,9 +869,14 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
               <div className="relative mt-6">
                 <p className="flex items-baseline gap-1">
                   <span className="text-5xl font-semibold tracking-tight text-white">
-                    {cycle === 'monthly'
-                      ? brl(PRICING.monthly)
-                      : brl(yearlyPerMonth)}
+                    <AnimatedNumber
+                      value={
+                        cycle === 'monthly' ? PRICING.monthly : yearlyPerMonth
+                      }
+                      from={yearlyPerMonth}
+                      format={brl}
+                      duration={0.5}
+                    />
                   </span>
                   <span className="text-sidebar-muted">/mês</span>
                 </p>
@@ -768,9 +892,9 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
                 size="lg"
                 className="relative mt-auto h-12 bg-sidebar-primary text-base text-sidebar hover:bg-sidebar-primary/90"
               >
-                <Link to="/cadastro">
+                <Link to="/cadastro" className="group/cta">
                   Começar agora
-                  <ArrowRight className="size-4" />
+                  <ArrowRight className="size-4 transition-transform group-hover/cta:translate-x-1" />
                 </Link>
               </Button>
               <p className="relative mt-3 text-center text-xs text-sidebar-muted">
@@ -869,7 +993,7 @@ export function Faq({
         <div className="mt-12 divide-y rounded-2xl border bg-card">
           {items.map((item, i) => (
             <Reveal key={item.q} delay={i * 40}>
-              <details className="group px-6 [&_summary::-webkit-details-marker]:hidden">
+              <details className="faq-item group px-6 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left font-medium">
                   {item.q}
                   <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180" />
@@ -924,9 +1048,9 @@ export function FinalCta() {
               size="lg"
               className="mt-9 h-12 bg-sidebar-primary px-8 text-base text-sidebar shadow-lg shadow-sidebar-primary/25 hover:bg-sidebar-primary/90"
             >
-              <Link to="/cadastro">
+              <Link to="/cadastro" className="group/cta">
                 Criar minha conta grátis
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-4 transition-transform group-hover/cta:translate-x-1" />
               </Link>
             </Button>
           </div>
