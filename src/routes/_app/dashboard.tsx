@@ -149,7 +149,6 @@ function DashboardPage() {
         <ErrorState error={error} onRetry={reload} />
       ) : data && summary ? (
         <>
-          <InstallCard />
           {user && (
             <>
               <GettingStarted
@@ -160,6 +159,7 @@ function DashboardPage() {
               <UsageSurveyDialog userId={user.id} />
             </>
           )}
+          <InstallCard />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               title="Saldo total"
@@ -245,7 +245,7 @@ function DashboardPage() {
                 {data.dashboard.recentTransactions.length === 0 ? (
                   <EmptyState
                     title="Nenhuma movimentação ainda"
-                    description="Cadastre uma conta e registre sua primeira movimentação."
+                    description="Registre um gasto ou uma receita para começar."
                   />
                 ) : (
                   <ul className="divide-y">

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronRight, Rocket, X } from 'lucide-react'
 import { accountApi, budgetApi, goalApi, transactionApi } from '#/api/api'
-import { TransactionFormDialog } from '#/components/transactions/transaction-form-dialog'
 import { Button } from '#/components/ui/button'
 import {
   Card,
@@ -13,6 +12,7 @@ import {
   CardTitle,
 } from '#/components/ui/card'
 import { Progress } from '#/components/ui/progress'
+import { FirstExpenseForm } from '#/features/onboarding/first-expense-form'
 import { useAsync } from '#/hooks/use-async'
 import { cn, toYearMonth } from '#/lib/utils'
 
@@ -58,9 +58,9 @@ async function loadSteps(): Promise<Steps> {
 }
 
 /**
- * Checklist de primeiro acesso no dashboard: criar uma conta, lançar a primeira
- * movimentação, definir um limite e criar uma meta. Some quando tudo estiver feito
- * ou quando o usuário dispensar.
+ * Primeiro acesso no dashboard. Enquanto não há nenhuma movimentação, faz uma pergunta só
+ * ("Qual foi seu último gasto?"); depois vira o checklist: conta, movimentação, limite e
+ * meta. Some quando tudo estiver feito ou quando o usuário dispensar.
  */
 export function GettingStarted({
   userId,
@@ -70,10 +70,11 @@ export function GettingStarted({
   userId: string
   /** Muda quando o dashboard recarrega, para reler o progresso. */
   refreshKey?: unknown
-  /** Chamado depois de lançar uma movimentação pelo checklist. */
+  /** Chamado depois do primeiro lançamento, para o dashboard recarregar. */
   onChanged?: () => void
 }) {
   const [hidden, setHidden] = useState(() => readState(userId) !== null)
+  const [confirmation, setConfirmation] = useState<string | null>(null)
   const { data } = useAsync(
     () => (hidden ? Promise.resolve(undefined) : loadSteps()),
     [hidden, refreshKey],
@@ -92,6 +93,44 @@ export function GettingStarted({
     setHidden(true)
   }
 
+  const dismissButton = (
+    <CardAction>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Dispensar primeiros passos"
+        onClick={dismiss}
+      >
+        <X />
+      </Button>
+    </CardAction>
+  )
+
+  if (!data.transaction) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Rocket className="size-4.5 text-primary" /> Qual foi seu último
+            gasto?
+          </CardTitle>
+          <CardDescription>
+            Comece por ele. O painel já se atualiza com o primeiro lançamento.
+          </CardDescription>
+          {dismissButton}
+        </CardHeader>
+        <CardContent>
+          <FirstExpenseForm
+            onSaved={(message) => {
+              setConfirmation(message)
+              onChanged?.()
+            }}
+          />
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -102,18 +141,17 @@ export function GettingStarted({
           {done} de 4 concluídos. Leva poucos minutos e deixa o seu painel
           completo.
         </CardDescription>
-        <CardAction>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Dispensar primeiros passos"
-            onClick={dismiss}
-          >
-            <X />
-          </Button>
-        </CardAction>
+        {dismissButton}
       </CardHeader>
       <CardContent className="space-y-4">
+        {confirmation && (
+          <p
+            role="status"
+            className="rounded-md bg-primary/10 px-3 py-2 text-sm"
+          >
+            {confirmation}
+          </p>
+        )}
         <Progress value={(done / 4) * 100} />
         <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <Step
@@ -128,8 +166,6 @@ export function GettingStarted({
             done={data.transaction}
             title="Lance a primeira movimentação"
             hint="Uma receita ou despesa"
-            dialog={!data.transaction && data.account}
-            onChanged={onChanged}
             to="/movimentacoes"
           />
           <Step
@@ -158,17 +194,12 @@ function Step({
   title,
   hint,
   to,
-  dialog,
-  onChanged,
 }: {
   n: number
   done: boolean
   title: string
   hint: string
   to: '/contas' | '/movimentacoes' | '/categorias' | '/metas'
-  /** Abre o formulário de movimentação em vez de mudar de página. */
-  dialog?: boolean
-  onChanged?: () => void
 }) {
   const body = (
     <>
@@ -203,20 +234,6 @@ function Step({
     return (
       <li>
         <div className={cn(className, 'hover:bg-transparent')}>{body}</div>
-      </li>
-    )
-  }
-  if (dialog) {
-    return (
-      <li>
-        <TransactionFormDialog
-          onSaved={onChanged}
-          trigger={
-            <button type="button" className={className}>
-              {body}
-            </button>
-          }
-        />
       </li>
     )
   }

@@ -22,6 +22,10 @@ import {
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { NativeSelect } from '#/components/ui/native-select'
+import {
+  DEFAULT_BANK,
+  ensureAccount,
+} from '#/features/onboarding/default-account'
 import { cn, formatCurrency, formatDate } from '#/lib/utils'
 
 interface Row extends ImportPreviewItem {
@@ -44,6 +48,7 @@ export function ImportStatementDialog({
 }) {
   const [accounts, setAccounts] = useState<Array<Account>>([])
   const [categories, setCategories] = useState<Array<Category>>([])
+  const [accountsLoaded, setAccountsLoaded] = useState(false)
   const [accountId, setAccountId] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [rows, setRows] = useState<Array<Row> | null>(null)
@@ -59,6 +64,7 @@ export function ImportStatementDialog({
     Promise.all([accountApi.list(), categoryApi.list()])
       .then(([acc, cats]) => {
         setAccounts(acc)
+        setAccountsLoaded(true)
         setCategories(cats.filter((c) => !c.archived))
         setAccountId((current) => current || acc[0]?.id || '')
       })
@@ -67,7 +73,24 @@ export function ImportStatementDialog({
 
   async function handlePreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!file || !accountId) return
+    if (!file || !accountsLoaded) return
+    if (accountId) return readStatement(accountId, file)
+    // Sem nenhuma conta cadastrada, cria a conta que vai receber o extrato.
+    setBusy(true)
+    setError(null)
+    try {
+      const created = await ensureAccount(DEFAULT_BANK)
+      setAccounts([created])
+      setAccountId(created.id)
+      await readStatement(created.id, file)
+    } catch (err) {
+      setError(apiErrorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  // eslint-disable-next-line no-shadow -- a conta pode ter acabado de ser criada, fora do estado
+  async function readStatement(accountId: string, file: File) {
     setBusy(true)
     setError(null)
     try {
@@ -145,7 +168,7 @@ export function ImportStatementDialog({
           <DialogDescription>
             {rows
               ? 'Confira os lançamentos e as categorias antes de importar.'
-              : 'Baixe o extrato no app ou site do seu banco em OFX ou CSV e envie aqui. Nada é gravado antes da sua revisão.'}
+              : 'Baixe o extrato no app ou site do seu banco em OFX ou CSV e envie aqui. Nenhum lançamento é gravado antes da sua revisão.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -160,10 +183,11 @@ export function ImportStatementDialog({
                 id="import-account"
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
-                required
               >
                 {accounts.length === 0 && (
-                  <option value="">Cadastre uma conta primeiro</option>
+                  <option value="">
+                    {DEFAULT_BANK.name} (criada ao ler o extrato)
+                  </option>
                 )}
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -329,7 +353,7 @@ export function ImportStatementDialog({
               <Button
                 type="submit"
                 form="import-form"
-                disabled={busy || !file || !accountId}
+                disabled={busy || !file || !accountsLoaded}
               >
                 <FileUp /> {busy ? 'Lendo…' : 'Ler extrato'}
               </Button>
