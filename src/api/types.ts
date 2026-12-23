@@ -169,9 +169,25 @@ export interface Account {
   archived: boolean
   closingDay?: number
   dueDay?: number
+  /** Só em cartões de crédito. */
+  card?: CardSummary
 }
 
 // ---------- Faturas do cartão ----------
+
+/** Situação do cartão hoje. Pagamentos quitam primeiro as faturas já fechadas. */
+export interface CardSummary {
+  /** Fatura que ainda recebe compras, menos o que já foi pago adiantado. */
+  openInvoice: number
+  openDueDate?: ISODate
+  /** O que falta pagar das faturas já fechadas. */
+  closedInvoice: number
+  closedDueDate?: ISODate
+  /** Faturas em aberto e parcelas futuras: tudo o que ocupa o limite. */
+  committed: number
+  /** Ausente quando o cartão não tem limite cadastrado. */
+  availableLimit?: number
+}
 
 export type InvoiceStatus = 'FUTURE' | 'OPEN' | 'CLOSED'
 
@@ -645,6 +661,10 @@ export interface ImportPreviewItem {
   categoryId?: UUID
   /** Já existe na conta uma movimentação com a mesma data, tipo e valor. */
   duplicate: boolean
+  /** Pagamento de fatura: dinheiro que muda de conta, não receita nem despesa. */
+  transfer?: boolean
+  /** A outra conta da transferência, quando dá para saber. */
+  transferAccountId?: UUID
 }
 
 export interface ImportPreview {
@@ -661,7 +681,10 @@ export interface ImportRequest {
     description: string
     amount: number
     type: 'INCOME' | 'EXPENSE'
-    categoryId: UUID
+    /** Obrigatória, exceto em transferências. */
+    categoryId?: UUID
+    /** Vira transferência: INCOME = veio dessa conta, EXPENSE = foi para ela. */
+    transferAccountId?: UUID
   }>
 }
 

@@ -29,6 +29,14 @@ interface Row extends ImportPreviewItem {
   selected: boolean
 }
 
+/** Categoria ou conta da transferência escolhida; vazio = falta escolher. */
+function destination(r: Row): string {
+  if (r.transferAccountId) return `${TRANSFER}${r.transferAccountId}`
+  return r.transfer ? '' : (r.categoryId ?? '')
+}
+
+const TRANSFER = 'transfer:'
+
 /**
  * Importação de extrato (OFX ou CSV) em duas etapas: escolher a conta e o arquivo, depois
  * revisar os lançamentos (categoria e quais importar) antes de gravar.
@@ -72,11 +80,13 @@ export function ImportStatementDialog({
     setError(null)
     try {
       const preview = await transactionApi.importPreview(accountId, file)
+      const canTransfer = accounts.some((a) => a.id !== accountId)
       setRows(
         preview.items.map((item, key) => ({
           ...item,
           key,
-          selected: !item.duplicate,
+          // Pagamento de fatura sem outra conta cadastrada não tem de onde vir.
+          selected: !item.duplicate && (!item.transfer || canTransfer),
         })),
       )
       setSkipped(preview.skipped)
@@ -90,7 +100,9 @@ export function ImportStatementDialog({
   }
 
   const selected = useMemo(() => rows?.filter((r) => r.selected) ?? [], [rows])
-  const missingCategory = selected.some((r) => !r.categoryId)
+  const missingCategory = selected.some((r) => !destination(r))
+  const otherAccounts = accounts.filter((a) => a.id !== accountId)
+  const payments = rows?.filter((r) => r.transfer).length ?? 0
 
   async function handleImport() {
     if (!rows || selected.length === 0 || missingCategory) return
@@ -104,7 +116,9 @@ export function ImportStatementDialog({
           description: r.description,
           amount: r.amount,
           type: r.type,
-          categoryId: r.categoryId!,
+          ...(r.transferAccountId
+            ? { transferAccountId: r.transferAccountId }
+            : { categoryId: r.categoryId }),
         })),
       })
       onOpenChange(false)
@@ -253,16 +267,33 @@ export function ImportStatementDialog({
                             Já cadastrado
                           </Badge>
                         )}
+                        {r.transfer && (
+                          <Badge variant="outline" className="mt-1">
+                            Pagamento de fatura
+                          </Badge>
+                        )}
                       </td>
                       <td className="min-w-40 p-2">
                         <NativeSelect
                           aria-label={`Categoria de ${r.description}`}
-                          value={r.categoryId ?? ''}
+                          value={destination(r)}
                           disabled={!r.selected}
                           onChange={(e) =>
-                            update(r.key, {
-                              categoryId: e.target.value || undefined,
-                            })
+                            update(
+                              r.key,
+                              e.target.value.startsWith(TRANSFER)
+                                ? {
+                                    transferAccountId: e.target.value.slice(
+                                      TRANSFER.length,
+                                    ),
+                                  }
+                                : {
+                                    transferAccountId: undefined,
+                                    // sem escolha, um pagamento continua pendente
+                                    transfer: r.transfer && !e.target.value,
+                                    categoryId: e.target.value || undefined,
+                                  },
+                            )
                           }
                         >
                           <option value="">Escolha…</option>
@@ -273,6 +304,21 @@ export function ImportStatementDialog({
                                 {c.name}
                               </option>
                             ))}
+                          {otherAccounts.length > 0 && (
+                            <optgroup
+                              label={
+                                r.type === 'INCOME'
+                                  ? 'Transferência vinda de'
+                                  : 'Transferência para'
+                              }
+                            >
+                              {otherAccounts.map((a) => (
+                                <option key={a.id} value={TRANSFER + a.id}>
+                                  {r.type === 'INCOME' ? 'De' : 'Para'} {a.name}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
                         </NativeSelect>
                       </td>
                       <td
@@ -292,9 +338,16 @@ export function ImportStatementDialog({
                 </tbody>
               </table>
             </div>
+            {payments > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {otherAccounts.length > 0
+                  ? 'Pagamentos de fatura entram como transferência entre a conta e o cartão, para o gasto não contar duas vezes.'
+                  : 'O pagamento da fatura ficou desmarcado: não é uma receita. Cadastre a conta que paga o cartão para importá-lo como transferência.'}
+              </p>
+            )}
             {missingCategory && (
               <p className="text-sm text-expense">
-                Escolha a categoria de todos os lançamentos marcados.
+                Escolha a categoria ou a conta de todos os lançamentos marcados.
               </p>
             )}
             <FormError message={error} />

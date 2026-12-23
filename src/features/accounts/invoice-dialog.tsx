@@ -41,7 +41,9 @@ export function InvoiceDialog({
 
   const upcoming = useAsync(
     () =>
-      open ? accountApi.invoices(account.id, 12) : Promise.resolve(undefined),
+      open
+        ? accountApi.invoices(account.id, 12, 1)
+        : Promise.resolve(undefined),
     [open, account.id],
   )
   const detail = useAsync(
@@ -50,8 +52,14 @@ export function InvoiceDialog({
     [open, account.id, month],
   )
 
-  const list = upcoming.data ?? []
-  const future = list.slice(1).reduce((s, i) => s + i.total, 0)
+  // A última fechada só entra na linha do tempo se teve compras.
+  const list = (upcoming.data ?? []).filter(
+    (i) => i.status !== 'CLOSED' || i.total > 0,
+  )
+  const future = list
+    .filter((i) => i.status === 'FUTURE')
+    .reduce((s, i) => s + i.total, 0)
+  const freeLimit = account.card?.availableLimit
   const max = Math.max(1, ...list.map((i) => i.total))
   const invoice = detail.data
 
@@ -78,8 +86,9 @@ export function InvoiceDialog({
               role="tablist"
               aria-label="Faturas"
             >
-              {list.map((i, index) => {
-                const selected = month === i.month || (!month && index === 0)
+              {list.map((i) => {
+                const selected =
+                  month === i.month || (!month && i.status === 'OPEN')
                 return (
                   <button
                     key={i.month}
@@ -116,8 +125,8 @@ export function InvoiceDialog({
                 <strong className="text-foreground">
                   {formatCurrency(future)}
                 </strong>
-                {account.creditLimit
-                  ? `. Limite livre considerando tudo: ${formatCurrency(Math.max(0, account.creditLimit - Math.max(0, -account.currentBalance) - future))}.`
+                {freeLimit !== undefined
+                  ? `. Limite livre considerando tudo: ${formatCurrency(freeLimit)}.`
                   : '.'}
               </p>
             )}

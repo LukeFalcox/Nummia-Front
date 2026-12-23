@@ -24,7 +24,12 @@ import {
   apiFieldErrors,
   isPlanLimitError,
 } from '#/api/api'
-import type { Account, AccountRequest, AccountType } from '#/api/types'
+import type {
+  Account,
+  AccountRequest,
+  AccountType,
+  CardSummary,
+} from '#/api/types'
 import { ColorPicker, Field, FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
@@ -66,7 +71,9 @@ import {
   cn,
   colorPalette,
   formatCurrency,
+  formatDate,
   parseAmount,
+  todayISO,
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/contas')({
@@ -80,6 +87,23 @@ const accountTypes: Record<AccountType, { label: string; icon: LucideIcon }> = {
   CREDIT_CARD: { label: 'Cartão de crédito', icon: CreditCard },
   INVESTMENT: { label: 'Investimento', icon: TrendingUp },
   OTHER: { label: 'Outro', icon: CircleEllipsis },
+}
+
+/** Situação do cartão. Sem o resumo da API, o saldo negativo é a fatura em aberto. */
+function cardOf(a: Account): CardSummary | undefined {
+  if (a.type !== 'CREDIT_CARD') return undefined
+  const debt = Math.max(0, -a.currentBalance)
+  return (
+    a.card ?? {
+      openInvoice: debt,
+      closedInvoice: 0,
+      committed: debt,
+      availableLimit:
+        a.creditLimit === undefined
+          ? undefined
+          : Math.max(0, a.creditLimit - debt),
+    }
+  )
 }
 
 /** Monta o corpo completo do PUT (substitui o registro inteiro) a partir da conta atual. */
@@ -116,8 +140,8 @@ function AccountCard({
 }) {
   const { label, icon: Icon } = accountTypes[account.type]
   const isCard = account.type === 'CREDIT_CARD'
-  // No cartão, saldo negativo = fatura em aberto.
-  const invoice = isCard ? Math.max(0, -account.currentBalance) : 0
+  const card = cardOf(account)
+  const closed = card?.closedInvoice ?? 0
   const color = account.color ?? 'var(--primary)'
   return (
     <Card className={cn('gap-4', account.archived && 'opacity-60')}>
@@ -177,7 +201,9 @@ function AccountCard({
       <CardContent className="space-y-3">
         <div>
           <p className="text-xs text-muted-foreground">
-            {isCard ? 'Fatura atual' : 'Saldo atual'}
+            {card
+              ? `Fatura aberta${card.openDueDate ? ` · vence em ${formatDate(card.openDueDate)}` : ''}`
+              : 'Saldo atual'}
           </p>
           <p
             className={cn(
@@ -185,19 +211,38 @@ function AccountCard({
               !isCard && account.currentBalance < 0 && 'text-expense',
             )}
           >
-            {formatCurrency(isCard ? invoice : account.currentBalance)}
+            {formatCurrency(card ? card.openInvoice : account.currentBalance)}
           </p>
         </div>
-        {isCard && account.creditLimit ? (
+        {card && closed > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-md bg-expense/10 px-3 py-2 text-sm">
+            <span>
+              Fatura fechada a pagar
+              {card.closedDueDate && (
+                <span className="block text-xs text-muted-foreground">
+                  {card.closedDueDate < todayISO() ? 'venceu' : 'vence'} em{' '}
+                  {formatDate(card.closedDueDate)}
+                </span>
+              )}
+            </span>
+            <span className="font-semibold text-expense tabular-nums">
+              {formatCurrency(closed)}
+            </span>
+          </div>
+        )}
+        {card && account.creditLimit ? (
           <div className="space-y-1.5">
             <Progress
-              value={(invoice / account.creditLimit) * 100}
+              value={Math.min(
+                100,
+                (card.committed / account.creditLimit) * 100,
+              )}
               indicatorStyle={{ backgroundColor: color }}
             />
             <p className="text-xs text-muted-foreground">
-              Disponível:{' '}
-              {formatCurrency(Math.max(0, account.creditLimit - invoice))} de{' '}
-              {formatCurrency(account.creditLimit)}
+              Limite livre: {formatCurrency(card.availableLimit ?? 0)} de{' '}
+              {formatCurrency(account.creditLimit)}, já contando as parcelas
+              futuras
             </p>
           </div>
         ) : null}
@@ -446,8 +491,8 @@ function AccountsPage() {
     .filter((a) => a.type !== 'CREDIT_CARD')
     .reduce((s, a) => s + a.currentBalance, 0)
   const invoices = active
-    .filter((a) => a.type === 'CREDIT_CARD')
-    .reduce((s, a) => s + Math.max(0, -a.currentBalance), 0)
+    .map(cardOf)
+    .reduce((s, c) => s + (c ? c.openInvoice + c.closedInvoice : 0), 0)
 
   async function toggleArchive(account: Account) {
     setMessage(null)
