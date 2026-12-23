@@ -108,16 +108,24 @@ export function getInitials(name: string) {
     .join('')
 }
 
-/** Converte "1.234,56" ou "1234.56" em número. */
+/**
+ * Converte o valor digitado em número, no formato brasileiro: "1.234,56", "1234,56" e
+ * "1.500" (ponto de milhar) valem 1234.56, 1234.56 e 1500. Também aceita "1234.56",
+ * "1,234.56" e o "R$" colado de outro lugar. Formato confuso vira NaN.
+ */
 export function parseAmount(
   value: FormDataEntryValue | string | null | undefined,
 ) {
-  const raw = String(value ?? '').trim()
+  const raw = String(value ?? '').replace(/R\$|\s/g, '')
   if (!raw) return NaN
-  const normalized = raw.includes(',')
-    ? raw.replace(/\./g, '').replace(',', '.')
-    : raw
-  return Number(normalized)
+  // O último separador é o decimal quando os dois aparecem.
+  if (raw.lastIndexOf('.') > raw.lastIndexOf(',') && raw.includes(','))
+    return Number(raw.replace(/,/g, ''))
+  if (raw.includes(',')) return Number(raw.replace(/\./g, '').replace(',', '.'))
+  // Só pontos, com três dígitos depois de cada um: milhar.
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(raw))
+    return Number(raw.replace(/\./g, ''))
+  return Number(raw)
 }
 
 /** Para preencher inputs de valor com o formato brasileiro. */

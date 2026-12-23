@@ -163,6 +163,21 @@ test('sair e entrar de novo, recusando senha errada', async () => {
   await expect(page).toHaveURL(/\/dashboard$/)
 })
 
+test('duas abas com o acesso vencido renovam sem derrubar a sessão', async () => {
+  const second = await page.context().newPage()
+  await page.evaluate(() =>
+    localStorage.setItem('nummia.accessToken', 'vencido'),
+  )
+  await Promise.all([page.goto('/contas'), second.goto('/dashboard')])
+  for (const tab of [page, second])
+    await expect(tab.getByRole('heading', { level: 1 })).toHaveText(
+      /Contas e cartões|Olá/,
+    )
+  await second.reload()
+  await expect(second).toHaveURL(/\/dashboard$/)
+  await second.close()
+})
+
 async function createAccount(name: string, balance: string) {
   await page
     .getByRole('button', { name: /Nova conta/ })
@@ -226,7 +241,7 @@ test('lançamentos: receita, despesa, transferência, edição e exclusão', asy
   await newTransaction({
     type: 'Receita',
     description: 'Salário E2E',
-    amount: '3000',
+    amount: '3.000', // ponto de milhar: R$ 3.000,00, não R$ 3,00
     account: 'Carteira',
   })
   await newTransaction({
@@ -242,6 +257,7 @@ test('lançamentos: receita, despesa, transferência, edição e exclusão', asy
     destination: 'Banco',
   })
   await expect(page.getByText('Salário E2E')).toBeVisible()
+  await expect(page.getByText(/3\.000,00/).first()).toBeVisible()
   await expect(page.getByText('Supermercado E2E')).toBeVisible()
   await expect(page.getByText('Reserva E2E')).toBeVisible()
 
@@ -500,6 +516,53 @@ test('cartão: compra parcelada aparece nas próximas faturas e sai inteira', as
     .click()
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByText('Notebook E2E (1/10)')).toBeHidden()
+})
+
+test('importar fatura: o pagamento vira transferência e o cartão separa a fechada', async () => {
+  const day = (offset: number) => {
+    const d = new Date(Date.now() + offset * 86_400_000)
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+    }).format(d)
+  }
+  // 40 dias atrás está sempre em uma fatura já fechada
+  const csv = [
+    'date,title,amount',
+    `${day(-40)},Loja antiga E2E,500.00`,
+    `${day(0)},Loja nova E2E,80.00`,
+    `${day(0)},Pagamento recebido,-200.00`,
+  ].join('\n')
+
+  await goTo('/movimentacoes', 'Movimentações')
+  await page.getByRole('button', { name: 'Importar extrato' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Conta').selectOption({ label: 'Cartão E2E' })
+  await dialog.getByLabel('Arquivo do extrato').setInputFiles({
+    name: 'fatura.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv, 'utf-8'),
+  })
+  await dialog.getByRole('button', { name: 'Ler extrato' }).click()
+
+  // duas contas podem ter pago: precisa escolher
+  await expect(
+    dialog.getByText('Pagamento de fatura', { exact: true }),
+  ).toBeVisible()
+  const confirm = dialog.getByRole('button', { name: 'Importar 3 lançamentos' })
+  await expect(confirm).toBeDisabled()
+  await dialog
+    .getByLabel('Categoria de Pagamento recebido')
+    .selectOption({ label: 'De Banco' })
+  await confirm.click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('3 lançamentos importados')).toBeVisible()
+
+  // 500 da fechada - 200 pagos; 80 na aberta
+  await goTo('/contas', 'Contas e cartões')
+  await expect(page.getByText('Fatura fechada a pagar')).toBeVisible()
+  await expect(page.getByText(/R\$\s?300,00/).first()).toBeVisible()
+  await expect(page.getByText(/R\$\s?80,00/).first()).toBeVisible()
+  await expect(page.getByText(/Limite livre: R\$\s?4\.620,00/)).toBeVisible()
 })
 
 test('contas a pagar: cadastra, paga e agenda a do próximo mês', async () => {

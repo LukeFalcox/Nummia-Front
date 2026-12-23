@@ -11,6 +11,7 @@ import type {
 } from 'axios'
 import type {
   Account,
+  CardSummary,
   AccountRequest,
   Anomaly,
   AuthResponse,
@@ -104,7 +105,52 @@ function balanceOf(account: StoredAccount) {
 }
 
 const toAccount = (a: StoredAccount): Account =>
-  compact({ ...a, currentBalance: balanceOf(a) })
+  compact({
+    ...a,
+    currentBalance: balanceOf(a),
+    card: a.type === 'CREDIT_CARD' ? cardSummary(a) : undefined,
+  })
+
+/** Mesma regra do back-end (AccountService.cardSummary). */
+function cardSummary(a: StoredAccount): CardSummary {
+  const now = today()
+  const month = currentInvoiceMonth(a)
+  const open = invoicePeriod(month, a.closingDay, a.dueDay)
+  const spent = (from: string, to: string) =>
+    db.transactions
+      .filter(
+        (t) =>
+          t.accountId === a.id &&
+          t.type !== 'TRANSFER' &&
+          t.date >= from &&
+          t.date <= to,
+      )
+      .reduce((s, t) => s + (t.type === 'EXPENSE' ? t.amount : -t.amount), 0)
+  const debt = -balanceOf(a)
+  const future = spent('0000', '9999') - spent('0000', now)
+  let openTotal = spent(open.start, open.end)
+  let closed = debt - spent(open.start, now)
+  if (closed < 0) {
+    openTotal += closed
+    closed = 0
+  } else if (openTotal < 0) {
+    closed += openTotal
+    openTotal = 0
+  }
+  const committed = Math.max(0, debt + future)
+  return compact({
+    openInvoice: round2(Math.max(0, openTotal)),
+    openDueDate: open.dueDate,
+    closedInvoice: round2(Math.max(0, closed)),
+    closedDueDate: invoicePeriod(shiftMonth(month, -1), a.closingDay, a.dueDay)
+      .dueDate,
+    committed: round2(committed),
+    availableLimit:
+      a.creditLimit === undefined
+        ? undefined
+        : round2(Math.max(0, a.creditLimit - committed)),
+  })
+}
 
 function findAccount(id: string) {
   const account = db.accounts.find((a) => a.id === id)
@@ -731,8 +777,9 @@ route('get', '/accounts/:id/invoice', ({ match, params }) => {
 route('get', '/accounts/:id/invoices', ({ match, params }) => {
   const a = findCard(match[1])
   const first = currentInvoiceMonth(a)
-  return Array.from({ length: Number(params.count ?? 12) }, (_, i) =>
-    toInvoice(a, shiftMonth(first, i), false),
+  const past = Number(params.past ?? 0)
+  return Array.from({ length: Number(params.count ?? 12) + past }, (_, i) =>
+    toInvoice(a, shiftMonth(first, i - past), false),
   )
 })
 route('delete', '/accounts/:id', ({ match }) => {

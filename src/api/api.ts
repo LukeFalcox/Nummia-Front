@@ -142,9 +142,15 @@ export function setOnSessionExpired(fn: () => void) {
   onSessionExpired = fn
 }
 
-async function refreshAccessToken(): Promise<string> {
+/** A sessão acabou de vez (diferente de uma falha de rede ao renovar). */
+class SessionExpiredError extends Error {}
+
+async function refreshAccessToken(failedToken: string | null): Promise<string> {
   const refreshToken = tokenStorage.refresh
-  if (!refreshToken) throw new Error('Sem refresh token')
+  if (!refreshToken) throw new SessionExpiredError('Sem refresh token')
+  // Outra aba já renovou enquanto esta esperava: usa o token dela.
+  const current = tokenStorage.access
+  if (current && current !== failedToken) return current
   // Usa axios "puro" (sem interceptors) para não entrar em loop de 401.
   const { data } = await axios.post<AuthResponse>(
     `${http.defaults.baseURL}/auth/refresh`,
@@ -153,6 +159,17 @@ async function refreshAccessToken(): Promise<string> {
   )
   tokenStorage.save(data)
   return data.accessToken
+}
+
+/**
+ * O refresh token é compartilhado por todas as abas (localStorage). A trava garante que só
+ * uma delas renova por vez. Em navegadores sem Web Locks, o back-end tolera por alguns
+ * segundos o token recém-trocado.
+ */
+function refreshOnce(failedToken: string | null): Promise<string> {
+  const locks = (navigator as Partial<Navigator>).locks
+  const run = () => refreshAccessToken(failedToken)
+  return locks ? locks.request('nummia.refresh', run) : run()
 }
 
 /** Sem resposta (rede/timeout) ou gateway do Render enquanto a API acorda. */
@@ -198,14 +215,25 @@ http.interceptors.response.use(
       !isAuthCall
     ) {
       original._retry = true
+      const failedToken =
+        String(original.headers.Authorization ?? '').replace('Bearer ', '') ||
+        null
       try {
-        refreshing ??= refreshAccessToken().finally(() => {
+        refreshing ??= refreshOnce(failedToken).finally(() => {
           refreshing = null
         })
         const token = await refreshing
         original.headers.Authorization = `Bearer ${token}`
-        return http(original)
-      } catch {
+        return await http(original)
+      } catch (cause) {
+        // Só sai da conta se a API recusou a renovação. Queda de internet ou API
+        // iniciando mantém a sessão: a próxima tentativa renova.
+        const refused =
+          cause instanceof SessionExpiredError ||
+          (axios.isAxiosError(cause) &&
+            cause.config?.url?.endsWith('/auth/refresh') &&
+            (cause.response?.status === 401 || cause.response?.status === 400))
+        if (!refused) return Promise.reject(cause)
         tokenStorage.clear()
         onSessionExpired()
       }
@@ -368,10 +396,12 @@ export const accountApi = {
     http
       .get<Invoice>(`/accounts/${id}/invoice`, { params: { month } })
       .then((r) => r.data),
-  /** A fatura aberta e as próximas, só com os totais. */
-  invoices: (id: UUID, count = 12) =>
+  /** As últimas fechadas (`past`), a aberta e as próximas, só com os totais. */
+  invoices: (id: UUID, count = 12, past = 0) =>
     http
-      .get<Array<Invoice>>(`/accounts/${id}/invoices`, { params: { count } })
+      .get<Array<Invoice>>(`/accounts/${id}/invoices`, {
+        params: { count, past },
+      })
       .then((r) => r.data),
 }
 
