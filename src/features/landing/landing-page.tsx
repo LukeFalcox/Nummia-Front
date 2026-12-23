@@ -971,7 +971,7 @@ const FAQ: Array<FaqItem> = [
   },
   {
     q: 'Funciona no celular?',
-    a: 'Funciona. O Nummia roda no navegador do celular, do tablet e do computador — é só entrar com o seu e-mail e senha.',
+    a: 'Funciona. Você pode usar no navegador ou instalar o app no Android, no iPhone e no computador, direto pelo site. O passo a passo está na página “Baixe o app”, no rodapé.',
   },
   {
     q: 'O assistente substitui um consultor financeiro?',
@@ -1076,6 +1076,7 @@ export function Footer() {
               Recursos
             </Link>
             <Link to="/precos">Preços</Link>
+            <Link to="/baixar">Baixe o app</Link>
             <Link to="/" hash="duvidas">
               Dúvidas
             </Link>

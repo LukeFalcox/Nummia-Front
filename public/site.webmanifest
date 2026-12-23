@@ -1,15 +1,44 @@
 {
+  "id": "/",
   "name": "Nummia",
   "short_name": "Nummia",
-  "description": "Controle financeiro pessoal",
+  "description": "Controle financeiro pessoal: contas, cartões, gastos e metas em um só lugar.",
   "lang": "pt-BR",
-  "start_url": "/",
+  "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0f2a2b",
   "theme_color": "#0f2a2b",
+  "categories": ["finance", "productivity"],
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Movimentações", "url": "/movimentacoes" },
+    { "name": "Contas a pagar", "url": "/contas-a-pagar" },
+    { "name": "Metas", "url": "/metas" }
+  ],
+  "screenshots": [
+    {
+      "src": "/app-celular.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Painel do mês no celular"
+    },
+    {
+      "src": "/app-computador.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Painel do mês no computador"
+    }
   ]
 }

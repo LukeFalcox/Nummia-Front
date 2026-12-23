@@ -24,6 +24,12 @@ const SITE_PAGES = [
     changefreq: 'monthly',
     priority: '0.9',
   },
+  {
+    path: '/baixar',
+    lastmod: '2026-12-23',
+    changefreq: 'monthly',
+    priority: '0.8',
+  },
   { path: '/blog/', lastmod: '', changefreq: 'weekly', priority: '0.8' },
   {
     path: '/cadastro',

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
+import { Download, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { useAuth } from '#/features/auth/auth-store'
+import { useInstall } from '#/features/install/install-app'
 import { useTheme } from '#/hooks/use-theme'
 import { env } from '#/lib/env'
 import { getInitials } from '#/lib/utils'
@@ -50,6 +51,7 @@ function MobileNav() {
 export function AppHeader() {
   const { user, logout } = useAuth()
   const { isDark, setTheme } = useTheme()
+  const { installed } = useInstall()
   const navigate = useNavigate()
 
   return (
@@ -98,6 +100,13 @@ export function AppHeader() {
               <Settings /> Configurações
             </Link>
           </DropdownMenuItem>
+          {!installed && (
+            <DropdownMenuItem asChild>
+              <Link to="/baixar">
+                <Download /> Baixar o app
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => {

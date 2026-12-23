@@ -90,6 +90,16 @@ O site oficial é publicado pelo Cloudflare Pages em [nummia.app.br](https://num
 
 Monitoramento de erros: com `VITE_SENTRY_DSN` (também no painel do Cloudflare Pages) os erros do navegador vão para o Sentry, sem dados pessoais e sem query string nas URLs. Sem a variável, ou no modo demonstração, o Sentry nem entra no bundle. `VITE_SENTRY_ENVIRONMENT` é opcional (padrão `production`).
 
+## Aplicativo instalável (PWA)
+
+O site pode ser instalado no Android, no iPhone e no computador. A página [/baixar](https://nummia.app.br/baixar) tem o botão e o passo a passo.
+
+- `public/site.webmanifest`: nome, ícones, atalhos e prints da janela de instalação. O app abre em `/dashboard`.
+- `public/sw.js`: guarda só a tela de "sem internet" (`public/offline.html`). Ao mudar essa tela, troque a versão em `CACHE`.
+- `src/features/install/`: convite no dashboard, página `/baixar` e detecção de aparelho.
+
+O service worker só é registrado no build; para testar, use `npm run build && npm run preview`.
+
 ## Useful scripts
 
 - `npm run dev` — start the development server on port 5173.
