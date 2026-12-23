@@ -34,6 +34,7 @@ import {
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
+import { InstallCard } from '#/features/install/install-card'
 import { GettingStarted } from '#/features/onboarding/getting-started'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
 import { useAsync } from '#/hooks/use-async'
@@ -148,6 +149,7 @@ function DashboardPage() {
         <ErrorState error={error} onRetry={reload} />
       ) : data && summary ? (
         <>
+          <InstallCard />
           {user && (
             <>
               <GettingStarted
