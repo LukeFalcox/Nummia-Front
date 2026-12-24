@@ -1189,7 +1189,7 @@ route('get', '/household', () => {
     owner,
     people: [owner],
     invites: [],
-    maxMembers: 4,
+    maxMembers: 2,
     premium: false,
   }
 })

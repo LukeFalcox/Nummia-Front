@@ -784,10 +784,16 @@ test('conta família: convite por link, quem lança aparece e a pessoa sai', asy
   await p2.goto('/configuracoes')
   p2.once('dialog', (d) => void d.accept())
   await p2.getByRole('button', { name: 'Sair da conta família' }).click()
+
+  // no Grátis ela convida 1 pessoa; sem vaga, aparece a oferta do Premium
+  await p2
+    .getByLabel('Convidar por e-mail')
+    .fill(`e2e+convidada${stamp}@nummia.test`)
+  await p2.getByRole('button', { name: 'Convidar' }).click()
+  await expect(p2.getByLabel('Link do convite')).toHaveValue(/\/convite\//)
   await expect(
-    p2.getByText(
-      'Assine o Premium para convidar quem divide as contas com você.',
-    ),
+    p2.getByText('No Grátis cabem 2 pessoas. No Premium, até 4.'),
   ).toBeVisible()
+  await expect(p2.getByLabel('Convidar por e-mail')).toBeHidden()
   await other.close()
 })

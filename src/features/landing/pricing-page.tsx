@@ -47,8 +47,12 @@ const COMPARISON: Array<{ group: string; rows: Array<[string, Cell, Cell]> }> =
     {
       group: 'Família',
       rows: [
-        ['Orçamento compartilhado com até 4 pessoas', false, true],
-        ['Ver quem lançou cada gasto', false, true],
+        [
+          'Pessoas no mesmo orçamento',
+          `Até ${PRICING.free.people}`,
+          `Até ${PRICING.premium.people}`,
+        ],
+        ['Ver quem lançou cada gasto', true, true],
       ],
     },
     {
@@ -133,9 +137,10 @@ export function PricingPage() {
                   Comece grátis. Evolua quando quiser.
                 </h1>
                 <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-sidebar-muted">
-                  O plano Grátis tem tudo o que é essencial para organizar o seu
-                  dinheiro. O Premium tira os limites. Sem fidelidade e sem
-                  letras miúdas.
+                  O plano Grátis já serve para duas pessoas cuidarem das contas
+                  juntas. O Premium tira os limites e leva até{' '}
+                  {PRICING.premium.people} pessoas. Sem fidelidade e sem letras
+                  miúdas.
                 </p>
               </Reveal>
             </div>

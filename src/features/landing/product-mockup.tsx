@@ -14,9 +14,9 @@ import {
   LayoutDashboard,
   PieChart,
   Plane,
-  Sparkles,
   Target,
   TriangleAlert,
+  Users,
   Wallet,
 } from 'lucide-react'
 import { cn } from '#/lib/utils'
@@ -239,11 +239,12 @@ export function ProductMockup() {
         <div className="rounded-xl border border-white/10 bg-background/95 p-3 text-foreground shadow-xl backdrop-blur motion-safe:animate-float">
           <div className="flex items-start gap-2.5">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <Sparkles className="size-3.5" />
+              <Users className="size-3.5" />
             </span>
             <p className="text-xs leading-relaxed">
-              <span className="font-medium">Boa notícia:</span> você gastou 18%
-              menos com delivery que no mês passado.
+              <span className="font-medium">Ana</span> lançou Mercado, R$ 187.
+              <br />
+              <span className="font-medium">Bruno</span> pagou a conta de luz.
             </p>
           </div>
         </div>

@@ -20,6 +20,7 @@ import {
   Repeat,
   ScanSearch,
   ShieldCheck,
+  Smartphone,
   Target,
   Users,
   Wallet,
@@ -55,6 +56,9 @@ const NAV = [
   { hash: 'duvidas', label: 'Dúvidas' },
 ]
 
+const HIGHLIGHT =
+  'bg-linear-to-r from-sidebar-primary via-[oklch(0.85_0.12_175)] to-chart-2 bg-clip-text text-transparent'
+
 export function LandingPage() {
   usePageMeta({ path: '/' })
   // Já acorda a API (Render Free) enquanto o visitante lê a página.
@@ -70,6 +74,7 @@ export function LandingPage() {
         <main>
           <Hero />
           <TrustStrip />
+          <Together />
           <XraySection />
           <Features />
           <Assistant />
@@ -197,23 +202,21 @@ function Hero() {
             <WordReveal
               delay={0.1}
               words={[
-                { text: 'Seu' },
-                { text: 'dinheiro,' },
-                {
-                  text: 'finalmente',
-                  className:
-                    'bg-linear-to-r from-sidebar-primary via-[oklch(0.85_0.12_175)] to-chart-2 bg-clip-text text-transparent',
-                },
-                { text: 'em' },
-                { text: 'ordem.' },
+                { text: 'As' },
+                { text: 'contas' },
+                { text: 'da' },
+                { text: 'casa,' },
+                { text: 'num', className: HIGHLIGHT },
+                { text: 'lugar', className: HIGHLIGHT },
+                { text: 'só.', className: HIGHLIGHT },
               ]}
             />
           </h1>
           <Reveal delay={450}>
             <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-sidebar-muted xl:mx-0">
-              Contas, cartões, gastos e metas num só lugar — com alertas antes
-              de estourar o orçamento e um assistente que mostra na hora para
-              onde o seu dinheiro está indo.
+              Você e quem divide as contas com você lançam cada um do seu
+              celular e veem o mesmo orçamento: cartões, boletos, gastos e
+              metas. Também funciona para quem cuida do dinheiro sozinho.
             </p>
           </Reveal>
           <Reveal delay={570}>
@@ -241,7 +244,7 @@ function Hero() {
           <Reveal delay={690}>
             <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-sidebar-muted xl:justify-start">
               {[
-                'Grátis para começar',
+                'Grátis para duas pessoas',
                 'Sem cartão de crédito',
                 'Cancele quando quiser',
               ].map((item) => (
@@ -284,6 +287,51 @@ function TrustStrip() {
             {label}
           </Reveal>
         ))}
+      </div>
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+
+/** Conta família: o motivo principal para escolher o Nummia. */
+function Together() {
+  const items = [
+    {
+      icon: Users,
+      title: 'Convide por link',
+      text: 'Mande o convite pelo WhatsApp. A outra pessoa entra com o próprio e-mail e a própria senha.',
+    },
+    {
+      icon: Smartphone,
+      title: 'Cada um lança do seu celular',
+      text: 'O mercado que um pagou e a luz que o outro pagou caem no mesmo orçamento, com o nome de quem lançou.',
+    },
+    {
+      icon: CalendarClock,
+      title: 'Ninguém é pego de surpresa',
+      text: 'Fatura, boletos, limites e metas da casa à vista de todos, antes do vencimento.',
+    },
+  ]
+  return (
+    <section id="casa" className="scroll-mt-16 border-b py-20 md:py-28">
+      <div className="mx-auto max-w-6xl px-4 md:px-6">
+        <SectionHeading
+          eyebrow="Para casais e famílias"
+          title="Um orçamento só para a casa toda"
+          text={`Duas pessoas usam juntas de graça. No Premium, cabem até ${PRICING.premium.people}.`}
+        />
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {items.map((item, i) => (
+            <Reveal key={item.title} delay={i * 80}>
+              <FeatureCard {...item} className="h-full" />
+            </Reveal>
+          ))}
+        </div>
+        <Reveal className="mt-8 text-center text-sm text-muted-foreground">
+          Quem participa vê todas as contas e lançamentos do orçamento. Dá para
+          sair quando quiser.
+        </Reveal>
       </div>
     </section>
   )
@@ -421,7 +469,7 @@ function Features() {
             <FeatureCard
               icon={Users}
               title="Conta família ou do casal"
-              text="Até 4 pessoas no mesmo orçamento, cada uma com o próprio login, e você vê quem lançou cada gasto. No Premium."
+              text={`Cada pessoa com o próprio login e o nome de quem lançou em cada gasto. Duas pessoas no Grátis, até ${PRICING.premium.people} no Premium.`}
               className="h-full"
             />
           </Reveal>
@@ -749,6 +797,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
   )
 
   const free = [
+    `Conta família para ${PRICING.free.people} pessoas`,
     'Movimentações e categorias ilimitadas',
     'Limites por categoria e alertas',
     'Relatórios e evolução mensal',
@@ -765,7 +814,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
     'Metas ilimitadas',
     'Importação de extrato sem limite',
     'Assistente sem limite de perguntas',
-    'Conta família: até 4 pessoas no mesmo orçamento',
+    `Conta família para até ${PRICING.premium.people} pessoas`,
     'Pix, boleto ou cartão',
     'Cancele quando quiser',
   ]
@@ -830,7 +879,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
             <div className="flex h-full flex-col rounded-3xl border bg-card p-8">
               <h3 className="text-lg font-semibold">Grátis</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Para organizar o essencial.
+                Para organizar o essencial, sozinho ou a dois.
               </p>
               <p className="mt-6 flex items-baseline gap-1">
                 <span className="text-5xl font-semibold tracking-tight">
@@ -961,7 +1010,7 @@ const FAQ: Array<FaqItem> = [
   },
   {
     q: 'O plano Grátis é grátis mesmo?',
-    a: `Sim, para sempre e sem cartão. Ele tem tudo o que é essencial; os limites são ${PRICING.free.accounts} contas, ${PRICING.free.goals} metas, ${PRICING.free.assistantQuestions} perguntas por mês ao assistente e ${PRICING.free.imports} importações de extrato por mês.`,
+    a: `Sim, para sempre e sem cartão. Ele tem tudo o que é essencial; os limites são ${PRICING.free.accounts} contas, ${PRICING.free.goals} metas, ${PRICING.free.people} pessoas na conta família, ${PRICING.free.assistantQuestions} perguntas por mês ao assistente e ${PRICING.free.imports} importações de extrato por mês.`,
   },
   {
     q: 'Como pago o Premium? Posso cancelar?',
@@ -969,7 +1018,7 @@ const FAQ: Array<FaqItem> = [
   },
   {
     q: 'Dá para usar junto com quem divide as contas comigo?',
-    a: 'Dá. No Premium você convida até 3 pessoas para o mesmo orçamento. Cada uma entra com o próprio e-mail e senha, todo mundo vê as mesmas contas, metas e lançamentos, e o Nummia mostra quem lançou cada gasto.',
+    a: `Dá. No Grátis você convida 1 pessoa para o mesmo orçamento; no Premium, até ${PRICING.premium.people - 1}. Cada uma entra com o próprio e-mail e senha, todo mundo vê as mesmas contas, metas e lançamentos, e o Nummia mostra quem lançou cada gasto.`,
   },
   {
     q: 'Funciona no celular?',
@@ -1069,7 +1118,7 @@ export function Footer() {
         <div className="max-w-xs">
           <Logo />
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Controle financeiro pessoal, simples e sem planilhas.
+            Controle financeiro para casais e famílias, simples e sem planilhas.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-10 text-sm sm:grid-cols-3">

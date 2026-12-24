@@ -5,7 +5,15 @@
 export const PRICING = {
   monthly: 14.9,
   yearly: 149,
-  free: { accounts: 2, goals: 2, assistantQuestions: 10, imports: 5 },
+  /** `people`: pessoas na conta família, contando quem convida. */
+  free: {
+    accounts: 2,
+    goals: 2,
+    assistantQuestions: 10,
+    imports: 5,
+    people: 2,
+  },
+  premium: { people: 4 },
 }
 
 export const PREMIUM_FEATURES = [
@@ -14,5 +22,5 @@ export const PREMIUM_FEATURES = [
   'Metas ilimitadas',
   'Importação de extrato do banco sem limite',
   'Assistente sem limite de perguntas',
-  'Conta família: até 4 pessoas no mesmo orçamento',
+  `Conta família: até ${PRICING.premium.people} pessoas no mesmo orçamento`,
 ]

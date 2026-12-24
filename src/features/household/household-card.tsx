@@ -22,6 +22,7 @@ import {
 import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
+import { PRICING } from '#/features/billing/pricing'
 import { useAsync } from '#/hooks/use-async'
 import { formatDate, getInitials } from '#/lib/utils'
 
@@ -83,6 +84,10 @@ export function HouseholdCard() {
 
   const isMember = data?.role === 'MEMBER'
   const isOwnerView = data && !isMember
+  // No Grátis, sem vaga, a oferta do Premium entra no lugar do formulário.
+  const canInvite =
+    isOwnerView &&
+    (data.premium || data.people.length + data.invites.length < data.maxMembers)
 
   return (
     <Card>
@@ -94,9 +99,9 @@ export function HouseholdCard() {
           </Badge>
         </CardTitle>
         <CardDescription>
-          Até {data?.maxMembers ?? 4} pessoas no mesmo orçamento: as mesmas
-          contas, cartões, metas e contas a pagar, cada uma lançando do próprio
-          celular, com o próprio login.
+          Até {data?.maxMembers ?? PRICING.free.people} pessoas no mesmo
+          orçamento: as mesmas contas, cartões, metas e contas a pagar, cada uma
+          lançando do próprio celular, com o próprio login.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -171,10 +176,12 @@ export function HouseholdCard() {
               </div>
             )}
 
-            {isOwnerView && !data.premium && (
+            {isOwnerView && !canInvite && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3 text-sm">
                 <span>
-                  Assine o Premium para convidar quem divide as contas com você.
+                  {data.maxMembers > 1
+                    ? `No Grátis cabem ${data.maxMembers} pessoas. No Premium, até ${PRICING.premium.people}.`
+                    : 'Assine o Premium para convidar quem divide as contas com você.'}
                 </span>
                 <Button asChild size="sm">
                   <Link to="/planos">Ver o Premium</Link>
@@ -182,7 +189,7 @@ export function HouseholdCard() {
               </div>
             )}
 
-            {isOwnerView && data.premium && (
+            {canInvite && (
               <form
                 onSubmit={invite}
                 className="flex items-end gap-2"
