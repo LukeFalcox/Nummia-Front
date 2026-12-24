@@ -23,6 +23,7 @@ import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
 import { PRICING } from '#/features/billing/pricing'
+import { forgetPeople } from '#/features/household/people'
 import { useAsync } from '#/hooks/use-async'
 import { formatDate, getInitials } from '#/lib/utils'
 
@@ -50,6 +51,7 @@ export function HouseholdCard() {
       setCreated(await householdApi.invite(email))
       setCopied(false)
       form.reset()
+      forgetPeople()
       void reload()
     } catch (err) {
       if (!isPlanLimitError(err)) {
@@ -67,6 +69,7 @@ export function HouseholdCard() {
     setMessage(null)
     try {
       await action()
+      forgetPeople()
       void reload()
     } catch (err) {
       setMessage(apiErrorMessage(err))

@@ -230,7 +230,12 @@ function changeRows(categories: Array<CategoryComparison>) {
   ])
 }
 
-export function reportPdf(report: MonthReport, name?: string): Blob {
+/** `scope`: de quem são os números, quando a conta família está filtrada. */
+export function reportPdf(
+  report: MonthReport,
+  name?: string,
+  scope?: string,
+): Blob {
   const doc = new ReportDocument()
   const title = `Relatório de ${formatMonth(report.month)}`
   doc.pdf.setProperties({ title, creator: 'Nummia' })
@@ -247,6 +252,10 @@ export function reportPdf(report: MonthReport, name?: string): Blob {
     })
   doc.y += 9
   doc.text(title, MARGIN, doc.y, { size: 18, bold: true })
+  if (scope) {
+    doc.y += 6
+    doc.text(scope, MARGIN, doc.y, { size: 10.5, bold: true, color: BRAND })
+  }
   if (report.inProgress) {
     doc.y += 6
     doc.text(

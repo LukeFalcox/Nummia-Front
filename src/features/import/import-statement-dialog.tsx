@@ -23,6 +23,8 @@ import {
 import { Input } from '#/components/ui/input'
 import { NativeSelect } from '#/components/ui/native-select'
 import { detectPlatform } from '#/features/install/install-app'
+import { usePeople } from '#/features/household/people'
+import { PersonField } from '#/features/household/person-field'
 import {
   DEFAULT_BANK,
   ensureAccount,
@@ -65,6 +67,9 @@ export function ImportStatementDialog({
   const [categories, setCategories] = useState<Array<Category>>([])
   const [accountsLoaded, setAccountsLoaded] = useState(false)
   const [accountId, setAccountId] = useState('')
+  const people = usePeople()
+  /** Vazio = de quem é a conta escolhida. */
+  const [chosenPerson, setChosenPerson] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [rows, setRows] = useState<Array<Row> | null>(null)
   const [skipped, setSkipped] = useState(0)
@@ -75,6 +80,7 @@ export function ImportStatementDialog({
     if (!open) return
     setRows(null)
     setFile(sharedFile)
+    setChosenPerson('')
     setError(null)
     Promise.all([accountApi.list(), categoryApi.list()])
       .then(([acc, cats]) => {
@@ -85,6 +91,11 @@ export function ImportStatementDialog({
       })
       .catch((err: unknown) => setError(apiErrorMessage(err)))
   }, [open, sharedFile])
+
+  const accountPerson = accounts.find((a) => a.id === accountId)?.personId
+  const person =
+    chosenPerson ||
+    (people.find((p) => p.id === accountPerson) ?? people.at(0))?.id
 
   async function handlePreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -149,6 +160,7 @@ export function ImportStatementDialog({
     try {
       const result = await transactionApi.importConfirm({
         accountId,
+        person,
         items: selected.map((r) => ({
           date: r.date,
           description: r.description,
@@ -215,7 +227,10 @@ export function ImportStatementDialog({
               <NativeSelect
                 id="import-account"
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
+                onChange={(e) => {
+                  setAccountId(e.target.value)
+                  setChosenPerson('')
+                }}
               >
                 {accounts.length === 0 && (
                   <option value="">
@@ -229,6 +244,12 @@ export function ImportStatementDialog({
                 ))}
               </NativeSelect>
             </Field>
+            <PersonField
+              id="import-person"
+              value={person}
+              onChange={setChosenPerson}
+              hint="Vale para todos os lançamentos do arquivo. Depois dá para trocar um por um."
+            />
             <Field
               label="Arquivo do extrato"
               htmlFor="import-file"

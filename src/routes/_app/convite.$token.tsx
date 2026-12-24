@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
+import { forgetPeople } from '#/features/household/people'
 import { useAsync } from '#/hooks/use-async'
 
 export const Route = createFileRoute('/_app/convite/$token')({
@@ -35,6 +36,7 @@ function InvitePage() {
     setError(null)
     try {
       await householdApi.accept(token)
+      forgetPeople()
       await navigate({ to: '/dashboard' })
     } catch (err) {
       setError(apiErrorMessage(err))

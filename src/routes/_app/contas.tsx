@@ -65,6 +65,9 @@ import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { InvoiceDialog } from '#/features/accounts/invoice-dialog'
+import { personLabel, usePersonFilter } from '#/features/household/people'
+import { PersonField, personFrom } from '#/features/household/person-field'
+import { PersonFilter } from '#/features/household/person-filter'
 import { useAsync } from '#/hooks/use-async'
 import {
   amountToInput,
@@ -127,12 +130,15 @@ function toRequest(
 
 function AccountCard({
   account,
+  owner,
   onEdit,
   onArchive,
   onRemove,
   onInvoices,
 }: {
   account: Account
+  /** De quem é, na conta família. */
+  owner?: string
   onEdit: () => void
   onArchive: () => void
   onRemove: () => void
@@ -162,7 +168,7 @@ function AccountCard({
               {account.archived && <Badge variant="outline">Arquivada</Badge>}
             </CardTitle>
             <CardDescription className="truncate">
-              {[account.institution, label].filter(Boolean).join(' · ')}
+              {[owner, account.institution, label].filter(Boolean).join(' · ')}
             </CardDescription>
           </div>
         </div>
@@ -311,6 +317,7 @@ function AccountFormDialog({
           : undefined,
       dueDay:
         type === 'CREDIT_CARD' ? dayOrUndefined(form.get('dueDay')) : undefined,
+      person: personFrom(form),
     }
     setSubmitting(true)
     setError(null)
@@ -451,6 +458,7 @@ function AccountFormDialog({
               </Field>
             </div>
           )}
+          <PersonField id="account-person" item={account} />
           <div className="grid gap-2">
             <Label>Cor</Label>
             <ColorPicker value={color} onChange={setColor} />
@@ -481,9 +489,10 @@ function AccountsPage() {
   })
   const [message, setMessage] = useState<string | null>(null)
   const [invoiceFor, setInvoiceFor] = useState<Account | null>(null)
+  const { people, person } = usePersonFilter()
   const { data, error, isLoading, reload } = useAsync(
-    () => accountApi.list(showArchived),
-    [showArchived],
+    () => accountApi.list(showArchived, person),
+    [showArchived, person],
   )
 
   const active = (data ?? []).filter((a) => !a.archived)
@@ -551,6 +560,7 @@ function AccountsPage() {
           </>
         }
       />
+      <PersonFilter />
       {message && <FormError message={message} />}
       {error ? (
         <ErrorState error={error} onRetry={reload} />
@@ -562,8 +572,14 @@ function AccountsPage() {
         </div>
       ) : data?.length === 0 ? (
         <EmptyState
-          title="Nenhuma conta cadastrada"
-          description="Cadastre uma conta para começar a registrar movimentações."
+          title={
+            person ? 'Nenhuma conta neste filtro' : 'Nenhuma conta cadastrada'
+          }
+          description={
+            person
+              ? 'Para mudar de quem é uma conta ou cartão, veja em “Todos” e escolha “Editar”.'
+              : 'Cadastre uma conta para começar a registrar movimentações.'
+          }
           action={
             <Button onClick={() => setDialog({ open: true })}>
               Cadastrar conta
@@ -591,6 +607,7 @@ function AccountsPage() {
               <AccountCard
                 key={account.id}
                 account={account}
+                owner={personLabel(people, account.personId)}
                 onEdit={() => setDialog({ open: true, account })}
                 onArchive={() => void toggleArchive(account)}
                 onRemove={() => void remove(account)}

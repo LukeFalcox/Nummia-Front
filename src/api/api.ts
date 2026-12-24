@@ -63,6 +63,7 @@ import type {
   Page,
   PayBillRequest,
   PeriodComparison,
+  PersonParam,
   PlanOverview,
   Recommendation,
   RecoveryCodes,
@@ -381,9 +382,9 @@ export function isPlanLimitError(error: unknown) {
 }
 
 export const accountApi = {
-  list: (includeArchived = false) =>
+  list: (includeArchived = false, person?: PersonParam) =>
     http
-      .get<Array<Account>>('/accounts', { params: { includeArchived } })
+      .get<Array<Account>>('/accounts', { params: { includeArchived, person } })
       .then((r) => r.data),
   get: (id: UUID) => http.get<Account>(`/accounts/${id}`).then((r) => r.data),
   create: (body: AccountRequest) =>
@@ -407,9 +408,9 @@ export const accountApi = {
 
 export const billApi = {
   /** Contas do mês e, por padrão, as pendentes vencidas antes dele. */
-  list: (month: YearMonth, includeOverdue = true) =>
+  list: (month: YearMonth, person?: PersonParam, includeOverdue = true) =>
     http
-      .get<BillList>('/bills', { params: { month, includeOverdue } })
+      .get<BillList>('/bills', { params: { month, person, includeOverdue } })
       .then((r) => r.data),
   create: (body: BillRequest) =>
     http.post<Bill>('/bills', body).then((r) => r.data),
@@ -588,30 +589,32 @@ export const openFinanceApi = {
 }
 
 export const dashboardApi = {
-  get: (month?: YearMonth) =>
+  get: (month?: YearMonth, person?: PersonParam) =>
     http
-      .get<Dashboard>('/dashboard', { params: { month } })
+      .get<Dashboard>('/dashboard', { params: { month, person } })
       .then((r) => r.data),
 }
 
 export const analysisApi = {
-  summary: (month?: YearMonth) =>
+  summary: (month?: YearMonth, person?: PersonParam) =>
     http
-      .get<FinancialSummary>('/analysis/summary', { params: { month } })
+      .get<FinancialSummary>('/analysis/summary', { params: { month, person } })
       .then((r) => r.data),
-  evolution: (until?: YearMonth, months = 6) =>
+  evolution: (until?: YearMonth, months = 6, person?: PersonParam) =>
     http
       .get<Array<MonthlyTotal>>('/analysis/evolution', {
-        params: { until, months },
+        params: { until, months, person },
       })
       .then((r) => r.data),
-  comparison: (month?: YearMonth) =>
+  comparison: (month?: YearMonth, person?: PersonParam) =>
     http
-      .get<PeriodComparison>('/analysis/comparison', { params: { month } })
+      .get<PeriodComparison>('/analysis/comparison', {
+        params: { month, person },
+      })
       .then((r) => r.data),
-  anomalies: (month?: YearMonth) =>
+  anomalies: (month?: YearMonth, person?: PersonParam) =>
     http
-      .get<Array<Anomaly>>('/analysis/anomalies', { params: { month } })
+      .get<Array<Anomaly>>('/analysis/anomalies', { params: { month, person } })
       .then((r) => r.data),
   recommendations: (month?: YearMonth) =>
     http

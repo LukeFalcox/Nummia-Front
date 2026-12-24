@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { accountApi } from '#/api/api'
-import type { Account, Invoice, YearMonth } from '#/api/types'
+import type { Account, Invoice, Transaction, YearMonth } from '#/api/types'
 import { ErrorState } from '#/components/layout/states'
 import { Money } from '#/components/money'
 import { Badge } from '#/components/ui/badge'
@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Skeleton } from '#/components/ui/skeleton'
+import { SHARED, personLabel, usePeople } from '#/features/household/people'
 import { useAsync } from '#/hooks/use-async'
 import { cn, formatCurrency, formatDate, formatMonth } from '#/lib/utils'
 
@@ -19,6 +20,22 @@ const statusLabel: Record<Invoice['status'], string> = {
   OPEN: 'Aberta',
   CLOSED: 'Fechada',
   FUTURE: 'Futura',
+}
+
+/** Quanto da fatura é de cada pessoa (ou da casa), do maior para o menor. */
+function totalsByOwner(transactions: Array<Transaction>) {
+  const totals = new Map<string, number>()
+  for (const t of transactions) {
+    if (t.type === 'TRANSFER') continue
+    const key = t.personId ?? SHARED
+    totals.set(
+      key,
+      (totals.get(key) ?? 0) + (t.type === 'EXPENSE' ? t.amount : -t.amount),
+    )
+  }
+  return [...totals]
+    .map(([key, total]) => ({ key, total }))
+    .sort((a, b) => b.total - a.total)
 }
 
 /**
@@ -35,6 +52,9 @@ export function InvoiceDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const [month, setMonth] = useState<YearMonth | undefined>()
+  const people = usePeople()
+  /** Um cartão pode ter compras de mais de uma pessoa: mostra só as de uma delas. */
+  const [person, setPerson] = useState<string>()
   useEffect(() => {
     if (open) setMonth(undefined)
   }, [open])
@@ -62,6 +82,16 @@ export function InvoiceDialog({
   const freeLimit = account.card?.availableLimit
   const max = Math.max(1, ...list.map((i) => i.total))
   const invoice = detail.data
+  const owners =
+    people.length > 0 && invoice?.transactions
+      ? totalsByOwner(invoice.transactions)
+      : []
+  const purchases = invoice?.transactions?.filter(
+    (t) =>
+      !person ||
+      !owners.some((o) => o.key === person) ||
+      (t.type !== 'TRANSFER' && (t.personId ?? SHARED) === person),
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -157,9 +187,43 @@ export function InvoiceDialog({
                 {formatCurrency(invoice.total)}
               </p>
             </div>
-            {invoice.transactions?.length ? (
+            {owners.length > 1 && (
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Quanto é de cada um"
+              >
+                {owners.map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    aria-pressed={person === o.key}
+                    onClick={() =>
+                      setPerson(person === o.key ? undefined : o.key)
+                    }
+                    className={cn(
+                      'rounded-md border px-3 py-1.5 text-left text-sm',
+                      person === o.key
+                        ? 'border-primary bg-primary/5'
+                        : 'hover:bg-muted',
+                    )}
+                  >
+                    <span className="block text-xs text-muted-foreground">
+                      {personLabel(
+                        people,
+                        o.key === SHARED ? undefined : o.key,
+                      )}
+                    </span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(o.total)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {purchases?.length ? (
               <ul className="divide-y">
-                {invoice.transactions.map((t) => {
+                {purchases.map((t) => {
                   const payment =
                     t.type === 'TRANSFER' &&
                     t.destinationAccount?.id === account.id
@@ -177,6 +241,9 @@ export function InvoiceDialog({
                         <p className="text-xs text-muted-foreground">
                           {formatDate(t.date)}
                           {t.category ? ` · ${t.category.name}` : ''}
+                          {!payment && people.length > 0
+                            ? ` · ${personLabel(people, t.personId)}`
+                            : ''}
                         </p>
                       </div>
                       <Money

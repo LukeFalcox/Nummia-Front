@@ -34,6 +34,8 @@ import {
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
+import { personLabel, usePersonFilter } from '#/features/household/people'
+import { PersonFilter } from '#/features/household/person-filter'
 import { InstallCard } from '#/features/install/install-card'
 import { GettingStarted } from '#/features/onboarding/getting-started'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
@@ -123,13 +125,15 @@ function DashboardPage() {
   const { user } = useAuth()
   const { mes, importados } = Route.useSearch()
   const [month, setMonth] = useState(() => mes ?? toYearMonth(new Date()))
+  const { people, person } = usePersonFilter()
+  const wholeHouse = person ? 'De toda a casa, sem o filtro' : undefined
   const { data, error, isLoading, reload } = useAsync(async () => {
     const [dashboard, recommendations] = await Promise.all([
-      dashboardApi.get(month),
+      dashboardApi.get(month, person),
       analysisApi.recommendations(month).catch(() => []),
     ])
     return { dashboard, recommendations }
-  }, [month])
+  }, [month, person])
   const firstName = user?.name.split(' ')[0] ?? ''
   const summary = data?.dashboard.summary
 
@@ -152,6 +156,8 @@ function DashboardPage() {
           </>
         }
       />
+
+      <PersonFilter />
 
       {importados !== undefined && (
         <p
@@ -296,6 +302,8 @@ function DashboardPage() {
                               ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
                               : t.category?.name}{' '}
                             · {formatDate(t.date)}
+                            {people.length > 0 &&
+                              ` · ${personLabel(people, t.personId)}`}
                           </p>
                         </div>
                         <Money
@@ -316,7 +324,7 @@ function DashboardPage() {
                   <Sparkles className="size-4 text-primary" /> Recomendações
                 </CardTitle>
                 <CardDescription>
-                  Pontos de atenção identificados no mês
+                  {wholeHouse ?? 'Pontos de atenção identificados no mês'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -361,6 +369,7 @@ function DashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Orçamentos do mês</CardTitle>
+                {wholeHouse && <CardDescription>{wholeHouse}</CardDescription>}
                 <CardAction>
                   <Button variant="ghost" size="sm" asChild>
                     <Link to="/categorias">Planejar</Link>
@@ -400,6 +409,7 @@ function DashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Metas ativas</CardTitle>
+                {wholeHouse && <CardDescription>{wholeHouse}</CardDescription>}
                 <CardAction>
                   <Button variant="ghost" size="sm" asChild>
                     <Link to="/metas">Ver metas</Link>
