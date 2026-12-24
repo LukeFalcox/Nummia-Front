@@ -635,6 +635,9 @@ route('post', '/investments/import/b3', () => {
     'No modo demonstração não dá para importar a planilha da B3. Crie sua conta para usar.',
   )
 })
+route('delete', '/investments/import/b3', () => {
+  db.investments = db.investments.filter((i) => i.source !== 'B3')
+})
 route('post', '/transactions/import/preview', () => {
   throw new HttpError(
     422,

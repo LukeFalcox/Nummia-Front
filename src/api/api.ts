@@ -557,6 +557,8 @@ export const investmentApi = {
       })
       .then((r) => r.data)
   },
+  /** Remove todos os investimentos que vieram da planilha da B3. */
+  clearB3: () => http.delete<void>('/investments/import/b3'),
 }
 
 /** Conexões com bancos e corretoras pelo Open Finance (Pluggy). */
