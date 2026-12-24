@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Bot,
   CalendarClock,
+  ChartColumn,
   Crown,
   LayoutDashboard,
   PieChart,
@@ -16,6 +17,7 @@ export interface NavItem {
   to:
     | '/dashboard'
     | '/movimentacoes'
+    | '/relatorios'
     | '/contas-a-pagar'
     | '/contas'
     | '/categorias'
@@ -31,6 +33,7 @@ export interface NavItem {
 export const mainNav: Array<NavItem> = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/movimentacoes', label: 'Movimentações', icon: ArrowLeftRight },
+  { to: '/relatorios', label: 'Relatórios', icon: ChartColumn },
   {
     to: '/contas-a-pagar',
     label: 'Contas a pagar',

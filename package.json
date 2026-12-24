@@ -34,6 +34,7 @@
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.81.0",
     "motion": "^15.0.3",
     "pluggy-connect-sdk": "^2.16.0",
