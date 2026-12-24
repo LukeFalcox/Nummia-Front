@@ -53,6 +53,158 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <!--
+      Recuperação da tela em branco. Logo após uma publicação, o Cloudflare Pages pode
+      responder HTML no lugar de um arquivo de /assets ainda não propagado, e o navegador
+      guarda essa resposta por até 4 horas. Aqui os arquivos trocados são baixados de novo,
+      por cima do cache, e a página recarrega. Fica inline porque os arquivos de /assets são
+      justamente os que falham. `RootError` (src/routes/__root.tsx) também chama.
+    -->
+    <script>
+      ;(function () {
+        var KEY = 'nummia.recuperacao'
+        var MAX_RELOADS = 3
+        var WINDOW_MS = 5 * 60 * 1000
+        var TRIES = 8
+        var WAIT_MS = 5000
+        var running = false
+
+        function countReload() {
+          try {
+            var last = JSON.parse(sessionStorage.getItem(KEY) || 'null')
+            var count =
+              last && Date.now() - last.at < WINDOW_MS ? last.count + 1 : 1
+            if (count > MAX_RELOADS) return false
+            sessionStorage.setItem(
+              KEY,
+              JSON.stringify({ count: count, at: Date.now() }),
+            )
+            return true
+          } catch (e) {
+            // Sem onde contar, recarregar sozinho poderia não ter fim.
+            return false
+          }
+        }
+
+        function isPage(response) {
+          var type = response.headers.get('content-type') || ''
+          return !response.ok || type.indexOf('text/html') >= 0
+        }
+
+        /** Percorre os arquivos do site a partir do HTML e troca os que vieram errados. */
+        async function repair() {
+          var seen = {}
+          var healthy = true
+          async function visit(path) {
+            if (seen[path]) return
+            seen[path] = true
+            var response = await fetch(path)
+            if (isPage(response))
+              response = await fetch(path, { cache: 'reload' })
+            if (isPage(response)) {
+              healthy = false
+              return
+            }
+            if (!/\.js$/.test(path)) return
+            var code = await response.text()
+            var next = []
+            code.replace(
+              /["'`](?:\.\/|\/?assets\/)([\w.-]+\.(?:js|css))["'`]/g,
+              function (_, name) {
+                next.push(visit('/assets/' + name))
+                return _
+              },
+            )
+            await Promise.all(next)
+          }
+          var html = await (await fetch('/', { cache: 'reload' })).text()
+          var entries = html.match(/\/assets\/[\w.-]+\.(?:js|css)/g) || []
+          await Promise.all(entries.map(visit))
+          return healthy
+        }
+
+        function show(text, onRetry) {
+          var box = document.getElementById('recuperacao')
+          if (!box) {
+            box = document.createElement('div')
+            box.id = 'recuperacao'
+            box.setAttribute('role', 'status')
+            box.style.cssText =
+              'position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#f8fbfa;color:#0f2a2b;font:16px Inter,system-ui,sans-serif'
+            document.body.appendChild(box)
+          }
+          box.textContent = text
+          if (!onRetry) return
+          var button = document.createElement('button')
+          button.textContent = 'Tentar de novo'
+          button.style.cssText =
+            'padding:10px 20px;border:0;border-radius:8px;background:#0b7a55;color:#fff;font:inherit;cursor:pointer'
+          button.onclick = onRetry
+          box.appendChild(button)
+        }
+
+        async function recover() {
+          if (running) return
+          running = true
+          show('Atualizando o Nummia…')
+          for (var i = 0; i < TRIES; i++) {
+            try {
+              if (await repair()) {
+                if (!countReload()) break
+                location.reload()
+                return
+              }
+            } catch (e) {
+              // Sem conexão: tenta de novo depois da pausa.
+            }
+            await new Promise(function (resolve) {
+              setTimeout(resolve, WAIT_MS)
+            })
+          }
+          show(
+            'Não conseguimos carregar o Nummia. Confira a sua conexão e tente de novo.',
+            function () {
+              try {
+                sessionStorage.removeItem(KEY)
+              } catch (e) {
+                // segue sem o contador
+              }
+              location.reload()
+            },
+          )
+        }
+        window.nummiaRecover = recover
+
+        // Falha antes de o app abrir: erro de carregamento não borbulha, só é visto na captura.
+        window.addEventListener(
+          'error',
+          function (event) {
+            var el = event.target
+            var url = el && (el.src || el.href)
+            if (typeof url !== 'string') return
+            if (url.indexOf(location.origin + '/assets/') !== 0) return
+            var app = document.getElementById('app')
+            // Com o app aberto pode ser só pré-carregamento, e recarregar perderia o que
+            // a pessoa digitou.
+            if (app && app.childElementCount > 0) return
+            if (document.body) recover()
+            else document.addEventListener('DOMContentLoaded', recover)
+          },
+          true,
+        )
+        // Folha de estilo recusada pelo tipo não avisa com erro: só fica sem regras.
+        window.addEventListener('load', function () {
+          var links = document.querySelectorAll(
+            'link[rel="stylesheet"][href^="/assets/"]',
+          )
+          for (var i = 0; i < links.length; i++) {
+            var sheet = links[i].sheet
+            if (!sheet || sheet.cssRules.length === 0) return recover()
+          }
+        })
+      })()
+    </script>
+
     <title>Nummia — controle financeiro pessoal</title>
 
     <!-- Dados estruturados para o Google (manter os preços iguais a PRICING em landing-page.tsx) -->
