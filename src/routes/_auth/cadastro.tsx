@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { apiErrorMessage, apiFieldErrors } from '#/api/api'
@@ -7,6 +7,8 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { authStore } from '#/features/auth/auth-store'
 import { useTurnstile } from '#/features/auth/use-turnstile'
+import { hasXrayStatement } from '#/features/import/shared-statement'
+import { saveXrayStatement } from '#/features/xray/save-statement'
 
 export const Route = createFileRoute('/_auth/cadastro')({
   component: RegisterPage,
@@ -20,6 +22,11 @@ function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const captcha = useTurnstile('register')
+  // Quem vem do Raio-X traz o extrato junto.
+  const [withStatement, setWithStatement] = useState(false)
+  useEffect(() => {
+    void hasXrayStatement().then(setWithStatement)
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -48,7 +55,18 @@ function RegisterPage() {
         },
         captcha.token,
       )
-      await navigate({ to: '/dashboard' })
+      // A conta já existe: se o extrato falhar, a pessoa entra e importa por lá.
+      const saved = withStatement
+        ? await saveXrayStatement().catch(() => null)
+        : null
+      await navigate({
+        to: '/dashboard',
+        search: saved
+          ? { mes: saved.month, importados: saved.imported }
+          : withStatement
+            ? { importados: 0 }
+            : {},
+      })
     } catch (err) {
       captcha.reset()
       const fields = apiFieldErrors(err)
@@ -66,7 +84,9 @@ function RegisterPage() {
           Crie sua conta
         </h1>
         <p className="text-sm text-muted-foreground">
-          Comece a organizar suas finanças em poucos minutos.
+          {withStatement
+            ? 'O extrato do Raio-X entra na conta assim que você terminar, já com as categorias.'
+            : 'Comece a organizar suas finanças em poucos minutos.'}
         </p>
       </div>
       <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
@@ -151,7 +171,11 @@ function RegisterPage() {
         {captcha.widget}
         <FormError message={error} />
         <Button type="submit" size="lg" disabled={submitting || !captcha.ready}>
-          {submitting ? 'Criando conta…' : 'Criar conta'}
+          {submitting
+            ? withStatement
+              ? 'Criando conta e salvando o extrato…'
+              : 'Criando conta…'
+            : 'Criar conta'}
         </Button>
       </form>
       <p className="text-center text-sm text-muted-foreground">

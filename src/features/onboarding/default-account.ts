@@ -13,6 +13,12 @@ export const DEFAULT_BANK = {
   type: 'CHECKING',
 } satisfies AccountRequest
 
+/** O mesmo, quando o arquivo é a fatura do cartão. */
+export const DEFAULT_CARD = {
+  name: 'Cartão de crédito',
+  type: 'CREDIT_CARD',
+} satisfies AccountRequest
+
 /**
  * Devolve a primeira conta ativa ou cria a conta padrão, para que ninguém precise
  * passar por "Contas e cartões" antes do primeiro lançamento.

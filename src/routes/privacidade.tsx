@@ -153,6 +153,12 @@ const sections: Array<LegalSection> = [
           instalado também fica no aparelho, só até ser aberto na tela de
           importação.
         </li>
+        <li>
+          Não recebemos o extrato que você analisa no Raio-X: a leitura acontece
+          no seu aparelho. Ele só é enviado se você escolher salvar em uma conta
+          e concluir o cadastro ou o login. Até lá, fica guardado no aparelho
+          por no máximo uma hora.
+        </li>
       </ul>
     ),
   },

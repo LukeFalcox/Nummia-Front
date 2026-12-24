@@ -25,6 +25,12 @@ const SITE_PAGES = [
     priority: '0.9',
   },
   {
+    path: '/raio-x',
+    lastmod: '2026-12-24',
+    changefreq: 'monthly',
+    priority: '0.9',
+  },
+  {
     path: '/baixar',
     lastmod: '2026-12-23',
     changefreq: 'monthly',

@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as BaixarRouteImport } from './routes/baixar'
 import { Route as PrecosRouteImport } from './routes/precos'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RaioXRouteImport } from './routes/raio-x'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppCategoriasRouteImport } from './routes/_app/categorias'
@@ -58,6 +59,11 @@ const PrecosRoute = PrecosRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RaioXRoute = RaioXRouteImport.update({
+  id: '/raio-x',
+  path: '/raio-x',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermosRoute = TermosRouteImport.update({
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/baixar': typeof BaixarRoute
   '/precos': typeof PrecosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/raio-x': typeof RaioXRoute
   '/termos': typeof TermosRoute
   '/assistente': typeof AppAssistenteRoute
   '/categorias': typeof AppCategoriasRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/baixar': typeof BaixarRoute
   '/precos': typeof PrecosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/raio-x': typeof RaioXRoute
   '/termos': typeof TermosRoute
   '/assistente': typeof AppAssistenteRoute
   '/categorias': typeof AppCategoriasRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/baixar': typeof BaixarRoute
   '/precos': typeof PrecosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/raio-x': typeof RaioXRoute
   '/termos': typeof TermosRoute
   '/_app/assistente': typeof AppAssistenteRoute
   '/_app/categorias': typeof AppCategoriasRoute
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
     | '/baixar'
     | '/precos'
     | '/privacidade'
+    | '/raio-x'
     | '/termos'
     | '/assistente'
     | '/categorias'
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/baixar'
     | '/precos'
     | '/privacidade'
+    | '/raio-x'
     | '/termos'
     | '/assistente'
     | '/categorias'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/baixar'
     | '/precos'
     | '/privacidade'
+    | '/raio-x'
     | '/termos'
     | '/_app/assistente'
     | '/_app/categorias'
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   BaixarRoute: typeof BaixarRoute
   PrecosRoute: typeof PrecosRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  RaioXRoute: typeof RaioXRoute
   TermosRoute: typeof TermosRoute
 }
 
@@ -333,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/raio-x': {
+      id: '/raio-x'
+      path: '/raio-x'
+      fullPath: '/raio-x'
+      preLoaderRoute: typeof RaioXRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termos': {
@@ -503,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   BaixarRoute: BaixarRoute,
   PrecosRoute: PrecosRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  RaioXRoute: RaioXRoute,
   TermosRoute: TermosRoute,
 }
 export const routeTree = rootRouteImport

@@ -59,6 +59,29 @@ export function captureSignupSource() {
   }
 }
 
+/**
+ * Marca que o cadastro veio de um recurso do site (ex.: o Raio-X), sem apagar o canal
+ * que trouxe a pessoa.
+ */
+export function markSignupFeature(feature: string) {
+  const source = read()?.source
+  try {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        at: Date.now(),
+        source: {
+          ...source,
+          source: source?.source ?? (source?.referrer ? undefined : feature),
+          content: source?.content ?? feature,
+        },
+      } satisfies Stored),
+    )
+  } catch {
+    // Armazenamento indisponível (modo privado): segue sem origem.
+  }
+}
+
 export function getSignupSource(): SignupSource | undefined {
   return read()?.source
 }

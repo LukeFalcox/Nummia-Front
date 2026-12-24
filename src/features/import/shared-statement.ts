@@ -1,7 +1,7 @@
 /**
- * Extrato recebido pelo botão Compartilhar do Android. O service worker
- * (public/sw.js) recebe o arquivo e o deixa em um cache próprio; aqui ele é
- * lido uma vez só e apagado do aparelho.
+ * Extrato que espera no aparelho para ser importado: recebido pelo botão Compartilhar
+ * do Android (o service worker, public/sw.js, deixa o arquivo em um cache próprio) ou
+ * vindo do Raio-X, antes do cadastro. Ele é lido uma vez só e apagado.
  */
 const CACHE = 'nummia-extrato-compartilhado'
 const KEY = '/extrato-compartilhado'
@@ -21,6 +21,33 @@ async function read(): Promise<Response | null> {
 export async function hasSharedStatement(): Promise<boolean> {
   try {
     return !!(await read())
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Guarda no aparelho o extrato do Raio-X até a pessoa criar a conta ou entrar. Sem
+ * cadastro em uma hora, ele é descartado.
+ */
+export async function keepXrayStatement(file: File): Promise<void> {
+  const cache = await caches.open(CACHE)
+  await cache.put(
+    KEY,
+    new Response(file, {
+      headers: {
+        'X-Received-At': String(Date.now()),
+        'X-File-Name': encodeURIComponent(file.name),
+        'X-Origin': 'raio-x',
+      },
+    }),
+  )
+}
+
+/** Há um extrato vindo do Raio-X esperando a conta ser criada? */
+export async function hasXrayStatement(): Promise<boolean> {
+  try {
+    return (await read())?.headers.get('X-Origin') === 'raio-x'
   } catch {
     return false
   }
