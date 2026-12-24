@@ -51,12 +51,30 @@ function NotFound() {
   )
 }
 
+declare global {
+  interface Window {
+    /** Definida no index.html. */
+    nummiaRecover?: () => Promise<void>
+  }
+}
+
+/** O arquivo da página não carregou (mensagens do Chrome, do Firefox e do Safari). */
+function isLoadError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /dynamically imported module|importing a module script failed|module script|unable to preload css/i.test(
+      error.message,
+    )
+  )
+}
+
 function RootError({ error, reset }: ErrorComponentProps) {
   usePageMeta({ title: 'Algo deu errado', noindex: true })
 
   // O router segura o erro para mostrar esta tela; avisa o Sentry aqui.
   useEffect(() => {
     reportError(error)
+    if (isLoadError(error)) void window.nummiaRecover?.()
   }, [error])
 
   return (
