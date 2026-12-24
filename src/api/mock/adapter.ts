@@ -1205,6 +1205,13 @@ route('get', '/survey/usage', () => ({ pending: false }))
 route('post', '/survey/usage', () => undefined)
 route('post', '/survey/usage/dismiss', () => undefined)
 
+// WhatsApp: no modo demonstração não há número para conectar
+route('get', '/whatsapp', () => ({
+  available: false,
+  connected: false,
+  repliesAvailable: false,
+}))
+
 // Orçamentos
 function readBudget(body: Record<string, unknown>): BudgetRequest {
   const req = body as unknown as BudgetRequest

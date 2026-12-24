@@ -37,6 +37,12 @@ const providers: Array<{ name: string; purpose: string; place: string }> = [
     place: 'Brasil',
   },
   {
+    name: 'Meta (WhatsApp)',
+    purpose:
+      'Receber e responder as mensagens que você manda para lançar gastos (só quando você conecta o seu WhatsApp)',
+    place: 'Estados Unidos e outros países',
+  },
+  {
     name: 'Resend',
     purpose: 'Envio de e-mails do sistema (ex.: redefinição de senha)',
     place: 'Estados Unidos (envio pela região de São Paulo)',
@@ -84,6 +90,13 @@ const sections: Array<LegalSection> = [
           geradas, para manter o histórico da conversa. As respostas são
           calculadas pelo próprio Nummia, sem enviar seus dados a serviços de
           terceiros. Você pode desligar o assistente em Configurações.
+        </li>
+        <li>
+          <strong>WhatsApp:</strong> se você conectar o seu, guardamos o número
+          e o identificador que a Meta dá a ele, para saber de quem é cada
+          mensagem. O texto vira um lançamento e não fica guardado no Nummia
+          como conversa. Você pode desconectar a qualquer momento, o que apaga o
+          número.
         </li>
         <li>
           <strong>Assinatura:</strong> plano, status e datas da assinatura. O

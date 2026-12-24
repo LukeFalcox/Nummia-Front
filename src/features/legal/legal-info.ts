@@ -7,5 +7,5 @@ export const LEGAL = {
   controllerName: 'Luis Henrique Falco',
   contactEmail: 'contato@nummia.app.br',
   siteUrl: 'https://nummia.app.br',
-  lastUpdated: '10 de dezembro de 2026',
+  lastUpdated: '24 de dezembro de 2026',
 } as const

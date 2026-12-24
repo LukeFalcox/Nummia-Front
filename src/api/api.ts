@@ -681,3 +681,29 @@ export const surveyApi = {
   answer: (body: UsageSurveyAnswer) => http.post<void>('/survey/usage', body),
   dismiss: () => http.post<void>('/survey/usage/dismiss'),
 }
+
+export interface WhatsappStatus {
+  /** false = recurso desligado no servidor. */
+  available: boolean
+  connected: boolean
+  phone?: string
+  defaultAccountId?: UUID
+  /** false = acabaram as confirmações do mês; os gastos continuam entrando. */
+  repliesAvailable: boolean
+}
+
+export interface WhatsappLinkCode {
+  message: string
+  link: string
+  expiresAt: string
+}
+
+/** Lançar gastos mandando mensagem no WhatsApp. */
+export const whatsappApi = {
+  status: () => http.get<WhatsappStatus>('/whatsapp').then((r) => r.data),
+  createCode: () =>
+    http.post<WhatsappLinkCode>('/whatsapp/link-code').then((r) => r.data),
+  setDefaultAccount: (accountId: UUID | null) =>
+    http.put<void>('/whatsapp/default-account', { accountId }),
+  disconnect: () => http.delete<void>('/whatsapp'),
+}
