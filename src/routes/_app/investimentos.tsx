@@ -715,20 +715,41 @@ function B3ImportDialog({
   open,
   onOpenChange,
   onImported,
+  b3Count,
+  onCleared,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onImported: (count: number) => void
+  /** Quantos investimentos vieram da última planilha da B3. */
+  b3Count: number
+  onCleared: () => void
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setFile(null)
     setError(null)
+    setConfirmClear(false)
   }, [open])
+
+  async function clear() {
+    setBusy(true)
+    setError(null)
+    try {
+      await investmentApi.clearB3()
+      onOpenChange(false)
+      onCleared()
+    } catch (err) {
+      setError(apiErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -773,7 +794,9 @@ function B3ImportDialog({
             </li>
             <li>
               Vá em <strong>Extratos</strong> &gt; <strong>Posição</strong> e
-              toque em <strong>Baixar</strong>, no formato Excel (.xlsx).
+              toque em <strong>Baixar</strong>, no formato Excel (.xlsx). A
+              planilha de <strong>Movimentação</strong> não serve: ela lista
+              compras e rendimentos, não quanto você tem hoje.
             </li>
             <li>Envie o arquivo aqui.</li>
           </ol>
@@ -791,6 +814,27 @@ function B3ImportDialog({
             anterior. Previdência e caixinhas de banco não aparecem na B3: lance
             à mão ou importe o extrato da conta.
           </p>
+          {b3Count > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3 text-sm">
+              <span className="text-muted-foreground">
+                {confirmClear
+                  ? `Remover os ${b3Count} investimentos da B3? Os lançados à mão ficam.`
+                  : `${b3Count} ${b3Count === 1 ? 'investimento veio' : 'investimentos vieram'} da última planilha.`}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant={confirmClear ? 'destructive' : 'outline'}
+                disabled={busy}
+                onClick={() =>
+                  confirmClear ? void clear() : setConfirmClear(true)
+                }
+              >
+                <Trash2 />
+                {confirmClear ? 'Sim, remover' : 'Remover dados da B3'}
+              </Button>
+            </div>
+          )}
           <FormError message={error} />
           <DialogFooter>
             <Button
@@ -1005,6 +1049,12 @@ function InvestmentsPage() {
           setNotice(
             `${count} ${count === 1 ? 'investimento importado' : 'investimentos importados'} da B3.`,
           )
+          void reload()
+        }}
+        b3Count={data?.investments.filter((i) => i.source === 'B3').length ?? 0}
+        onCleared={() => {
+          setMessage(null)
+          setNotice('Investimentos da B3 removidos.')
           void reload()
         }}
       />
