@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 
@@ -367,6 +368,34 @@ test('lançamentos: receita, despesa, transferência, edição e exclusão', asy
   // dashboard mostra o mês
   await goTo('/dashboard', /Olá|Dashboard|Visão geral/)
   await expect(page.getByText(/3\.000,00/).first()).toBeVisible()
+})
+
+test('relatórios: mostra o mês, baixa o PDF e o link do e-mail resiste ao login', async ({
+  browser,
+}) => {
+  await goTo('/relatorios', 'Relatórios')
+  await expect(page.getByText(/3\.000,00/).first()).toBeVisible()
+  await expect(page.getByText('Para onde foi o dinheiro')).toBeVisible()
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Baixar PDF' }).click()
+  const file = await downloading
+  expect(file.suggestedFilename()).toMatch(
+    /^nummia-relatorio-\d{4}-\d{2}\.pdf$/,
+  )
+  const pdf = readFileSync(await file.path())
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+
+  // link do resumo mensal aberto sem login: entra e cai no mês certo
+  const fresh = await browser.newContext()
+  const tab = await fresh.newPage()
+  await tab.goto('/relatorios?mes=2026-01&utm_source=email')
+  await expect(tab).toHaveURL(/\/login/)
+  await tab.getByLabel('E-mail').fill(user.email)
+  await tab.getByLabel('Senha', { exact: true }).fill(user.password)
+  await tab.getByRole('button', { name: 'Entrar' }).click()
+  await expect(tab).toHaveURL(/\/relatorios\?mes=2026-01$/)
+  await expect(tab.getByText('Nada lançado em janeiro de 2026')).toBeVisible()
+  await fresh.close()
 })
 
 test('importar extrato: revisa, importa e bate no limite do plano Grátis', async () => {
