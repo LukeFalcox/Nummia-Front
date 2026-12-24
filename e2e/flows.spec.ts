@@ -385,6 +385,19 @@ test('relatórios: mostra o mês, baixa o PDF e o link do e-mail resiste ao logi
   const pdf = readFileSync(await file.path())
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
 
+  // site publicado de novo com a página aberta: o arquivo do PDF vira HTML, a página
+  // recarrega e o download continua sozinho
+  await page.reload()
+  await page.route(
+    /report-pdf/,
+    (route) => route.fulfill({ contentType: 'text/html', body: '<html>' }),
+    { times: 1 },
+  )
+  await expect(page.getByText('Para onde foi o dinheiro')).toBeVisible()
+  const resumed = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Baixar PDF' }).click()
+  expect((await resumed).suggestedFilename()).toMatch(/\.pdf$/)
+
   // link do resumo mensal aberto sem login: entra e cai no mês certo
   const fresh = await browser.newContext()
   const tab = await fresh.newPage()

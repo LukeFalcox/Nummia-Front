@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   CalendarClock,
@@ -31,8 +31,15 @@ import {
   reportTotals,
 } from '#/features/reports/report'
 import type { MonthReport } from '#/features/reports/report'
+import {
+  loadReportPdf,
+  reloadApp,
+  savePendingPdf,
+  takePendingPdf,
+} from '#/features/reports/load-report-pdf'
 import { useAsync } from '#/hooks/use-async'
 import { downloadFile } from '#/lib/download'
+import { reportError } from '#/lib/monitoring'
 import {
   formatCurrency,
   formatDate,
@@ -66,19 +73,35 @@ function ReportsPage() {
     'idle',
   )
 
-  async function downloadPdf(report: MonthReport) {
+  async function downloadPdf(report: MonthReport, isRetry = false) {
     setPdfState('working')
     try {
-      const { reportPdf } = await import('#/features/reports/report-pdf')
+      const reportPdf = await loadReportPdf()
+      if (!reportPdf) {
+        if (!isRetry && savePendingPdf(report.month)) {
+          // Recarrega com os arquivos novos e o efeito abaixo retoma o download.
+          reloadApp()
+          return
+        }
+        setPdfState('failed')
+        return
+      }
       downloadFile(
         reportPdf(report, user?.name),
         `nummia-relatorio-${report.month}.pdf`,
       )
       setPdfState('idle')
-    } catch {
+    } catch (cause) {
+      reportError(cause)
       setPdfState('failed')
     }
   }
+
+  // Continua o download interrompido por uma versão nova do site.
+  useEffect(() => {
+    if (!data || data.isEmpty) return
+    if (takePendingPdf(data.month)) void downloadPdf(data, true)
+  }, [data])
 
   return (
     <>
@@ -116,7 +139,7 @@ function ReportsPage() {
       <FormError
         message={
           pdfState === 'failed'
-            ? 'Não foi possível gerar o PDF. Verifique sua internet e tente novamente.'
+            ? 'Não foi possível baixar o PDF. Verifique sua internet, recarregue a página e tente de novo.'
             : null
         }
       />
