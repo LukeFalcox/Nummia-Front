@@ -29,6 +29,7 @@ import { Logo } from '#/components/brand/logo'
 import { Button } from '#/components/ui/button'
 import { PRICING } from '#/features/billing/pricing'
 import { LEGAL } from '#/features/legal/legal-info'
+import { XraySection } from '#/features/xray/xray-section'
 import { usePageMeta } from '#/lib/seo'
 import { cn } from '#/lib/utils'
 import {
@@ -69,6 +70,7 @@ export function LandingPage() {
         <main>
           <Hero />
           <TrustStrip />
+          <XraySection />
           <Features />
           <Assistant />
           <HowItWorks />
@@ -232,7 +234,7 @@ function Hero() {
                 variant="ghost"
                 className="h-12 w-full px-6 text-base text-sidebar-foreground hover:bg-white/10 hover:text-white sm:w-auto"
               >
-                <a href="#recursos">Ver como funciona</a>
+                <a href="#raio-x">Fazer o Raio-X do extrato</a>
               </Button>
             </div>
           </Reveal>
@@ -1075,6 +1077,7 @@ export function Footer() {
             <Link to="/" hash="recursos">
               Recursos
             </Link>
+            <Link to="/raio-x">Raio-X do extrato</Link>
             <Link to="/precos">Preços</Link>
             <Link to="/baixar">Baixe o app</Link>
             <Link to="/" hash="duvidas">

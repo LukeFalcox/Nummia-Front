@@ -47,6 +47,15 @@ import {
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/dashboard')({
+  // Quem chega do Raio-X abre no mês do extrato, com o aviso do que entrou.
+  validateSearch: (search): { mes?: string; importados?: number } => ({
+    ...(/^\d{4}-(0[1-9]|1[0-2])$/.test(String(search.mes)) && {
+      mes: String(search.mes),
+    }),
+    ...(typeof search.importados === 'number' && {
+      importados: search.importados,
+    }),
+  }),
   component: DashboardPage,
 })
 
@@ -112,7 +121,8 @@ function DashboardSkeleton() {
 
 function DashboardPage() {
   const { user } = useAuth()
-  const [month, setMonth] = useState(() => toYearMonth(new Date()))
+  const { mes, importados } = Route.useSearch()
+  const [month, setMonth] = useState(() => mes ?? toYearMonth(new Date()))
   const { data, error, isLoading, reload } = useAsync(async () => {
     const [dashboard, recommendations] = await Promise.all([
       dashboardApi.get(month),
@@ -142,6 +152,22 @@ function DashboardPage() {
           </>
         }
       />
+
+      {importados !== undefined && (
+        <p
+          role="status"
+          className={cn(
+            'rounded-md px-3 py-2 text-sm',
+            importados > 0
+              ? 'bg-income/10 text-income'
+              : 'bg-destructive/10 text-destructive',
+          )}
+        >
+          {importados > 0
+            ? `Extrato salvo: ${importados} ${importados === 1 ? 'lançamento entrou' : 'lançamentos entraram'} na sua conta.`
+            : 'Sua conta foi criada, mas o extrato não foi salvo. Envie o arquivo de novo em Movimentações, no botão Importar extrato.'}
+        </p>
+      )}
 
       {isLoading && !data ? (
         <DashboardSkeleton />
