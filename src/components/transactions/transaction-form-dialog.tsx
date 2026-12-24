@@ -30,6 +30,7 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
+import { PersonField, personFrom } from '#/features/household/person-field'
 import {
   DEFAULT_WALLET,
   ensureAccount,
@@ -148,6 +149,7 @@ export function TransactionFormDialog({
       notes: String(form.get('notes') ?? '').trim() || undefined,
       recurring: split ? false : recurring,
       installments: split ? installments : undefined,
+      person: personFrom(form),
     }
     setSubmitting(true)
     setError(null)
@@ -394,6 +396,7 @@ export function TransactionFormDialog({
               parcela.
             </p>
           )}
+          <PersonField id="person" item={transaction} />
           <Field
             label="Observações (opcional)"
             htmlFor="notes"

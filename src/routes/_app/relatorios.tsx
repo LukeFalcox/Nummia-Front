@@ -26,6 +26,12 @@ import {
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAuth } from '#/features/auth/auth-store'
 import {
+  SHARED,
+  personLabel,
+  usePersonFilter,
+} from '#/features/household/people'
+import { PersonFilter } from '#/features/household/person-filter'
+import {
   changeLabel,
   loadReport,
   reportTotals,
@@ -63,12 +69,13 @@ function ReportsPage() {
   const { mes } = Route.useSearch()
   const currentMonth = toYearMonth(new Date())
   const month = mes && mes < currentMonth ? mes : currentMonth
+  const { people, person } = usePersonFilter()
   const { data, error, isLoading, reload } = useAsync(
-    () => loadReport(month),
-    [month],
+    () => loadReport(month, person),
+    [month, person],
   )
-  // Ao trocar de mês, os dados antigos ficam até os novos chegarem.
-  const isStale = data?.month !== month
+  // Ao trocar de mês ou de pessoa, os dados antigos ficam até os novos chegarem.
+  const isStale = data?.month !== month || data.person !== person
   const [pdfState, setPdfState] = useState<'idle' | 'working' | 'failed'>(
     'idle',
   )
@@ -87,7 +94,13 @@ function ReportsPage() {
         return
       }
       downloadFile(
-        reportPdf(report, user?.name),
+        reportPdf(
+          report,
+          user?.name,
+          report.person && people.length > 0
+            ? `Só o que é ${report.person === SHARED ? 'da casa' : `de ${personLabel(people, report.person)}`}`
+            : undefined,
+        ),
         `nummia-relatorio-${report.month}.pdf`,
       )
       setPdfState('idle')
@@ -136,6 +149,7 @@ function ReportsPage() {
           </>
         }
       />
+      <PersonFilter />
       <FormError
         message={
           pdfState === 'failed'

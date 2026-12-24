@@ -49,6 +49,9 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { personLabel, usePersonFilter } from '#/features/household/people'
+import { PersonField, personFrom } from '#/features/household/person-field'
+import { PersonFilter } from '#/features/household/person-filter'
 import { useAsync } from '#/hooks/use-async'
 import {
   amountToInput,
@@ -90,9 +93,10 @@ function BillsPage() {
   })
   const [paying, setPaying] = useState<Bill | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const { people, person } = usePersonFilter()
   const { data, error, isLoading, reload } = useAsync(
-    () => billApi.list(month),
-    [month],
+    () => billApi.list(month, person),
+    [month, person],
   )
 
   async function unpay(b: Bill) {
@@ -138,6 +142,7 @@ function BillsPage() {
           </>
         }
       />
+      <PersonFilter />
       {message && <FormError message={message} />}
       <div className="grid gap-4 sm:grid-cols-3">
         <SummaryCard
@@ -208,7 +213,12 @@ function BillsPage() {
         <Card className="gap-0 py-2">
           <ul className="divide-y">
             {data?.bills.map((b) => (
-              <BillRow key={b.id} bill={b} {...actions} />
+              <BillRow
+                key={b.id}
+                bill={b}
+                owner={personLabel(people, b.personId)}
+                {...actions}
+              />
             ))}
           </ul>
         </Card>
@@ -259,12 +269,15 @@ function SummaryCard({
 
 function BillRow({
   bill: b,
+  owner,
   onPay,
   onEdit,
   onUnpay,
   onRemove,
 }: {
   bill: Bill
+  /** De quem é, na conta família. */
+  owner?: string
   onPay: (b: Bill) => void
   onEdit: (b: Bill) => void
   onUnpay: (b: Bill) => void
@@ -298,6 +311,7 @@ function BillRow({
         </p>
         <p className="truncate text-xs text-muted-foreground">
           {[
+            owner,
             b.type === 'INCOME' ? 'A receber' : 'A pagar',
             b.category?.name,
             paid && b.paidAt
@@ -515,6 +529,7 @@ function BillFormDialog({
       accountId: String(form.get('accountId') ?? '') || undefined,
       notes: String(form.get('notes') ?? '').trim() || undefined,
       monthly,
+      person: personFrom(form),
     }
     setSubmitting(true)
     setError(null)
@@ -632,6 +647,7 @@ function BillFormDialog({
               </NativeSelect>
             </Field>
           </div>
+          <PersonField id="bill-person" item={bill} />
           <div className="flex items-center gap-3">
             <Switch
               id="bill-monthly"

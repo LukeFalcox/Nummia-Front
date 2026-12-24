@@ -11,6 +11,8 @@
  */
 
 export type UUID = string
+/** Pessoa da conta família (id) ou "SHARED", para o que é da casa. */
+export type PersonParam = string
 /** "2026-11-27" */
 export type ISODate = string
 /** "2026-11" */
@@ -154,6 +156,8 @@ export interface AccountRequest {
   closingDay?: number
   /** Cartão: dia do vencimento da fatura (1 a 31). */
   dueDay?: number
+  /** De quem é: id da pessoa ou SHARED (da casa). Ausente: quem lança; ao editar, não muda. */
+  person?: PersonParam
 }
 
 export interface Account {
@@ -171,6 +175,8 @@ export interface Account {
   dueDay?: number
   /** Só em cartões de crédito. */
   card?: CardSummary
+  /** De quem é, na conta família. Ausente = da casa. */
+  personId?: UUID
 }
 
 // ---------- Faturas do cartão ----------
@@ -248,6 +254,8 @@ export interface TransactionRequest {
   recurring?: boolean
   /** Só na criação de despesas: divide o valor total em parcelas mensais (2 a 48). */
   installments?: number
+  /** De quem é: id da pessoa ou SHARED (da casa). Ausente: quem lança; ao editar, não muda. */
+  person?: PersonParam
 }
 
 export interface Transaction {
@@ -269,6 +277,8 @@ export interface Transaction {
   installmentTotal?: number
   /** Quem lançou (conta família). Ausente em lançamentos automáticos e antigos. */
   createdBy?: UUID
+  /** De quem é, na conta família. Ausente = da casa. */
+  personId?: UUID
   createdAt: ISODateTime
 }
 
@@ -283,6 +293,7 @@ export interface TransactionFilters {
   recurring?: boolean
   /** Busca na descrição. */
   search?: string
+  person?: PersonParam
   /** Começa em 0. */
   page?: number
   /** 1 a 100 (padrão 20). */
@@ -304,6 +315,8 @@ export interface BillRequest {
   notes?: string
   /** Repete todo mês: ao pagar, a do próximo mês é criada. */
   monthly?: boolean
+  /** De quem é: id da pessoa ou SHARED (da casa). Ausente: quem lança; ao editar, não muda. */
+  person?: PersonParam
 }
 
 export interface Bill {
@@ -320,6 +333,8 @@ export interface Bill {
   paidAt?: ISODate
   /** Movimentação criada no pagamento. */
   transactionId?: UUID
+  /** De quem é, na conta família. Ausente = da casa. */
+  personId?: UUID
 }
 
 export interface BillSummary {
@@ -678,6 +693,8 @@ export interface ImportPreview {
 
 export interface ImportRequest {
   accountId: UUID
+  /** De quem são os lançamentos. Ausente: de quem é a conta. */
+  person?: PersonParam
   items: Array<{
     date: ISODate
     description: string

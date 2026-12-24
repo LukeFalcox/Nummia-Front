@@ -776,9 +776,53 @@ test('conta família: convite por link, quem lança aparece e a pessoa sai', asy
   await dialog.getByRole('button', { name: 'Salvar' }).click()
   await expect(dialog).toBeHidden()
 
-  // o dono vê o lançamento com o nome de quem lançou
+  // o dono vê de quem é o lançamento e separa os gastos de cada um
   await goTo('/movimentacoes', 'Movimentações')
-  await expect(page.getByText(/por Parceira/)).toBeVisible()
+  await expect(page.getByText(/^Parceira · /)).toBeVisible()
+  await page.getByRole('tab', { name: 'Só eu' }).click()
+  await expect(page.getByText('Feira E2E')).toBeHidden()
+  await page.getByRole('tab', { name: 'Parceira' }).click()
+  await expect(page.getByText('Feira E2E')).toBeVisible()
+  await expect(page.getByText('1 movimentação')).toBeVisible()
+
+  // a escolha vale também no relatório, na tela e no PDF
+  await goTo('/relatorios', 'Relatórios')
+  await expect(page.getByRole('tab', { name: 'Parceira' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(page.getByText('R$ 80,00').first()).toBeVisible()
+  const pdf = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Baixar PDF' }).click()
+  expect(readFileSync(await (await pdf).path(), 'latin1')).toContain('%PDF')
+
+  // contas a pagar: a da casa aparece só no filtro da casa
+  await goTo('/contas-a-pagar', 'Contas a pagar e receber')
+  await page.getByRole('button', { name: 'Nova conta' }).click()
+  const billForm = page.getByRole('dialog')
+  await billForm.getByLabel('Descrição').fill('Aluguel E2E')
+  await billForm.getByLabel('Valor (R$)').fill('900')
+  await billForm.getByLabel('De quem é').selectOption('SHARED')
+  await billForm.getByRole('button', { name: 'Salvar' }).click()
+  await expect(billForm).toBeHidden()
+  await expect(page.getByText('Aluguel E2E')).toBeHidden()
+  await page.getByRole('tab', { name: 'Da casa' }).click()
+  await expect(page.getByText('Aluguel E2E')).toBeVisible()
+
+  // cartões: o cartão passa a ser da outra pessoa
+  await page.getByRole('tab', { name: 'Todos' }).click()
+  await goTo('/contas', 'Contas e cartões')
+  await page.getByRole('button', { name: 'Ações de Carteira' }).click()
+  await page.getByRole('menuitem', { name: 'Editar' }).click()
+  await page
+    .getByRole('dialog')
+    .getByLabel('De quem é')
+    .selectOption({ label: 'Parceira' })
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByRole('tab', { name: 'Parceira' }).click()
+  await expect(page.getByText('Carteira', { exact: true })).toBeVisible()
+  await page.getByRole('tab', { name: 'Só eu' }).click()
+  await expect(page.getByText('Carteira', { exact: true })).toBeHidden()
 
   // ela sai e volta a ver só os próprios dados
   await p2.goto('/configuracoes')

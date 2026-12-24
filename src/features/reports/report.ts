@@ -4,12 +4,15 @@ import type {
   CategoryComparison,
   MonthlyTotal,
   PeriodComparison,
+  PersonParam,
   YearMonth,
 } from '#/api/types'
 import { formatCurrency, formatMonth, toYearMonth } from '#/lib/utils'
 
 export interface MonthReport {
   month: YearMonth
+  /** Só o que é desta pessoa ou da casa; ausente = todos. */
+  person?: PersonParam
   /** O mês ainda não acabou: comparar com o anterior inteiro favorece as quedas. */
   inProgress: boolean
   comparison: PeriodComparison
@@ -29,11 +32,14 @@ export interface MonthReport {
   isEmpty: boolean
 }
 
-export async function loadReport(month: YearMonth): Promise<MonthReport> {
+export async function loadReport(
+  month: YearMonth,
+  person?: PersonParam,
+): Promise<MonthReport> {
   const [comparison, anomalies, evolution] = await Promise.all([
-    analysisApi.comparison(month),
-    analysisApi.anomalies(month),
-    analysisApi.evolution(month, 12),
+    analysisApi.comparison(month, person),
+    analysisApi.anomalies(month, person),
+    analysisApi.evolution(month, 12, person),
   ])
   const currentMonth = toYearMonth(new Date())
   const inProgress = month === currentMonth
@@ -46,6 +52,7 @@ export async function loadReport(month: YearMonth): Promise<MonthReport> {
   )
   return {
     month,
+    person,
     inProgress,
     comparison,
     hasPrevious,
