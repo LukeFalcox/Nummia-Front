@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 
 export const SITE_URL = 'https://nummia.app.br'
 
-const DEFAULT_TITLE = 'Nummia — controle financeiro pessoal'
+const DEFAULT_TITLE = 'Nummia — controle financeiro para casais e famílias'
 const DEFAULT_DESCRIPTION =
-  'Organize contas, cartões, gastos e metas em um só lugar, com alertas antes de estourar o orçamento. Sem conectar o banco. Comece grátis.'
+  'Organize as contas da casa em um só lugar: cada um lança do seu celular e todo mundo vê o mesmo orçamento. Sem conectar o banco. Comece grátis.'
 
 interface PageMeta {
   /** Título da aba e das prévias em redes sociais. */

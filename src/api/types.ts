@@ -361,9 +361,9 @@ export interface Household {
   /** Dono e membros. */
   people: Array<HouseholdPerson>
   invites: Array<{ id: UUID; email: string; expiresAt: ISODateTime }>
-  /** Pessoas na conta, contando o dono. */
+  /** Pessoas que cabem na conta pelo plano do dono, contando com ele. */
   maxMembers: number
-  /** O dono é Premium (necessário para convidar). */
+  /** O dono é Premium. */
   premium: boolean
 }
 

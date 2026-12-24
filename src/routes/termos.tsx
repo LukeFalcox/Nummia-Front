@@ -105,13 +105,13 @@ const sections: Array<LegalSection> = [
         <ul>
           <li>
             <strong>Grátis:</strong> uso sem custo, com limites de quantidade
-            (contas, metas e perguntas mensais ao assistente) exibidos na página
-            Planos.
+            (contas, metas, pessoas na conta família e perguntas mensais ao
+            assistente) exibidos na página Planos.
           </li>
           <li>
-            <strong>Premium:</strong> assinatura mensal ou anual, sem esses
-            limites, pelos valores informados na página Planos no momento da
-            contratação.
+            <strong>Premium:</strong> assinatura mensal ou anual, com limites
+            maiores ou sem limites, pelos valores informados na página Planos no
+            momento da contratação.
           </li>
         </ul>
         <p>
