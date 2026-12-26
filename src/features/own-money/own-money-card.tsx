@@ -160,7 +160,7 @@ export function OwnMoneyCard({
                           ? s.type === 'EXPENSE'
                             ? 'Aplicação'
                             : 'Resgate'
-                          : 'Transferência com o seu nome'}
+                          : 'Transferência para você'}
                       </span>
                     </span>
                     <Money
