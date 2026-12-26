@@ -107,6 +107,51 @@ async function asset(event) {
   return response
 }
 
+/** Aviso enviado pelo back-end (com.devfalco.nummia.push.PushMessage). */
+self.addEventListener('push', (event) => {
+  let message = {}
+  try {
+    message = event.data?.json() ?? {}
+  } catch {
+    // Conteúdo inesperado: o navegador exige mostrar algo mesmo assim.
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'Nummia', {
+      body: message.body || 'Você tem um aviso novo.',
+      icon: '/icon-192.png',
+      badge: '/icon-notificacao.png',
+      lang: 'pt-BR',
+      tag: message.tag,
+      data: { url: message.url },
+    }),
+  )
+})
+
+/** Tocar no aviso abre a tela dele, na janela que já estiver aberta. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = new URL(
+    event.notification.data?.url || '/dashboard',
+    self.location.origin,
+  )
+  if (url.origin !== self.location.origin) return
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window' })
+      if (windows.length > 0) {
+        const client = windows.find((w) => w.focused) ?? windows[0]
+        await client.focus().catch(() => undefined)
+        client.postMessage({
+          type: 'nummia.abrir',
+          url: url.pathname + url.search,
+        })
+        return
+      }
+      await self.clients.openWindow(url.href)
+    })(),
+  )
+})
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (

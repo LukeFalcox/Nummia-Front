@@ -72,6 +72,10 @@ const INSTALL_FAQ: Array<FaqItem> = [
     a: 'No Android, sim. No app do banco, exporte o extrato em OFX ou CSV, toque em Compartilhar e escolha o Nummia. Você só confere os lançamentos antes de confirmar. No iPhone, envie o arquivo em Movimentações, no botão Importar extrato.',
   },
   {
+    q: 'Recebo notificações no celular?',
+    a: 'Sim, se você ativar em Configurações, em Notificações neste aparelho. Chegam avisos de contas a vencer, limites e metas, mesmo com o app fechado. No iPhone é preciso instalar o app antes.',
+  },
+  {
     q: 'Como desinstalo?',
     a: 'Do mesmo jeito que qualquer aplicativo do aparelho. A sua conta e os seus dados continuam guardados.',
   },

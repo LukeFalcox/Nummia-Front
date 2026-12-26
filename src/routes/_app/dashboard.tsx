@@ -43,6 +43,7 @@ import {
 import { PersonFilter } from '#/features/household/person-filter'
 import { InstallCard } from '#/features/install/install-card'
 import { GettingStarted } from '#/features/onboarding/getting-started'
+import { PushInvite } from '#/features/push/push-card'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
 import { useAsync } from '#/hooks/use-async'
 import { prefetch } from '#/lib/query-cache'
@@ -218,6 +219,7 @@ function DashboardPage() {
             </>
           )}
           <InstallCard />
+          {user && <PushInvite userId={user.id} />}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               title="Saldo total"

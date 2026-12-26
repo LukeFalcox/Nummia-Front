@@ -280,6 +280,9 @@ export function apiFieldErrors(error: unknown): Record<string, string> {
   return problem(error)?.errors ?? {}
 }
 
+/** O erro veio de uma chamada à API (e não do navegador). */
+export const isApiError = (error: unknown) => axios.isAxiosError(error)
+
 export function apiErrorStatus(error: unknown): number | undefined {
   return axios.isAxiosError(error) ? error.response?.status : undefined
 }
@@ -673,6 +676,19 @@ export const notificationApi = {
       .patch<{ updated: number }>('/notifications/read-all')
       .then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/notifications/${id}`),
+}
+
+/** Notificações no aparelho (Web Push). */
+export const pushApi = {
+  key: () =>
+    http.get<{ publicKey: string }>('/push/key').then((r) => r.data.publicKey),
+  subscribe: (body: { endpoint: string; p256dh: string; auth: string }) =>
+    http.post<void>('/push/subscriptions', body),
+  unsubscribe: (endpoint: string) =>
+    http.post<void>('/push/subscriptions/remove', { endpoint }),
+  /** Manda um aviso de teste e devolve quantos aparelhos receberam. */
+  test: () =>
+    http.post<{ sent: number }>('/push/test', {}).then((r) => r.data.sent),
 }
 
 /** Motivos da pesquisa "por que você usa o Nummia" (códigos do back). */

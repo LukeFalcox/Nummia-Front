@@ -17,6 +17,7 @@ import {
   takePendingInvite,
 } from '#/features/household/pending-invite'
 import { hasSharedStatement } from '#/features/import/shared-statement'
+import { refreshPush } from '#/features/push/push'
 import {
   savePendingReport,
   takePendingReport,
@@ -48,6 +49,7 @@ export const Route = createFileRoute('/_app')({
 function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
+  const router = useRouter()
   useEffect(() => {
     const invite = takePendingInvite()
     const report = takePendingReport()
@@ -60,8 +62,21 @@ function AppLayout() {
       })
     // só ao entrar na área logada
   }, [])
+  useEffect(() => {
+    const userId = authStore.getUser()?.id
+    if (userId) refreshPush(userId)
+  }, [])
+  // Tocou numa notificação com o app já aberto: o service worker manda a tela.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const open = (event: MessageEvent<{ type?: string; url?: string }>) => {
+      if (event.data.type === 'nummia.abrir' && event.data.url)
+        router.history.push(event.data.url)
+    }
+    navigator.serviceWorker.addEventListener('message', open)
+    return () => navigator.serviceWorker.removeEventListener('message', open)
+  }, [router])
   // Com a tela aberta, baixa o código das outras: trocar de tela não espera a rede.
-  const router = useRouter()
   useEffect(() => {
     const connection = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
