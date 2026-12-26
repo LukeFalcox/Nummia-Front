@@ -613,6 +613,7 @@ export type NotificationType =
   | 'BILL_DUE'
   | 'GOAL_AUTO_CONTRIBUTION'
   | 'MONTHLY_SUMMARY'
+  | 'B3_IMPORT_REMINDER'
   | 'INSIGHT'
 
 export interface Notification {
@@ -803,6 +804,14 @@ export interface InvestmentIncome {
   last12Months: number
   months: Array<{ month: string; amount: number }>
   assets: Array<AssetIncome>
+  /** Estimativa dos próximos meses; vazia sem base, ausente em servidor antigo. */
+  forecast?: Array<IncomeForecast>
+}
+
+export interface IncomeForecast {
+  month: string
+  amount: number
+  assets: Array<{ ticker: string; amount: number }>
 }
 
 /** Status do item na Pluggy. */

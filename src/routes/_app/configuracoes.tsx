@@ -172,8 +172,8 @@ function ProfileCard() {
               <div>
                 <Label htmlFor="notifications">Notificações</Label>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Alertas de orçamento, metas, despesas recorrentes e resumo
-                  mensal.
+                  Alertas de orçamento, metas, despesas recorrentes, resumo
+                  mensal e lembrete da B3.
                 </p>
               </div>
               <Switch

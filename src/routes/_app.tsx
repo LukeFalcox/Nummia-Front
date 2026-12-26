@@ -16,11 +16,9 @@ import {
   takePendingInvite,
 } from '#/features/household/pending-invite'
 import { hasSharedStatement } from '#/features/import/shared-statement'
-import {
-  savePendingReport,
-  takePendingReport,
-} from '#/features/reports/pending-report'
 import { usePageMeta } from '#/lib/seo'
+
+import { savePendingLink, takePendingLink } from '#/features/auth/pending-link'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ location }) => {
@@ -28,8 +26,8 @@ export const Route = createFileRoute('/_app')({
       // Convite da conta família aberto sem login: volta a ele depois de entrar.
       if (location.pathname.startsWith('/convite/'))
         savePendingInvite(location.pathname)
-      // Link do resumo mensal por e-mail: volta ao relatório depois de entrar.
-      if (location.pathname === '/relatorios') savePendingReport(location.href)
+      // Link do resumo mensal ou do lembrete da B3: volta à tela depois de entrar.
+      savePendingLink(location.href)
       throw redirect({
         to: location.pathname.startsWith('/convite/') ? '/cadastro' : '/login',
       })
@@ -49,9 +47,9 @@ function AppLayout() {
   const navigate = useNavigate()
   useEffect(() => {
     const invite = takePendingInvite()
-    const report = takePendingReport()
+    const link = takePendingLink()
     if (invite && invite !== pathname) void navigate({ to: invite })
-    else if (report) void navigate({ to: '/relatorios', search: report })
+    else if (link) void navigate(link)
     // Extrato compartilhado antes do login: continua a importação depois de entrar.
     else if (pathname !== '/movimentacoes')
       void hasSharedStatement().then((shared) => {

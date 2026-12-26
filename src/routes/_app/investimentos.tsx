@@ -88,6 +88,9 @@ import {
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/investimentos')({
+  // O lembrete por e-mail já abre a importação: /investimentos?importar=b3
+  validateSearch: (search: Record<string, unknown>): { importar?: 'b3' } =>
+    search.importar === 'b3' ? { importar: 'b3' } : {},
   component: InvestmentsPage,
 })
 
@@ -889,7 +892,8 @@ function InvestmentsPage() {
     open: false,
   })
   const [busy, setBusy] = useState<string | null>(null)
-  const [b3Open, setB3Open] = useState(false)
+  const { importar } = Route.useSearch()
+  const [b3Open, setB3Open] = useState(importar === 'b3')
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
