@@ -286,7 +286,7 @@ export interface Transaction {
   createdAt: ISODateTime
 }
 
-/** Lançamento que hoje conta como receita ou despesa, mas parece dinheiro próprio. */
+/** Lançamento que hoje conta como receita ou despesa, mas parece dinheiro próprio ou crédito do cartão. */
 export interface OwnMoneySuggestion {
   id: UUID
   date: ISODate
@@ -294,7 +294,7 @@ export interface OwnMoneySuggestion {
   amount: number
   type: Extract<TransactionType, 'INCOME' | 'EXPENSE'>
   accountName: string
-  reason: 'INVESTMENT' | 'OWN_TRANSFER'
+  reason: 'INVESTMENT' | 'OWN_TRANSFER' | 'CARD_CREDIT'
 }
 
 export interface TransactionFilters {

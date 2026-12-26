@@ -341,7 +341,7 @@ function DashboardPage() {
                               {t.type === 'TRANSFER'
                                 ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
                                 : t.ownMoney
-                                  ? 'Dinheiro seu, fora dos totais'
+                                  ? 'Fora dos totais'
                                   : t.category?.name}{' '}
                               · {formatDate(t.date)}
                               {people.length > 0 &&

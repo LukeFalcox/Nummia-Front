@@ -386,14 +386,14 @@ export function ImportStatementDialog({
                               <input
                                 type="checkbox"
                                 className="mt-0.5 size-3.5 shrink-0 accent-primary"
-                                aria-label={`${r.description} é dinheiro meu`}
+                                aria-label={`${r.description} fica fora dos totais`}
                                 disabled={!r.selected}
                                 checked={!!r.ownMoney}
                                 onChange={(e) =>
                                   update(r.key, { ownMoney: e.target.checked })
                                 }
                               />
-                              Dinheiro meu: não conta como{' '}
+                              Fora dos totais: não conta como{' '}
                               {r.type === 'EXPENSE' ? 'despesa' : 'receita'}
                             </label>
                           )}

@@ -53,18 +53,59 @@ test('importar extrato: aplicação e envio para a corretora ficam fora das desp
     ),
   })
   await dialog.getByRole('button', { name: 'Ler extrato' }).click()
-  await expect(dialog.getByLabel('Aplicação RDB é dinheiro meu')).toBeChecked()
   await expect(
-    dialog.getByLabel(/ANA MARIA TESTE.* é dinheiro meu/),
+    dialog.getByLabel('Aplicação RDB fica fora dos totais'),
   ).toBeChecked()
-  await expect(dialog.getByText('Dinheiro meu: não conta')).toHaveCount(2)
+  await expect(
+    dialog.getByLabel(/ANA MARIA TESTE.* fica fora dos totais/),
+  ).toBeChecked()
+  await expect(dialog.getByText('Fora dos totais: não conta')).toHaveCount(2)
   await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click()
   await expect(dialog).toBeHidden()
 
   await expect(expenses(page)).toContainText('150,00')
-  await expect(page.getByText(/Dinheiro seu, fora dos totais/)).toHaveCount(2)
+  await expect(page.getByText(/Fora dos totais/)).toHaveCount(2)
   await page.goto('/dashboard')
   await expect(page.getByText(/Fora desse valor: R\$\s3\.000,00/)).toBeVisible()
+})
+
+test('criptomoedas e Pix no crédito ficam fora dos totais', async ({
+  page,
+}) => {
+  await signUp(page, 'cripto')
+  await page.goto('/movimentacoes')
+  await addTransaction(page, 'Mercado Central', '150,00')
+  await addTransaction(page, 'Compra de criptomoedas', '80,00')
+  await expect(expenses(page)).toContainText('230,00')
+  await page.getByRole('button', { name: 'Conferir' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Tirar 1 dos totais' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(expenses(page)).toContainText('150,00')
+
+  await page.getByRole('button', { name: 'Importar extrato' }).click()
+  await dialog.getByLabel('Arquivo do extrato').setInputFiles({
+    name: 'extrato.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      [
+        'Data;Descrição;Valor',
+        `${today};Salário;1.000,00`,
+        `${today};Valor adicionado na conta por cartão de crédito;60,00`,
+      ].join('\n'),
+      'utf-8',
+    ),
+  })
+  await dialog.getByRole('button', { name: 'Ler extrato' }).click()
+  await expect(
+    dialog.getByLabel(/cartão de crédito fica fora dos totais/),
+  ).toBeChecked()
+  await dialog.getByRole('button', { name: 'Importar 2 lançamentos' }).click()
+  await expect(dialog).toBeHidden()
+  const income = page.locator('[data-slot=card]', {
+    hasText: 'Receitas do mês',
+  })
+  await expect(income).toContainText('1.000,00')
 })
 
 test('lançamentos antigos só saem das despesas depois da confirmação', async ({
@@ -94,7 +135,7 @@ test('lançamentos antigos só saem das despesas depois da confirmação', async
 
   // dá para mudar de ideia editando o lançamento
   await page.getByText('Pix enviado - Ana Maria Teste - Banco X').click()
-  await dialog.getByLabel(/Dinheiro meu que só mudou de lugar/).click()
+  await dialog.getByLabel(/Deixar fora das receitas e despesas/).click()
   await dialog.getByRole('button', { name: 'Salvar' }).click()
   await expect(dialog).toBeHidden()
   await expect(expenses(page)).toContainText('150,00')

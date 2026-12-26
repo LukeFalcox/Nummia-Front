@@ -404,7 +404,7 @@ function TransactionsPage() {
                         `${personLabel(people, t.personId)} · `}
                       {t.type === 'TRANSFER'
                         ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
-                        : `${t.ownMoney ? 'Dinheiro seu, fora dos totais' : (t.category?.name ?? '')} · ${t.account.name}`}
+                        : `${t.ownMoney ? 'Fora dos totais' : (t.category?.name ?? '')} · ${t.account.name}`}
                       {authorText(t)}
                     </p>
                   </button>
