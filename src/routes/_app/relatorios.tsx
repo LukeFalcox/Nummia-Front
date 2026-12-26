@@ -12,6 +12,7 @@ import { CashFlowChart } from '#/components/charts/cash-flow-chart'
 import { FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
+import { FitValue, longAmountClass } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -47,6 +48,7 @@ import { useAsync } from '#/hooks/use-async'
 import { downloadFile } from '#/lib/download'
 import { reportError } from '#/lib/monitoring'
 import {
+  cn,
   formatCurrency,
   formatDate,
   formatMonth,
@@ -216,9 +218,7 @@ function Report({ report }: { report: MonthReport }) {
               <CardDescription>{total.label}</CardDescription>
             </CardHeader>
             <CardContent className="px-5">
-              <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                {total.value}
-              </p>
+              <FitValue textClassName="tracking-tight">{total.value}</FitValue>
               {total.hint && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   {total.hint}
@@ -301,8 +301,13 @@ function Report({ report }: { report: MonthReport }) {
                           {a.categoryName} · {formatDate(a.date)}
                         </p>
                       </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium tabular-nums">
+                      <div className="shrink-0 text-right">
+                        <p
+                          className={cn(
+                            'text-sm font-medium tabular-nums',
+                            longAmountClass(a.amount),
+                          )}
+                        >
                           {formatCurrency(a.amount)}
                         </p>
                         <p className="text-xs text-muted-foreground tabular-nums">
@@ -351,17 +356,22 @@ function ChangeList({ categories }: { categories: Array<CategoryComparison> }) {
       {categories.map((c) => (
         <li
           key={c.categoryId}
-          className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0"
         >
           <CategoryDot color={c.color} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-36">
             <p className="truncate text-sm font-medium">{c.name}</p>
             <p className="text-xs text-muted-foreground tabular-nums">
               de {formatCurrency(c.previous)} para {formatCurrency(c.current)}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-sm font-medium whitespace-nowrap tabular-nums">
+          <div className="ml-auto flex flex-col items-end gap-1">
+            <span
+              className={cn(
+                'text-sm font-medium whitespace-nowrap tabular-nums',
+                longAmountClass(c.difference),
+              )}
+            >
               {c.difference > 0 ? '+ ' : '− '}
               {formatCurrency(Math.abs(c.difference))}
             </span>
@@ -382,8 +392,8 @@ function CategoryBars({ report }: { report: MonthReport }) {
     <ul className="space-y-3">
       {spent.map((c) => (
         <li key={c.categoryId} className="space-y-1.5">
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="truncate">{c.name}</span>
+          <div className="flex flex-wrap justify-between gap-x-3 text-sm">
+            <span className="max-w-full truncate">{c.name}</span>
             <span className="whitespace-nowrap tabular-nums">
               {formatCurrency(c.current)}{' '}
               <span className="text-muted-foreground">
@@ -423,7 +433,7 @@ function EvolutionCard({ report }: { report: MonthReport }) {
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="-ml-4">
+        <div className="-ml-4 max-sm:-ml-2">
           <CashFlowChart data={report.evolution} />
         </div>
         <details className="text-sm">

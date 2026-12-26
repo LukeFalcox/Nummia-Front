@@ -24,6 +24,16 @@ export function formatCompactCurrency(value: number) {
   }).format(value)
 }
 
+/** Para espaços mínimos, como o dia do calendário: 950, "1,5k", "18k", "2,3M". */
+export function formatTinyAmount(value: number) {
+  const short = (n: number) =>
+    n.toLocaleString('pt-BR', { maximumFractionDigits: n < 9.95 ? 1 : 0 })
+  if (value < 999.5) return short(Math.round(value))
+  if (value < 999_500) return `${short(value / 1e3)}k`
+  if (value < 999_500_000) return `${short(value / 1e6)}M`
+  return `${short(value / 1e9)}B`
+}
+
 /** A API envia percentuais de 0 a 100 (ex.: 85.5 = 85,5%). */
 export function formatPercent(value: number, digits = 0) {
   return `${value.toLocaleString('pt-BR', { maximumFractionDigits: digits })}%`

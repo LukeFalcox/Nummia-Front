@@ -88,7 +88,10 @@ export function TwoFactorCard() {
           </>
         ) : (
           <div>
-            <Button onClick={() => setDialog('enable')}>
+            <Button
+              className="h-auto min-h-9 max-w-full whitespace-normal"
+              onClick={() => setDialog('enable')}
+            >
               <ShieldCheck /> Ativar verificação em duas etapas
             </Button>
           </div>

@@ -16,7 +16,7 @@ import { CategoryIcon } from '#/components/category-icon'
 import { PageHeader } from '#/components/layout/page-header'
 import { severityStyle } from '#/components/layout/notifications-bell'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { Money } from '#/components/money'
+import { FitValue, Money } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
 import { TransactionFormDialog } from '#/components/transactions/transaction-form-dialog'
 import { Button } from '#/components/ui/button'
@@ -124,9 +124,7 @@ function StatCard({
         </CardAction>
       </CardHeader>
       <CardContent className="px-5">
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">
-          {value}
-        </p>
+        <FitValue textClassName="tracking-tight">{value}</FitValue>
         {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
@@ -253,7 +251,7 @@ function DashboardPage() {
               <CardHeader>
                 <CardTitle>Receitas × despesas</CardTitle>
                 <CardDescription>Evolução dos últimos 6 meses</CardDescription>
-                <CardAction className="flex gap-4 text-xs text-muted-foreground">
+                <CardAction className="flex gap-4 text-xs text-muted-foreground max-sm:flex-col max-sm:gap-1">
                   <span className="flex items-center gap-1.5">
                     <span className="size-2 rounded-full bg-income" />
                     Receitas
@@ -264,7 +262,7 @@ function DashboardPage() {
                   </span>
                 </CardAction>
               </CardHeader>
-              <CardContent className="pl-2">
+              <CardContent className="pl-2 max-sm:pl-2">
                 <Suspense fallback={<div className="h-[280px]" />}>
                   <CashFlowChart data={data.dashboard.monthlyEvolution} />
                 </Suspense>
@@ -323,24 +321,26 @@ function DashboardPage() {
                             t.type === 'TRANSFER' ? ArrowLeftRight : undefined
                           }
                         />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">
-                            {t.description}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {t.type === 'TRANSFER'
-                              ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
-                              : t.category?.name}{' '}
-                            · {formatDate(t.date)}
-                            {people.length > 0 &&
-                              ` · ${personLabel(people, t.personId)}`}
-                          </p>
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                          <div className="min-w-0 flex-1 basis-20">
+                            <p className="truncate text-sm font-medium">
+                              {t.description}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {t.type === 'TRANSFER'
+                                ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
+                                : t.category?.name}{' '}
+                              · {formatDate(t.date)}
+                              {people.length > 0 &&
+                                ` · ${personLabel(people, t.personId)}`}
+                            </p>
+                          </div>
+                          <Money
+                            value={t.amount}
+                            type={t.type}
+                            className="ml-auto text-sm"
+                          />
                         </div>
-                        <Money
-                          value={t.amount}
-                          type={t.type}
-                          className="text-sm"
-                        />
                       </li>
                     ))}
                   </ul>
@@ -417,8 +417,8 @@ function DashboardPage() {
                     .slice(0, 5)
                     .map((b) => (
                       <div key={b.id} className="space-y-1.5">
-                        <div className="flex justify-between gap-2 text-sm">
-                          <span className="truncate font-medium">
+                        <div className="flex flex-wrap justify-between gap-x-2 text-sm">
+                          <span className="max-w-full truncate font-medium">
                             {b.categoryName}
                           </span>
                           <span className="text-xs text-muted-foreground tabular-nums">

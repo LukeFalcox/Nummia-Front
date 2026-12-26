@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { accountApi } from '#/api/api'
 import type { Account, Invoice, Transaction, YearMonth } from '#/api/types'
 import { ErrorState } from '#/components/layout/states'
-import { Money } from '#/components/money'
+import { FitValue, Money } from '#/components/money'
 import { Badge } from '#/components/ui/badge'
 import {
   Dialog,
@@ -143,7 +143,12 @@ export function InvoiceDialog({
                       {formatMonth(i.month, 'short')}
                     </span>
                     <span className="tabular-nums text-muted-foreground">
-                      {Math.round(i.total).toLocaleString('pt-BR')}
+                      {i.total >= 1_000_000
+                        ? i.total.toLocaleString('pt-BR', {
+                            notation: 'compact',
+                            maximumFractionDigits: 1,
+                          })
+                        : Math.round(i.total).toLocaleString('pt-BR')}
                     </span>
                   </button>
                 )
@@ -183,9 +188,9 @@ export function InvoiceDialog({
                     : ''}
                 </p>
               </div>
-              <p className="text-2xl font-semibold tabular-nums">
+              <FitValue className="flex-1 basis-40 sm:text-right">
                 {formatCurrency(invoice.total)}
-              </p>
+              </FitValue>
             </div>
             {owners.length > 1 && (
               <div

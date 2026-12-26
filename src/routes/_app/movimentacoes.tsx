@@ -27,7 +27,7 @@ import type { Transaction, TransactionType } from '#/api/types'
 import { CategoryIcon } from '#/components/category-icon'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { Money } from '#/components/money'
+import { FitValue, Money } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
 import { TransactionFormDialog } from '#/components/transactions/transaction-form-dialog'
 import { Button } from '#/components/ui/button'
@@ -280,7 +280,7 @@ function TransactionsPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
         {[
           {
             label: 'Receitas do mês',
@@ -294,13 +294,20 @@ function TransactionsPage() {
           },
           { label: 'Resultado', value: totals.data?.result, className: '' },
         ].map((item) => (
-          <Card key={item.label} className="gap-1 px-4 py-4">
-            <p className="text-xs text-muted-foreground">{item.label}</p>
-            <p
-              className={`text-base font-semibold tabular-nums sm:text-lg ${item.className}`}
+          <Card
+            key={item.label}
+            className="gap-1 px-4 py-4 max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:py-3"
+          >
+            <p className="shrink-0 text-xs text-muted-foreground">
+              {item.label}
+            </p>
+            <FitValue
+              size={1.125}
+              className="max-sm:flex-1 max-sm:text-right"
+              textClassName={item.className}
             >
               {item.value === undefined ? '—' : formatCurrency(item.value)}
-            </p>
+            </FitValue>
           </Card>
         ))}
       </div>
@@ -364,46 +371,49 @@ function TransactionsPage() {
                   color={t.category?.color}
                   fallback={t.type === 'TRANSFER' ? ArrowLeftRight : undefined}
                 />
-                <button
-                  type="button"
-                  className="min-w-0 flex-1 text-left"
-                  onClick={() => setEditing(t)}
-                >
-                  <p className="flex items-center gap-1.5 truncate text-sm font-medium">
-                    {t.description}
-                    {t.recurring && (
-                      <span
-                        title={
-                          t.nextOccurrence
-                            ? `Recorrente: próximo lançamento em ${formatDate(t.nextOccurrence)}`
-                            : 'Recorrente'
-                        }
-                        className="inline-flex"
-                      >
-                        <Repeat
-                          className="size-3.5 shrink-0 text-muted-foreground"
-                          aria-label="Recorrente"
-                        />
-                      </span>
-                    )}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {people.length > 0 &&
-                      `${personLabel(people, t.personId)} · `}
-                    {t.type === 'TRANSFER'
-                      ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
-                      : `${t.category?.name ?? ''} · ${t.account.name}`}
-                    {authorText(t)}
-                  </p>
-                </button>
-                <span className="hidden w-20 text-right text-xs text-muted-foreground sm:block">
-                  {formatDate(t.date, { day: '2-digit', month: '2-digit' })}
-                </span>
-                <Money
-                  value={t.amount}
-                  type={t.type}
-                  className="text-right text-sm sm:w-32"
-                />
+                {/* Se o valor não cabe ao lado da descrição, desce para a linha de baixo. */}
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 basis-20 text-left"
+                    onClick={() => setEditing(t)}
+                  >
+                    <p className="flex items-center gap-1.5 text-sm font-medium">
+                      <span className="truncate">{t.description}</span>
+                      {t.recurring && (
+                        <span
+                          title={
+                            t.nextOccurrence
+                              ? `Recorrente: próximo lançamento em ${formatDate(t.nextOccurrence)}`
+                              : 'Recorrente'
+                          }
+                          className="inline-flex shrink-0"
+                        >
+                          <Repeat
+                            className="size-3.5 shrink-0 text-muted-foreground"
+                            aria-label="Recorrente"
+                          />
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {people.length > 0 &&
+                        `${personLabel(people, t.personId)} · `}
+                      {t.type === 'TRANSFER'
+                        ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
+                        : `${t.category?.name ?? ''} · ${t.account.name}`}
+                      {authorText(t)}
+                    </p>
+                  </button>
+                  <span className="hidden w-20 text-right text-xs text-muted-foreground sm:block">
+                    {formatDate(t.date, { day: '2-digit', month: '2-digit' })}
+                  </span>
+                  <Money
+                    value={t.amount}
+                    type={t.type}
+                    className="ml-auto text-right text-sm sm:min-w-32"
+                  />
+                </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
