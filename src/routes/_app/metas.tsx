@@ -495,7 +495,7 @@ function HistoryDialog({
                 </div>
                 <span
                   className={cn(
-                    'font-medium tabular-nums',
+                    'shrink-0 font-medium tabular-nums',
                     c.amount >= 0 ? 'text-income' : 'text-expense',
                   )}
                 >
@@ -551,7 +551,7 @@ function PassiveIncomeProgress({ goal, color }: { goal: Goal; color: string }) {
               {formatPercent(progress)}
             </span>
           </div>
-          <div className="flex justify-between text-sm">
+          <div className="flex flex-wrap justify-between gap-x-3 text-sm">
             <span className="font-medium tabular-nums">
               {formatCurrency(income)}
             </span>
@@ -606,8 +606,8 @@ function GoalCard({
             className="size-10"
           />
           <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 truncate">
-              {goal.name}
+            <CardTitle className="flex items-center gap-2">
+              <span className="truncate leading-tight">{goal.name}</span>
               {goal.status !== 'ACTIVE' && (
                 <Badge
                   variant={goal.status === 'COMPLETED' ? 'income' : 'outline'}
@@ -690,7 +690,7 @@ function GoalCard({
             {formatPercent(goal.progressPercentage)}
           </span>
         </div>
-        <div className="flex justify-between text-sm">
+        <div className="flex flex-wrap justify-between gap-x-3 text-sm">
           <span className="font-medium tabular-nums">
             {formatCurrency(goal.currentAmount)}
           </span>
@@ -714,7 +714,7 @@ function GoalCard({
         </p>
         {goal.status === 'ACTIVE' && goal.autoAmount && goal.nextAutoDate && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Repeat className="size-3.5" />
+            <Repeat className="size-3.5 shrink-0" />
             Aporte automático de {formatCurrency(goal.autoAmount)} todo dia{' '}
             {goal.autoDay}. Próximo em {formatDate(goal.nextAutoDate)}.
           </p>

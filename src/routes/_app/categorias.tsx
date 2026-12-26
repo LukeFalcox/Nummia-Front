@@ -468,9 +468,12 @@ function CategoriesPage() {
                       budgetApi.copy(shiftYearMonth(month, -1), month),
                     )
                   }
+                  aria-label="Copiar do mês anterior"
                   title="Copia os limites do mês anterior para as categorias que ainda não têm orçamento"
                 >
-                  <Copy /> Copiar do mês anterior
+                  <Copy />
+                  <span className="sm:hidden">Copiar</span>
+                  <span className="max-sm:hidden">Copiar do mês anterior</span>
                 </Button>
               </CardAction>
             </CardHeader>
@@ -578,7 +581,7 @@ function CategoriesPage() {
                           ) : budget ? (
                             <button
                               type="button"
-                              className="text-xs text-muted-foreground tabular-nums hover:text-foreground"
+                              className="text-left text-xs text-muted-foreground tabular-nums hover:text-foreground"
                               onClick={() => setEditingLimit(category.id)}
                             >
                               {formatCurrency(budget.spent)} de{' '}

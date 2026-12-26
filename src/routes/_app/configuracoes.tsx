@@ -395,7 +395,7 @@ function SettingsPage() {
                   aria-pressed={theme === value}
                   onClick={() => setTheme(value)}
                   className={cn(
-                    'flex flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors hover:bg-accent',
+                    'flex flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors max-sm:px-1 hover:bg-accent',
                     theme === value &&
                       'border-primary bg-accent text-accent-foreground',
                   )}

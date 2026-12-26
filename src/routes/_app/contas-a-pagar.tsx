@@ -23,7 +23,7 @@ import type { Account, Bill, BillRequest, Category } from '#/api/types'
 import { Field, FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { Money } from '#/components/money'
+import { FitValue, Money } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -58,6 +58,7 @@ import {
   cn,
   formatCurrency,
   formatDate,
+  formatTinyAmount,
   parseAmount,
   parseISODate,
   todayISO,
@@ -254,14 +255,12 @@ function SummaryCard({
   className?: string
 }) {
   return (
-    <Card className="gap-1 px-6 py-5">
+    <Card className="gap-1 px-6 py-5 max-sm:px-4">
       <p className="text-sm text-muted-foreground">{label}</p>
       {value === undefined ? (
         <Skeleton className="h-8 w-28" />
       ) : (
-        <p className={cn('text-2xl font-semibold tabular-nums', className)}>
-          {formatCurrency(value)}
-        </p>
+        <FitValue textClassName={className}>{formatCurrency(value)}</FitValue>
       )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </Card>
@@ -295,14 +294,14 @@ function BillRow({
           {formatDate(b.dueDate, { month: 'short' }).replace('.', '')}
         </p>
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-8rem)]">
         <p
           className={cn(
-            'flex items-center gap-1.5 truncate text-sm font-medium',
+            'flex items-center gap-1.5 text-sm font-medium',
             paid && 'text-muted-foreground line-through',
           )}
         >
-          {b.description}
+          <span className="truncate">{b.description}</span>
           {b.monthly && (
             <Repeat
               className="size-3.5 shrink-0 text-muted-foreground"
@@ -323,16 +322,24 @@ function BillRow({
             .join(' · ')}
         </p>
       </div>
-      <Badge variant="outline" className={statusInfo[b.status].className}>
+      <Badge
+        variant="outline"
+        className={cn(statusInfo[b.status].className, 'max-sm:order-1')}
+      >
         {statusLabel(b)}
       </Badge>
       <Money
         value={b.amount}
         type={b.type}
-        className="w-28 text-right text-sm"
+        className="text-right text-sm max-sm:order-1 max-sm:flex-1 sm:min-w-28"
       />
       {!paid ? (
-        <Button size="sm" variant="outline" onClick={() => onPay(b)}>
+        <Button
+          size="sm"
+          variant="outline"
+          className="max-sm:order-1 max-sm:ml-auto"
+          onClick={() => onPay(b)}
+        >
           <CheckCircle2 /> {b.type === 'INCOME' ? 'Receber' : 'Pagar'}
         </Button>
       ) : (
@@ -434,7 +441,7 @@ function BillsCalendar({
               role="gridcell"
               aria-label={`Dia ${day}`}
               className={cn(
-                'min-h-20 rounded-md border p-1 text-left',
+                'min-h-20 rounded-md border p-1 text-left max-sm:p-0.5',
                 iso === today && 'border-primary',
               )}
             >
@@ -447,7 +454,7 @@ function BillsCalendar({
                     onClick={() => onSelect(b)}
                     title={`${b.description}: ${formatCurrency(b.amount)} (${statusLabel(b)})`}
                     className={cn(
-                      'block w-full truncate rounded px-1 py-0.5 text-left text-[11px] leading-tight',
+                      'block w-full truncate rounded px-1 py-0.5 text-left text-[11px] leading-tight max-sm:px-0.5 max-sm:text-clip max-sm:text-[10px]',
                       b.status === 'PAID'
                         ? 'bg-muted text-muted-foreground line-through'
                         : b.status === 'OVERDUE'
@@ -458,7 +465,12 @@ function BillsCalendar({
                     )}
                   >
                     <span className="hidden sm:inline">{b.description} · </span>
-                    {Math.round(b.amount).toLocaleString('pt-BR')}
+                    <span className="sm:hidden">
+                      {formatTinyAmount(b.amount)}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {Math.round(b.amount).toLocaleString('pt-BR')}
+                    </span>
                   </button>
                 ))}
               </div>

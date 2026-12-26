@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ImageDown, RefreshCw, Save } from 'lucide-react'
 import { wakeServer } from '#/api/server-wakeup'
 import { FormError } from '#/components/form'
+import { FitValue } from '#/components/money'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { authStore } from '#/features/auth/auth-store'
@@ -196,11 +197,15 @@ function Report({ report, file, onReset }: Result & { onReset: () => void }) {
     <div className="space-y-4">
       <Card className="shadow-lg">
         <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+          <div className="min-w-0 sm:flex-1">
             <p className="text-sm text-muted-foreground">Você gastou</p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
+            <FitValue
+              size={2.25}
+              className="mt-1"
+              textClassName="leading-tight tracking-tight"
+            >
               {money(report.expenseCents)}
-            </p>
+            </FitValue>
             <p className="mt-2 text-sm text-muted-foreground">
               em {report.expenseCount}{' '}
               {report.expenseCount === 1 ? 'lançamento' : 'lançamentos'}
@@ -239,7 +244,7 @@ function Report({ report, file, onReset }: Result & { onReset: () => void }) {
               <ul className="space-y-4">
                 {report.categories.map((c) => (
                   <li key={c.name}>
-                    <div className="flex justify-between gap-3 text-sm">
+                    <div className="flex flex-wrap justify-between gap-x-3 text-sm">
                       <span className="font-medium">{c.name}</span>
                       <span className="text-muted-foreground tabular-nums">
                         {money(c.cents)} · {formatPercent(c.percentage)}
