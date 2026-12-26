@@ -3,6 +3,15 @@
  * cada mês (o último ainda não rendeu). Taxas em % ao ano; prazo em meses.
  */
 
+/** Taxas de mercado em % ao ano, usadas nas calculadoras e no relatório. Atualize todas juntas. */
+export const MARKET = {
+  date: 'dezembro de 2026',
+  selic: 13.75,
+  cdi: 13.65,
+  /** IPCA de 12 meses. */
+  inflation: 4.82,
+}
+
 export interface Plan {
   initial: number
   monthly: number

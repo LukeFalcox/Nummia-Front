@@ -45,3 +45,52 @@ export function monthsBetween(from: Date, to: Date) {
     from.getMonth()
   return to.getDate() < from.getDate() ? months - 1 : months
 }
+
+export const MAX_RATE = 5
+
+/** Quanto a carteira paga de proventos por mês hoje, em % do que está investido. */
+export function portfolioRate(
+  passiveIncome: number | undefined,
+  balance: number,
+) {
+  if (!passiveIncome || balance <= 0) return undefined
+  const rate = (passiveIncome / balance) * 100
+  return rate <= MAX_RATE ? Math.round(rate * 100) / 100 : undefined
+}
+
+export function duration(months: number) {
+  const years = Math.floor(months / 12)
+  const rest = months % 12
+  return [
+    years > 0 && `${years} ${years === 1 ? 'ano' : 'anos'}`,
+    rest > 0 && `${rest} ${rest === 1 ? 'mês' : 'meses'}`,
+  ]
+    .filter(Boolean)
+    .join(' e ')
+}
+
+/** O que a pessoa informou nas simulações da meta. Fica só no aparelho. */
+export interface SavedPlan {
+  monthly?: string
+  birth?: string
+}
+
+const storageKey = (goalId: string) => `nummia.simulator.${goalId}`
+
+export function loadPlan(goalId: string): SavedPlan {
+  try {
+    return JSON.parse(
+      localStorage.getItem(storageKey(goalId)) ?? '{}',
+    ) as SavedPlan
+  } catch {
+    return {}
+  }
+}
+
+export function savePlan(goalId: string, plan: SavedPlan) {
+  try {
+    localStorage.setItem(storageKey(goalId), JSON.stringify(plan))
+  } catch {
+    // sem localStorage: vale só até fechar a janela
+  }
+}

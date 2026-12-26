@@ -10,11 +10,17 @@ import {
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import {
+  MAX_RATE,
   balanceForIncome,
+  duration,
+  loadPlan,
   monthlyToReach,
   monthsBetween,
   monthsToReach,
+  portfolioRate,
+  savePlan,
 } from '#/features/goals/simulate'
+import type { SavedPlan } from '#/features/goals/simulate'
 import {
   formatCurrency,
   formatMonth,
@@ -27,29 +33,6 @@ import {
 
 /** Usado enquanto a carteira ainda não tem proventos importados. */
 const EXAMPLE_RATE = 0.5
-const MAX_RATE = 5
-
-interface Saved {
-  monthly?: string
-  birth?: string
-}
-
-const storageKey = (goalId: string) => `nummia.simulator.${goalId}`
-
-function loadSaved(goalId: string): Saved {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey(goalId)) ?? '{}') as Saved
-  } catch {
-    return {}
-  }
-}
-
-/** Quanto a carteira paga por mês hoje, em % do que está investido. */
-function portfolioRate(goal: Goal) {
-  if (!goal.passiveIncome || goal.currentAmount <= 0) return undefined
-  const rate = (goal.passiveIncome / goal.currentAmount) * 100
-  return rate <= MAX_RATE ? Math.round(rate * 100) / 100 : undefined
-}
 
 function Result({
   label,
@@ -90,33 +73,18 @@ function Result({
   )
 }
 
-function duration(months: number) {
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  return [
-    years > 0 && `${years} ${years === 1 ? 'ano' : 'anos'}`,
-    rest > 0 && `${rest} ${rest === 1 ? 'mês' : 'meses'}`,
-  ]
-    .filter(Boolean)
-    .join(' e ')
-}
-
 /** Com que idade a meta ligada aos investimentos se cumpre, reinvestindo os proventos. */
 function Simulator({ goal }: { goal: Goal }) {
-  const [saved, setSaved] = useState(() => loadSaved(goal.id))
-  const currentRate = portfolioRate(goal)
+  const [saved, setSaved] = useState(() => loadPlan(goal.id))
+  const currentRate = portfolioRate(goal.passiveIncome, goal.currentAmount)
   const [rateText, setRateText] = useState(() =>
     String(currentRate ?? EXAMPLE_RATE).replace('.', ','),
   )
 
-  function save(change: Saved) {
+  function save(change: SavedPlan) {
     const next = { ...saved, ...change }
     setSaved(next)
-    try {
-      localStorage.setItem(storageKey(goal.id), JSON.stringify(next))
-    } catch {
-      // sem localStorage: vale só até fechar a janela
-    }
+    savePlan(goal.id, next)
   }
 
   const monthly = parseAmount(saved.monthly)

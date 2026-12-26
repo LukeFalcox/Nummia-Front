@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf'
 import type { CategoryComparison } from '#/api/types'
 import {
   formatCompactCurrency,
@@ -6,169 +5,22 @@ import {
   formatDate,
   formatMonth,
 } from '#/lib/utils'
+import {
+  BRAND,
+  LINE,
+  MARGIN,
+  MUTED,
+  ReportDocument,
+  WIDTH,
+} from './pdf-document'
+import type { Column } from './pdf-document'
 import { changeLabel, reportTotals } from './report'
 import type { MonthReport } from './report'
 
 /** Este arquivo (com o jsPDF) só é baixado quando a pessoa pede o PDF. */
 
-const INK = '#0f172a'
-const MUTED = '#5b6776'
-const LINE = '#dde4e6'
-const SOFT = '#f3f7f6'
-const BRAND = '#047857'
 const INCOME = '#1f9d63'
 const EXPENSE = '#d6453f'
-
-const MARGIN = 16
-const WIDTH = 210 - MARGIN * 2
-const BOTTOM = 297 - 18
-
-/** As fontes padrão do PDF só têm caracteres latinos: tira emojis e afins. */
-function clean(text: string) {
-  return text
-    .replace(/[\u00a0\u202f]/g, ' ')
-    .replace(/[\u2010-\u2015\u2212]/g, '-')
-    .replace(/[^\x20-\xff]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-type Column = { title: string; width: number; align?: 'right' }
-
-class ReportDocument {
-  readonly pdf = new jsPDF({ unit: 'mm', format: 'a4' })
-  y = MARGIN
-
-  text(
-    value: string,
-    x: number,
-    y: number,
-    {
-      size = 9.5,
-      color = INK,
-      bold = false,
-      align = 'left',
-      maxWidth,
-    }: {
-      size?: number
-      color?: string
-      bold?: boolean
-      align?: 'left' | 'right' | 'center'
-      maxWidth?: number
-    } = {},
-  ) {
-    this.pdf
-      .setFont('helvetica', bold ? 'bold' : 'normal')
-      .setFontSize(size)
-      .setTextColor(color)
-    let line = clean(value)
-    if (maxWidth && this.pdf.getTextWidth(line) > maxWidth) {
-      while (line && this.pdf.getTextWidth(`${line}...`) > maxWidth)
-        line = line.slice(0, -1)
-      line = `${line.trimEnd()}...`
-    }
-    this.pdf.text(line, x, y, { align })
-  }
-
-  /** Passa para a próxima página quando não cabem mais `height` mm. */
-  ensure(height: number) {
-    if (this.y + height <= BOTTOM) return false
-    this.pdf.addPage()
-    this.y = MARGIN + 4
-    return true
-  }
-
-  section(title: string, contentHeight: number, note?: string) {
-    this.ensure(14 + contentHeight)
-    this.y += 9
-    this.text(title, MARGIN, this.y, { size: 12.5, bold: true })
-    if (note) {
-      this.y += 5
-      this.text(note, MARGIN, this.y, { size: 8.5, color: MUTED })
-    }
-    this.y += 5
-  }
-
-  paragraph(value: string) {
-    this.text(value, MARGIN, this.y + 1, { color: MUTED })
-    this.y += 4
-  }
-
-  table(columns: Array<Column>, rows: Array<Array<string>>) {
-    const header = () => {
-      this.pdf.setFillColor(SOFT).rect(MARGIN, this.y - 1, WIDTH, 7, 'F')
-      this.row(
-        columns,
-        columns.map((c) => c.title),
-        { color: MUTED, size: 8.5 },
-      )
-    }
-    header()
-    for (const row of rows) {
-      if (this.ensure(7)) header()
-      this.row(columns, row)
-      this.pdf
-        .setDrawColor(LINE)
-        .setLineWidth(0.2)
-        .line(MARGIN, this.y - 1, MARGIN + WIDTH, this.y - 1)
-    }
-  }
-
-  private row(
-    columns: Array<Column>,
-    cells: Array<string>,
-    style: { color?: string; size?: number } = {},
-  ) {
-    let x = MARGIN
-    columns.forEach((column, i) => {
-      const right = column.align === 'right'
-      this.text(cells[i], right ? x + column.width - 2 : x + 2, this.y + 3.6, {
-        ...style,
-        align: right ? 'right' : 'left',
-        maxWidth: column.width - 4,
-      })
-      x += column.width
-    })
-    this.y += 7
-  }
-
-  footers() {
-    const pages = this.pdf.getNumberOfPages()
-    for (let page = 1; page <= pages; page++) {
-      this.pdf.setPage(page)
-      this.text(
-        `Gerado em ${new Date().toLocaleDateString('pt-BR')} em nummia.app.br`,
-        MARGIN,
-        288,
-        { size: 8, color: MUTED },
-      )
-      this.text(`${page} de ${pages}`, MARGIN + WIDTH, 288, {
-        size: 8,
-        color: MUTED,
-        align: 'right',
-      })
-    }
-  }
-}
-
-function drawTotals(doc: ReportDocument, report: MonthReport) {
-  const gap = 4
-  const width = (WIDTH - gap) / 2
-  reportTotals(report).forEach((total, i) => {
-    const x = MARGIN + (i % 2) * (width + gap)
-    const y = doc.y + Math.floor(i / 2) * (22 + gap)
-    doc.pdf.setFillColor(SOFT).roundedRect(x, y, width, 22, 2, 2, 'F')
-    doc.text(total.label, x + 4, y + 6, { size: 8.5, color: MUTED })
-    doc.text(total.value, x + 4, y + 13, { size: 14, bold: true })
-    if (total.hint)
-      doc.text(total.hint, x + 4, y + 18.5, {
-        size: 8,
-        color: MUTED,
-        maxWidth: width - 8,
-      })
-  })
-  doc.y += 2 * 22 + gap
-}
 
 function drawEvolution(doc: ReportDocument, report: MonthReport) {
   const height = 48
@@ -238,20 +90,7 @@ export function reportPdf(
 ): Blob {
   const doc = new ReportDocument()
   const title = `Relatório de ${formatMonth(report.month)}`
-  doc.pdf.setProperties({ title, creator: 'Nummia' })
-  doc.pdf.setLanguage('pt-BR')
-
-  doc.pdf.setFillColor(BRAND).rect(0, 0, 210, 3, 'F')
-  doc.y = 16
-  doc.text('Nummia', MARGIN, doc.y, { size: 11, bold: true, color: BRAND })
-  if (name)
-    doc.text(name, MARGIN + WIDTH, doc.y, {
-      color: MUTED,
-      align: 'right',
-      maxWidth: 110,
-    })
-  doc.y += 9
-  doc.text(title, MARGIN, doc.y, { size: 18, bold: true })
+  doc.header(title, name)
   if (scope) {
     doc.y += 6
     doc.text(scope, MARGIN, doc.y, { size: 10.5, bold: true, color: BRAND })
@@ -266,7 +105,7 @@ export function reportPdf(
     )
   }
   doc.y += 6
-  drawTotals(doc, report)
+  doc.tiles(reportTotals(report))
 
   const previous = formatMonth(report.comparison.previousMonth, 'short')
   const current = formatMonth(report.month, 'short')

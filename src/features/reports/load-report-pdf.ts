@@ -15,30 +15,30 @@ declare global {
 }
 
 /** `null` quando o arquivo não carregou. */
-export async function loadReportPdf() {
+export async function loadPdf<T>(load: () => Promise<T>) {
   try {
-    return (await import('./report-pdf')).reportPdf
+    return await load()
   } catch (error) {
     reportError(error)
     return null
   }
 }
 
-/** `false` quando não dá para guardar: recarregar perderia o pedido. */
-export function savePendingPdf(month: string) {
+/** `report` diz qual PDF retomar (o mês ou a carteira). `false` quando não dá para guardar: recarregar perderia o pedido. */
+export function savePendingPdf(report: string) {
   try {
-    sessionStorage.setItem(KEY, month)
+    sessionStorage.setItem(KEY, report)
     return true
   } catch {
     return false
   }
 }
 
-export function takePendingPdf(month: string) {
+export function takePendingPdf(report: string) {
   try {
     const pending = sessionStorage.getItem(KEY)
     sessionStorage.removeItem(KEY)
-    return pending === month
+    return pending === report
   } catch {
     return false
   }

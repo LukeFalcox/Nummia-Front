@@ -39,7 +39,7 @@ import {
 } from '#/features/reports/report'
 import type { MonthReport } from '#/features/reports/report'
 import {
-  loadReportPdf,
+  loadPdf,
   reloadApp,
   savePendingPdf,
   takePendingPdf,
@@ -86,8 +86,10 @@ function ReportsPage() {
   async function downloadPdf(report: MonthReport, isRetry = false) {
     setPdfState('working')
     try {
-      const reportPdf = await loadReportPdf()
-      if (!reportPdf) {
+      const module = await loadPdf(
+        () => import('#/features/reports/report-pdf'),
+      )
+      if (!module) {
         if (!isRetry && savePendingPdf(report.month)) {
           // Recarrega com os arquivos novos e o efeito abaixo retoma o download.
           reloadApp()
@@ -97,7 +99,7 @@ function ReportsPage() {
         return
       }
       downloadFile(
-        reportPdf(
+        module.reportPdf(
           report,
           user?.name,
           report.person && people.length > 0

@@ -27,7 +27,9 @@ import {
 import { Input } from '#/components/ui/input'
 import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
+import { duration } from '#/features/goals/simulate'
 import {
+  MARKET,
   MAX_MONTHS,
   balanceForMonthlyIncome,
   inflationPlus,
@@ -46,6 +48,7 @@ import type {
   YearPoint,
 } from '#/features/investments/calculators'
 import {
+  amountToInput,
   cn,
   formatCompactCurrency,
   formatCurrency,
@@ -53,16 +56,15 @@ import {
   parseAmount,
 } from '#/lib/utils'
 
-// Taxas que já vêm preenchidas. Ao atualizar, troque também a data.
-const RATES_DATE = 'dezembro de 2026'
+// Selic, CDI e inflação ficam em MARKET (calculators.ts).
 const DEFAULTS = {
   initial: '1.000',
   monthly: '300',
   term: '10',
   termUnit: 'years',
-  inflation: '4,82',
-  selic: '13,75',
-  cdi: '13,65',
+  inflation: amountToInput(MARKET.inflation),
+  selic: amountToInput(MARKET.selic),
+  cdi: amountToInput(MARKET.cdi),
   // Juros compostos
   rate: '9',
   // Tesouro Direto (taxas de 21/12/2026)
@@ -136,17 +138,6 @@ function readNumber(text: string, min: number, max: number, blank?: number) {
 const readAmount = (text: string) => readNumber(text, 0, MAX_AMOUNT, 0)
 const readRate = (text: string, max = 100, min = 0) =>
   readNumber(text, min, max)
-
-function duration(months: number) {
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  return [
-    years > 0 && `${years} ${years === 1 ? 'ano' : 'anos'}`,
-    rest > 0 && `${rest} ${rest === 1 ? 'mês' : 'meses'}`,
-  ]
-    .filter(Boolean)
-    .join(' e ')
-}
 
 // ---------- Campos ----------
 
@@ -600,7 +591,7 @@ function TreasuryCalculator({ form }: { form: FormContext }) {
                 form={form}
                 name="selic"
                 label="Selic (% ao ano)"
-                hint={`Selic de ${RATES_DATE}.`}
+                hint={`Selic de ${MARKET.date}.`}
               />
               <NumberField
                 form={form}
@@ -732,7 +723,7 @@ function CdbCalculator({ form }: { form: FormContext }) {
               form={form}
               name="cdi"
               label="CDI (% ao ano)"
-              hint={`CDI de ${RATES_DATE}.`}
+              hint={`CDI de ${MARKET.date}.`}
             />
           )}
           <Field
