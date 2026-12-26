@@ -7,6 +7,7 @@ import { Button } from '#/components/ui/button'
 import { reportError } from '#/lib/monitoring'
 import { usePageMeta } from '#/lib/seo'
 
+import '@fontsource-variable/inter/wght.css'
 import '../styles.css'
 
 export const Route = createRootRoute({

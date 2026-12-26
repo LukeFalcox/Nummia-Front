@@ -778,7 +778,9 @@ test('investimentos: o link do lembrete por e-mail já abre a importação', asy
   await expect(
     page.getByRole('dialog').getByRole('heading', { name: /B3/ }),
   ).toBeVisible()
+  await expect(page).toHaveURL(/\/investimentos$/)
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 test('conta família: convite por link, quem lança aparece e a pessoa sai', async ({

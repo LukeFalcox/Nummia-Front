@@ -763,6 +763,7 @@ function GoalsPage() {
   const { data, error, isLoading, reload } = useAsync(
     () => goalApi.list(status),
     [status],
+    `metas|${status}`,
   )
 
   async function run(action: () => Promise<unknown>) {

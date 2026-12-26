@@ -10,8 +10,8 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { env } from '#/lib/env'
 import { notifyPlanLimit } from '#/features/billing/plan-limit'
 import type { PlanLimit } from '#/features/billing/plan-limit'
+import { dropPrefetched } from '#/lib/query-cache'
 import { clearSignupSource, getSignupSource } from '#/lib/signup-source'
-import { mockAdapter } from './mock/adapter'
 import {
   markServerReachable,
   markServerUnreachable,
@@ -124,7 +124,13 @@ export const http = axios.create({
   baseURL: `${env.apiUrl}/api`,
   headers: { 'Content-Type': 'application/json' },
   timeout: 20_000,
-  ...(env.useMocks ? { adapter: mockAdapter } : {}),
+  // Carregado à parte: o simulador não pesa no app de verdade.
+  ...(env.useMocks
+    ? {
+        adapter: async (config: InternalAxiosRequestConfig) =>
+          (await import('./mock/adapter')).mockAdapter(config),
+      }
+    : {}),
 })
 
 http.interceptors.request.use((config) => {
@@ -183,6 +189,7 @@ function isServerUnavailable(error: AxiosError) {
 http.interceptors.response.use(
   (response) => {
     markServerReachable()
+    if (response.config.method !== 'get') dropPrefetched()
     return response
   },
   async (error: AxiosError) => {
@@ -272,6 +279,9 @@ export function apiErrorMessage(error: unknown): string {
 export function apiFieldErrors(error: unknown): Record<string, string> {
   return problem(error)?.errors ?? {}
 }
+
+/** O erro veio de uma chamada à API (e não do navegador). */
+export const isApiError = (error: unknown) => axios.isAxiosError(error)
 
 export function apiErrorStatus(error: unknown): number | undefined {
   return axios.isAxiosError(error) ? error.response?.status : undefined
@@ -666,6 +676,19 @@ export const notificationApi = {
       .patch<{ updated: number }>('/notifications/read-all')
       .then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/notifications/${id}`),
+}
+
+/** Notificações no aparelho (Web Push). */
+export const pushApi = {
+  key: () =>
+    http.get<{ publicKey: string }>('/push/key').then((r) => r.data.publicKey),
+  subscribe: (body: { endpoint: string; p256dh: string; auth: string }) =>
+    http.post<void>('/push/subscriptions', body),
+  unsubscribe: (endpoint: string) =>
+    http.post<void>('/push/subscriptions/remove', { endpoint }),
+  /** Manda um aviso de teste e devolve quantos aparelhos receberam. */
+  test: () =>
+    http.post<{ sent: number }>('/push/test', {}).then((r) => r.data.sent),
 }
 
 /** Motivos da pesquisa "por que você usa o Nummia" (códigos do back). */

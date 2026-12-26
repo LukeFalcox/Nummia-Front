@@ -75,6 +75,7 @@ function ReportsPage() {
   const { data, error, isLoading, reload } = useAsync(
     () => loadReport(month, person),
     [month, person],
+    `relatorios|${month}|${person ?? ''}`,
   )
   // Ao trocar de mês ou de pessoa, os dados antigos ficam até os novos chegarem.
   const isStale = data?.month !== month || data.person !== person

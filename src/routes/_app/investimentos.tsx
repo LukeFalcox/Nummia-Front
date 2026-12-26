@@ -892,14 +892,25 @@ function B3ImportDialog({
 // ---------- Página ----------
 
 function InvestmentsPage() {
-  const { data, error, isLoading, reload } = useAsync(loadPage, [])
+  const { data, error, isLoading, reload } = useAsync(
+    loadPage,
+    [],
+    'investimentos',
+  )
   const [filter, setFilter] = useState<InvestmentType | 'ALL'>('ALL')
   const [form, setForm] = useState<{ open: boolean; investment?: Investment }>({
     open: false,
   })
   const [busy, setBusy] = useState<string | null>(null)
   const { importar } = Route.useSearch()
-  const [b3Open, setB3Open] = useState(importar === 'b3')
+  const navigate = Route.useNavigate()
+  const [b3Open, setB3Open] = useState(false)
+  // Tira o parâmetro do endereço: outro toque no lembrete abre a janela de novo.
+  useEffect(() => {
+    if (!importar) return
+    setB3Open(true)
+    void navigate({ search: {}, replace: true })
+  }, [importar])
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 

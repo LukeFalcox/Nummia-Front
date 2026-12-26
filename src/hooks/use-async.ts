@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadCached, readCache } from '#/lib/query-cache'
 
 interface AsyncState<T> {
   data: T | undefined
@@ -8,17 +9,21 @@ interface AsyncState<T> {
 
 /**
  * Hook simples para carregar dados de um serviço.
- * Pode ser substituído por TanStack Query quando o volume de dados crescer.
+ * Com `cacheKey`, a última resposta fica em memória: a tela abre com ela e troca
+ * pelos dados novos quando chegam. A chave precisa conter tudo que muda a resposta.
  */
 export function useAsync<T>(
   fn: () => Promise<T>,
   deps: ReadonlyArray<unknown> = [],
+  cacheKey?: string,
 ) {
-  const [state, setState] = useState<AsyncState<T>>({
-    data: undefined,
+  const [state, setState] = useState<AsyncState<T>>(() => ({
+    data: readCache<T>(cacheKey),
     error: undefined,
     isLoading: true,
-  })
+  }))
+  const keyRef = useRef(cacheKey)
+  keyRef.current = cacheKey
   const fnRef = useRef(fn)
   fnRef.current = fn
   // Identifica a chamada mais recente: respostas de chamadas anteriores que
@@ -27,9 +32,14 @@ export function useAsync<T>(
 
   const run = useCallback(async () => {
     const call = ++latestCall.current
-    setState((s) => ({ ...s, isLoading: true, error: undefined }))
+    const key = keyRef.current
+    setState((s) => ({
+      data: readCache<T>(key) ?? s.data,
+      isLoading: true,
+      error: undefined,
+    }))
     try {
-      const data = await fnRef.current()
+      const data = await loadCached(key, fnRef.current)
       if (call !== latestCall.current) return
       setState({ data, error: undefined, isLoading: false })
     } catch (error) {

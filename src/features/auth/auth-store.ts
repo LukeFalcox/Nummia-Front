@@ -6,6 +6,8 @@ import type {
   TwoFactorChallengeResponse,
   User,
 } from '#/api/types'
+import { disablePush } from '#/features/push/push'
+import { clearCache } from '#/lib/query-cache'
 
 const USER_KEY = 'nummia.user'
 
@@ -22,6 +24,7 @@ let user: User | null = readUser()
 const listeners = new Set<() => void>()
 
 function setUser(next: User | null) {
+  if (next?.id !== user?.id) clearCache()
   user = next
   try {
     if (next) localStorage.setItem(USER_KEY, JSON.stringify(next))
@@ -74,12 +77,19 @@ export const authStore = {
   setUser,
 
   async logout() {
+    // Antes de perder a sessão: este aparelho deixa de receber os avisos da conta.
+    // Sem internet, sair não espera.
+    await Promise.race([
+      disablePush().catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 2_000)),
+    ])
     setUser(null)
     await authApi.logout()
   },
 
   /** Sessão expirada: limpa os dados locais (os tokens já foram limpos pelo api.ts). */
   clear() {
+    disablePush(false).catch(() => undefined)
     tokenStorage.clear()
     setUser(null)
   },

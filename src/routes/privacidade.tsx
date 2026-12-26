@@ -47,6 +47,12 @@ const providers: Array<{ name: string; purpose: string; place: string }> = [
     purpose: 'Envio de e-mails do sistema (ex.: redefinição de senha)',
     place: 'Estados Unidos (envio pela região de São Paulo)',
   },
+  {
+    name: 'Google, Apple, Mozilla ou Microsoft',
+    purpose:
+      'Entregar as notificações no seu aparelho, conforme o navegador que você usa (só quando você ativa). O texto vai cifrado e só o seu aparelho consegue ler',
+    place: 'Rede global',
+  },
 ]
 
 const sections: Array<LegalSection> = [

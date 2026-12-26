@@ -85,13 +85,17 @@ function TransactionsPage() {
     })
   }, [])
 
-  const lookups = useAsync(async () => {
-    const [categories, accounts] = await Promise.all([
-      categoryApi.list(),
-      accountApi.list(true),
-    ])
-    return { categories, accounts }
-  })
+  const lookups = useAsync(
+    async () => {
+      const [categories, accounts] = await Promise.all([
+        categoryApi.list(),
+        accountApi.list(true),
+      ])
+      return { categories, accounts }
+    },
+    [],
+    'movimentacoes|filtros',
+  )
 
   const list = useAsync(
     () =>
@@ -106,10 +110,15 @@ function TransactionsPage() {
         size: PAGE_SIZE,
       }),
     [month, type, categoryId, accountId, debouncedSearch, person, page],
+    // Buscas digitadas não ficam guardadas.
+    debouncedSearch.trim()
+      ? undefined
+      : `movimentacoes|${[month, type, categoryId, accountId, person, page].join('|')}`,
   )
   const totals = useAsync(
     () => analysisApi.summary(month, person),
     [month, person],
+    `movimentacoes|totais|${month}|${person ?? ''}`,
   )
 
   function resetPage<T>(setter: (v: T) => void) {
