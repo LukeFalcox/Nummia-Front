@@ -883,7 +883,11 @@ function B3ImportDialog({
 // ---------- Página ----------
 
 function InvestmentsPage() {
-  const { data, error, isLoading, reload } = useAsync(loadPage, [])
+  const { data, error, isLoading, reload } = useAsync(
+    loadPage,
+    [],
+    'investimentos',
+  )
   const [filter, setFilter] = useState<InvestmentType | 'ALL'>('ALL')
   const [form, setForm] = useState<{ open: boolean; investment?: Investment }>({
     open: false,

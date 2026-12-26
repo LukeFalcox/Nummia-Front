@@ -335,14 +335,18 @@ function CategoriesPage() {
   const [message, setMessage] = useState<string | null>(null)
   const isCurrentMonth = month === toYearMonth(new Date())
 
-  const { data, error, isLoading, reload } = useAsync(async () => {
-    const [categories, budgets, suggestions] = await Promise.all([
-      categoryApi.list(),
-      budgetApi.list(month),
-      analysisApi.budgetSuggestions().catch(() => []),
-    ])
-    return { categories, budgets, suggestions }
-  }, [month])
+  const { data, error, isLoading, reload } = useAsync(
+    async () => {
+      const [categories, budgets, suggestions] = await Promise.all([
+        categoryApi.list(),
+        budgetApi.list(month),
+        analysisApi.budgetSuggestions().catch(() => []),
+      ])
+      return { categories, budgets, suggestions }
+    },
+    [month],
+    `categorias|${month}`,
+  )
 
   const expenses = data?.categories.filter((c) => c.type === 'EXPENSE') ?? []
   const incomes = data?.categories.filter((c) => c.type === 'INCOME') ?? []

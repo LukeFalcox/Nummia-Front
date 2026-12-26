@@ -3,6 +3,7 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
+  useRouter,
   useRouterState,
 } from '@tanstack/react-router'
 import { useEffect } from 'react'
@@ -59,6 +60,21 @@ function AppLayout() {
       })
     // só ao entrar na área logada
   }, [])
+  // Com a tela aberta, baixa o código das outras: trocar de tela não espera a rede.
+  const router = useRouter()
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection
+    if (connection?.saveData) return
+    const timer = setTimeout(() => {
+      for (const { to } of [...mainNav, ...secondaryNav]) {
+        const route = router.routesByPath[to]
+        void router.loadRouteChunk(route)?.catch(() => undefined)
+      }
+    }, 3_000)
+    return () => clearTimeout(timer)
+  }, [router])
   const page = [...mainNav, ...secondaryNav].find(
     (item) => item.to === pathname,
   )

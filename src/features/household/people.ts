@@ -3,6 +3,7 @@ import { householdApi } from '#/api/api'
 import type { PersonParam, UUID } from '#/api/types'
 import { authStore, useAuth } from '#/features/auth/auth-store'
 import { useAsync } from '#/hooks/use-async'
+import { clearCache } from '#/lib/query-cache'
 
 export interface Person {
   id: UUID
@@ -53,6 +54,8 @@ function loadPeople(userId: UUID): Promise<Array<Person>> {
 /** Chamar quando alguém entra ou sai da conta família. */
 export function forgetPeople() {
   cache = undefined
+  // Os dados mostrados passam a ser os de outra casa.
+  clearCache()
 }
 
 /** Quem participa da conta família, eu primeiro. Vazio para quem usa sozinho. */
@@ -112,13 +115,17 @@ function subscribe(listener: () => void) {
   }
 }
 
+/** O filtro guardado, antes de saber se a pessoa ainda participa da família. */
+export function savedPerson(userId?: UUID): PersonParam | undefined {
+  const [owner, value] = stored?.split('|') ?? []
+  return userId && owner === userId ? value : undefined
+}
+
 /** `person` é o parâmetro para a API: `undefined` = todos. */
 export function usePersonFilter() {
   const { user } = useAuth()
   const people = usePeople()
-  const raw = useSyncExternalStore(subscribe, () => stored)
-  const [owner, value] = raw?.split('|') ?? []
-  const saved = user && owner === user.id ? value : undefined
+  const saved = useSyncExternalStore(subscribe, () => savedPerson(user?.id))
   // A pessoa escolhida saiu da família: volta para todos.
   const gone =
     people.length > 0 && saved !== SHARED && !people.some((p) => p.id === saved)

@@ -1,7 +1,9 @@
 /*
- * Service worker do app instalado. Guarda só a tela de "sem internet":
- * páginas, scripts e dados vêm sempre da rede, para nunca mostrar versão
- * velha nem deixar informação financeira gravada no aparelho.
+ * Service worker do app instalado. Guarda a tela de "sem internet" e os arquivos
+ * de /assets (código, estilos e fonte), para o app abrir sem baixar tudo de novo.
+ * O nome desses arquivos muda quando o conteúdo muda, então a cópia nunca fica
+ * velha. A página e os dados vêm sempre da rede: nenhuma informação financeira
+ * fica gravada no aparelho.
  *
  * A exceção é o extrato que chega pelo botão Compartilhar do Android
  * (share_target do site.webmanifest): ele fica guardado só até a tela de
@@ -9,6 +11,9 @@
  */
 const CACHE = 'nummia-offline-v1'
 const OFFLINE_URL = '/offline.html'
+const ASSETS_CACHE = 'nummia-assets-v1'
+/** Cobre umas três versões do site; passou disso, saem os mais antigos. */
+const MAX_ASSETS = 300
 const SHARE_URL = '/receber-extrato'
 const SHARE_CACHE = 'nummia-extrato-compartilhado'
 const SHARE_KEY = '/extrato-compartilhado'
@@ -65,11 +70,54 @@ async function receiveStatement(request) {
   return Response.redirect('/movimentacoes', 303)
 }
 
+/** O Cloudflare pode devolver HTML no lugar de um arquivo recém-publicado: não guardar. */
+function isValidAsset(response) {
+  const type = response.headers.get('content-type') || ''
+  return response.status === 200 && type !== '' && !type.includes('text/html')
+}
+
+async function trimAssets(cache) {
+  const keys = await cache.keys()
+  await Promise.all(
+    keys
+      .slice(0, Math.max(0, keys.length - MAX_ASSETS))
+      .map((k) => cache.delete(k)),
+  )
+}
+
+async function asset(event) {
+  const { request } = event
+  const cache = await caches.open(ASSETS_CACHE).catch(() => null)
+  // `reload` vem da recuperação da tela em branco (index.html), que quer a rede.
+  if (cache && request.cache !== 'reload') {
+    const saved = await cache.match(request, { ignoreVary: true })
+    if (saved) return saved
+  }
+  const response = await fetch(request)
+  if (cache && isValidAsset(response)) {
+    const copy = response.clone()
+    event.waitUntil(
+      cache
+        .put(request, copy)
+        .then(() => trimAssets(cache))
+        // Sem espaço no aparelho: segue pela rede.
+        .catch(() => undefined),
+    )
+  }
+  return response
+}
+
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url)
   if (
-    event.request.method === 'POST' &&
-    new URL(event.request.url).pathname === SHARE_URL
+    event.request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    url.pathname.startsWith('/assets/')
   ) {
+    event.respondWith(asset(event))
+    return
+  }
+  if (event.request.method === 'POST' && url.pathname === SHARE_URL) {
     event.respondWith(receiveStatement(event.request))
     return
   }

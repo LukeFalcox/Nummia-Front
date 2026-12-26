@@ -6,6 +6,7 @@ import type {
   TwoFactorChallengeResponse,
   User,
 } from '#/api/types'
+import { clearCache } from '#/lib/query-cache'
 
 const USER_KEY = 'nummia.user'
 
@@ -22,6 +23,7 @@ let user: User | null = readUser()
 const listeners = new Set<() => void>()
 
 function setUser(next: User | null) {
+  if (next?.id !== user?.id) clearCache()
   user = next
   try {
     if (next) localStorage.setItem(USER_KEY, JSON.stringify(next))

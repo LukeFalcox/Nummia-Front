@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from '@tanstack/react-router'
 import {
   AlertTriangle,
@@ -21,6 +21,8 @@ import {
 import { cn, formatRelativeTime } from '#/lib/utils'
 
 const POLL_MS = 90_000
+/** Trocar de tela só consulta de novo depois disso. */
+const MIN_REFRESH_MS = 20_000
 
 export const severityStyle: Record<
   Severity,
@@ -38,7 +40,10 @@ export function NotificationsBell() {
   const [items, setItems] = useState<Array<Notification> | null>(null)
   const location = useLocation()
 
+  const lastRefresh = useRef(0)
   const refreshCount = useCallback(() => {
+    if (Date.now() - lastRefresh.current < MIN_REFRESH_MS) return
+    lastRefresh.current = Date.now()
     notificationApi.unreadCount().then(setCount, () => undefined)
   }, [])
 

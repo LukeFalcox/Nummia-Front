@@ -10,8 +10,8 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { env } from '#/lib/env'
 import { notifyPlanLimit } from '#/features/billing/plan-limit'
 import type { PlanLimit } from '#/features/billing/plan-limit'
+import { dropPrefetched } from '#/lib/query-cache'
 import { clearSignupSource, getSignupSource } from '#/lib/signup-source'
-import { mockAdapter } from './mock/adapter'
 import {
   markServerReachable,
   markServerUnreachable,
@@ -124,7 +124,13 @@ export const http = axios.create({
   baseURL: `${env.apiUrl}/api`,
   headers: { 'Content-Type': 'application/json' },
   timeout: 20_000,
-  ...(env.useMocks ? { adapter: mockAdapter } : {}),
+  // Carregado à parte: o simulador não pesa no app de verdade.
+  ...(env.useMocks
+    ? {
+        adapter: async (config: InternalAxiosRequestConfig) =>
+          (await import('./mock/adapter')).mockAdapter(config),
+      }
+    : {}),
 })
 
 http.interceptors.request.use((config) => {
@@ -183,6 +189,7 @@ function isServerUnavailable(error: AxiosError) {
 http.interceptors.response.use(
   (response) => {
     markServerReachable()
+    if (response.config.method !== 'get') dropPrefetched()
     return response
   },
   async (error: AxiosError) => {
