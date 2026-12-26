@@ -6,7 +6,10 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Legend,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -28,6 +31,7 @@ import {
   MAX_MONTHS,
   balanceForMonthlyIncome,
   inflationPlus,
+  monthlyToBalance,
   monthsToBalance,
   percentOfCdi,
   presentValue,
@@ -35,6 +39,7 @@ import {
   simulateDividends,
 } from '#/features/investments/calculators'
 import type {
+  DividendRates,
   Plan,
   Simulation,
   Tax,
@@ -101,9 +106,10 @@ const CALCULATORS = [
   },
   {
     id: 'dividends',
-    label: 'Proventos',
+    label: 'Proventos e metas',
     icon: Coins,
-    description: 'Quanto FIIs e ações podem pagar por mês.',
+    description:
+      'Sua meta de renda por mês com FIIs e ações, e até onde chega.',
   },
 ] as const satisfies ReadonlyArray<{
   id: string
@@ -796,6 +802,143 @@ function CdbCalculator({ form }: { form: FormContext }) {
   )
 }
 
+/** Sem arredondar para cima: 99,9% ainda não é a meta concluída. */
+const goalPercent = (income: number, target: number) =>
+  Math.floor((income / target) * 100 + 1e-9)
+
+/** Quanto da meta de renda a simulação alcança no fim do prazo. */
+function GoalProgress({
+  target,
+  income,
+  term,
+}: {
+  target: number
+  income: number
+  term: number
+}) {
+  const percent = goalPercent(income, target)
+  const done = percent >= 100
+  const filled = Math.min(100, (income / target) * 100)
+  const percentText =
+    percent > 999
+      ? '+999%'
+      : percent === 0 && income > 0
+        ? '<1%'
+        : `${percent}%`
+  return (
+    <div className="grid justify-items-center gap-4 rounded-lg border p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+      <div
+        role="img"
+        aria-label={`${percentText} da meta em ${duration(term)}`}
+        className="relative size-40"
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart accessibilityLayer={false}>
+            <Pie
+              data={[{ value: filled }, { value: 100 - filled }]}
+              dataKey="value"
+              innerRadius="72%"
+              outerRadius="100%"
+              startAngle={90}
+              endAngle={-270}
+              stroke="none"
+              isAnimationActive={false}
+            >
+              <Cell fill="var(--chart-1)" />
+              <Cell fill="var(--muted)" />
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-3xl font-semibold tabular-nums">
+            {percentText}
+          </span>
+          <span className="text-xs text-muted-foreground">da meta</span>
+        </div>
+      </div>
+      <div className="w-full min-w-0 space-y-2 max-sm:text-center">
+        <p className="font-semibold">
+          {done
+            ? `Meta concluída em ${duration(term)}`
+            : `Em ${duration(term)} você chega a ${percentText} da meta`}
+        </p>
+        <div>
+          <p className="text-xs text-muted-foreground">
+            Você receberia por mês
+          </p>
+          <FitValue size={1.75} textClassName="text-income">
+            {formatCurrency(income)}
+          </FitValue>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Meta: {formatCurrency(target)} por mês.{' '}
+          {done
+            ? income - target >= 0.01 &&
+              `Passa ${formatCurrency(income - target)}.`
+            : `Faltam ${formatCurrency(target - income)}.`}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** O que é preciso para cumprir a meta: patrimônio, aporte e tempo. */
+function GoalPath({
+  plan,
+  rates,
+  target,
+  income,
+  units,
+  price,
+}: {
+  plan: Plan
+  rates: DividendRates
+  target: number
+  income: number
+  units: string
+  price?: number
+}) {
+  const needed = balanceForMonthlyIncome(target, rates.yield)
+  if (needed === undefined)
+    return (
+      <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+        Informe os proventos por ano para fazer a conta da meta.
+      </p>
+    )
+  const months = monthsToBalance(plan, rates, needed)
+  const monthly = monthlyToBalance(plan, rates, needed)
+  const done = goalPercent(income, target) >= 100
+  return (
+    <div className="space-y-1 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+      <p className="font-medium">
+        {done ? 'Sobre a sua meta' : 'Para concluir a meta'}
+      </p>
+      <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+        <li>
+          Receber {formatCurrency(target)} por mês pede{' '}
+          <strong>{formatCurrency(needed)}</strong> investidos
+          {!!price &&
+            `, ou ${Math.ceil(needed / price).toLocaleString('pt-BR')} ${units} no preço de hoje`}
+          .
+        </li>
+        {!done && (
+          <li>
+            Para chegar em {duration(plan.months)}, invista{' '}
+            <strong>{formatCurrency(monthly)}</strong> por mês.
+          </li>
+        )}
+        <li>
+          {months === undefined
+            ? `Com ${formatCurrency(plan.monthly)} por mês, não chega em 50 anos.`
+            : months === 0
+              ? 'Com o valor inicial você já chega lá.'
+              : `Com ${formatCurrency(plan.monthly)} por mês, você chega em ${duration(months)}.`}
+        </li>
+      </ul>
+    </div>
+  )
+}
+
 function DividendCalculator({
   form,
   reinvest,
@@ -817,14 +960,6 @@ function DividendCalculator({
       ? { yield: annualYield, growth, reinvest }
       : undefined
   const result = plan && rates ? simulateDividends(plan, rates) : undefined
-  const needed =
-    target && annualYield !== undefined
-      ? balanceForMonthlyIncome(target, annualYield)
-      : undefined
-  const months =
-    plan && rates && needed !== undefined
-      ? monthsToBalance(plan, rates, needed)
-      : undefined
 
   return (
     <Layout
@@ -847,6 +982,13 @@ function DividendCalculator({
               <option value="stock">Ações</option>
             </NativeSelect>
           </Field>
+          <NumberField
+            form={form}
+            name="target"
+            label="Meta de renda por mês (R$)"
+            hint="Quanto você quer receber de proventos no fim do prazo."
+            amount
+          />
           <PlanFields form={form} />
           <NumberField
             form={form}
@@ -873,12 +1015,6 @@ function DividendCalculator({
           </div>
           <NumberField
             form={form}
-            name="target"
-            label="Quero receber por mês (R$)"
-            amount
-          />
-          <NumberField
-            form={form}
             name="price"
             label={`Preço de cada ${isFii ? 'cota' : 'ação'} (R$, opcional)`}
             hint={`Para saber quantas ${units} são necessárias.`}
@@ -896,12 +1032,31 @@ function DividendCalculator({
     >
       {result && plan && (
         <>
-          <Stat
-            label={`Depois de ${duration(plan.months)} você receberia por mês`}
-            value={formatCurrency(result.monthlyIncome)}
-            tone="text-income"
-            size={2}
-          />
+          {target ? (
+            <GoalProgress
+              target={target}
+              income={result.monthlyIncome}
+              term={plan.months}
+            />
+          ) : (
+            <Stat
+              label={`Depois de ${duration(plan.months)} você receberia por mês`}
+              value={formatCurrency(result.monthlyIncome)}
+              tone="text-income"
+              size={2}
+            />
+          )}
+          <InTodaysMoney value={result.monthlyIncome} form={form} />
+          {!!target && rates && (
+            <GoalPath
+              plan={plan}
+              rates={rates}
+              target={target}
+              income={result.monthlyIncome}
+              units={units}
+              price={price}
+            />
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Stat
               label="Você investiu"
@@ -924,36 +1079,6 @@ function DividendCalculator({
               />
             )}
           </div>
-          <InTodaysMoney value={result.monthlyIncome} form={form} />
-          {!!target && (
-            <div className="space-y-1 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-              <p className="font-medium">
-                Para receber {formatCurrency(target)} por mês
-              </p>
-              {needed === undefined ? (
-                <p className="text-muted-foreground">
-                  Informe os proventos por ano para fazer a conta.
-                </p>
-              ) : (
-                <ul className="space-y-1 text-muted-foreground">
-                  <li>
-                    Você precisa ter <strong>{formatCurrency(needed)}</strong>{' '}
-                    investidos
-                    {!!price &&
-                      `, ou ${Math.ceil(needed / price).toLocaleString('pt-BR')} ${units} no preço de hoje`}
-                    .
-                  </li>
-                  <li>
-                    {months === undefined
-                      ? 'Com esses aportes, não chega em 50 anos.'
-                      : months === 0
-                        ? 'Com o valor inicial você já chega lá.'
-                        : `Com esses aportes, você chega em ${duration(months)}.`}
-                  </li>
-                </ul>
-              )}
-            </div>
-          )}
           <Evolution
             title="Valor da carteira ano a ano"
             points={result.points}
