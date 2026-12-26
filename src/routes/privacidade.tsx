@@ -83,7 +83,9 @@ const sections: Array<LegalSection> = [
           instituição (nome, tipo, saldo, valor aplicado, taxa e vencimento),
           lidos pela Pluggy com o seu consentimento. O Nummia só lê esses dados
           e não movimenta dinheiro. Você pode desconectar a qualquer momento, o
-          que revoga o acesso e apaga os investimentos trazidos.
+          que revoga o acesso e apaga os investimentos trazidos. Se você enviar
+          as planilhas da B3, guardamos as posições, as operações e os proventos
+          que estão nelas, e você pode removê-los em Investimentos.
         </li>
         <li>
           <strong>Assistente:</strong> as perguntas que você faz e as respostas

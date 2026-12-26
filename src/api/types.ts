@@ -449,6 +449,10 @@ export interface GoalRequest {
   autoAmount?: number
   /** Dia do mês do aporte automático (1 a 31). */
   autoDay?: number
+  /** O valor guardado acompanha o total da aba Investimentos. */
+  linkedToInvestments?: boolean
+  /** Renda passiva desejada por mês (só em metas ligadas aos investimentos). */
+  passiveIncomeTarget?: number
 }
 
 export interface Goal {
@@ -470,6 +474,10 @@ export interface Goal {
   autoDay?: number
   /** Próximo aporte automático. */
   nextAutoDate?: ISODate
+  linkedToInvestments?: boolean
+  passiveIncomeTarget?: number
+  /** Média mensal de proventos hoje (ausente sem a Movimentação da B3). */
+  passiveIncome?: number
 }
 
 export interface ContributionRequest {
@@ -771,6 +779,30 @@ export interface InvestmentSummary {
   profitPercent?: number
   count: number
   byType: Array<InvestmentTypeShare>
+}
+
+export interface AssetIncome {
+  name: string
+  /** Ausente em renda fixa e Tesouro. */
+  ticker?: string
+  /** Zero = já saiu da carteira. */
+  quantity: number
+  /** Ausente se a posição está zerada ou o histórico não basta. */
+  averagePrice?: number
+  incomplete: boolean
+  last12Months: number
+  total: number
+}
+
+/** Proventos e preço médio, da planilha de Movimentação da B3. */
+export interface InvestmentIncome {
+  /** Período importado (ausente se nada foi importado). */
+  from?: ISODate
+  to?: ISODate
+  monthlyAverage?: number
+  last12Months: number
+  months: Array<{ month: string; amount: number }>
+  assets: Array<AssetIncome>
 }
 
 /** Status do item na Pluggy. */

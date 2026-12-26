@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   Ban,
   CalendarClock,
@@ -11,6 +11,7 @@ import {
   Repeat,
   Target,
   Trash2,
+  TrendingUp,
 } from 'lucide-react'
 import {
   apiErrorMessage,
@@ -83,6 +84,8 @@ function toRequest(g: Goal, overrides: Partial<GoalRequest> = {}): GoalRequest {
     color: g.color,
     autoAmount: g.autoAmount,
     autoDay: g.autoDay,
+    linkedToInvestments: g.linkedToInvestments,
+    passiveIncomeTarget: g.passiveIncomeTarget,
     ...overrides,
   }
 }
@@ -129,12 +132,14 @@ function GoalFormDialog({
 }) {
   const [color, setColor] = useState(colorPalette[0])
   const [auto, setAuto] = useState(false)
+  const [linked, setLinked] = useState(false)
   const errors = useFormErrors()
 
   useEffect(() => {
     if (!open) return
     setColor(goal?.color ?? colorPalette[0])
     setAuto(!!goal?.autoAmount)
+    setLinked(!!goal?.linkedToInvestments)
     errors.reset()
   }, [open, goal])
 
@@ -143,6 +148,7 @@ function GoalFormDialog({
     const form = new FormData(event.currentTarget)
     const target = parseAmount(form.get('targetAmount'))
     const initial = parseAmount(form.get('initialAmount'))
+    const income = parseAmount(form.get('passiveIncomeTarget'))
     const base: GoalRequest = {
       name: String(form.get('name')).trim(),
       description: String(form.get('description')).trim() || undefined,
@@ -150,7 +156,9 @@ function GoalFormDialog({
       deadline: String(form.get('deadline')) || undefined,
       color,
       icon: goal?.icon ?? 'target',
-      ...autoFields(auto, form),
+      ...autoFields(auto && !linked, form),
+      linkedToInvestments: linked,
+      passiveIncomeTarget: linked && income > 0 ? income : undefined,
     }
     try {
       if (goal) await goalApi.update(goal.id, { ...base, status: goal.status })
@@ -207,6 +215,19 @@ function GoalFormDialog({
               defaultValue={goal?.description}
             />
           </Field>
+          <div className="flex items-center gap-3 rounded-lg border p-3">
+            <Switch id="linked" checked={linked} onCheckedChange={setLinked} />
+            <Label
+              htmlFor="linked"
+              className="flex flex-col items-start gap-0.5 font-normal"
+            >
+              Acompanhar meus investimentos
+              <span className="text-xs text-muted-foreground">
+                O progresso segue o total da aba Investimentos, e você pode
+                definir uma renda passiva por mês.
+              </span>
+            </Label>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label="Valor alvo (R$)"
@@ -221,7 +242,22 @@ function GoalFormDialog({
                 defaultValue={amountToInput(goal?.targetAmount)}
               />
             </Field>
-            {!goal && (
+            {linked && (
+              <Field
+                label="Renda passiva por mês (R$)"
+                htmlFor="passiveIncomeTarget"
+                error={errors.fieldErrors.passiveIncomeTarget}
+              >
+                <Input
+                  id="passiveIncomeTarget"
+                  name="passiveIncomeTarget"
+                  inputMode="decimal"
+                  defaultValue={amountToInput(goal?.passiveIncomeTarget)}
+                  placeholder="Ex.: 3.000,00"
+                />
+              </Field>
+            )}
+            {!goal && !linked && (
               <Field
                 label="Já guardado (R$)"
                 htmlFor="initialAmount"
@@ -249,56 +285,58 @@ function GoalFormDialog({
               />
             </Field>
           </div>
-          <div className="grid gap-3 rounded-lg border p-3">
-            <div className="flex items-center gap-3">
-              <Switch id="auto" checked={auto} onCheckedChange={setAuto} />
-              <Label
-                htmlFor="auto"
-                className="flex flex-col items-start gap-0.5 font-normal"
-              >
-                Aporte automático todo mês
-                <span className="text-xs text-muted-foreground">
-                  O Nummia soma o valor na meta no dia escolhido, sem você
-                  lembrar.
-                </span>
-              </Label>
-            </div>
-            {auto && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label="Guardar (R$)"
-                  htmlFor="autoAmount"
-                  error={errors.fieldErrors.autoAmount}
+          {!linked && (
+            <div className="grid gap-3 rounded-lg border p-3">
+              <div className="flex items-center gap-3">
+                <Switch id="auto" checked={auto} onCheckedChange={setAuto} />
+                <Label
+                  htmlFor="auto"
+                  className="flex flex-col items-start gap-0.5 font-normal"
                 >
-                  <Input
-                    id="autoAmount"
-                    name="autoAmount"
-                    inputMode="decimal"
-                    required
-                    defaultValue={amountToInput(
-                      goal?.autoAmount ?? goal?.monthlyAmountNeeded,
-                    )}
-                    placeholder="Ex.: 200,00"
-                  />
-                </Field>
-                <Field
-                  label="Todo dia"
-                  htmlFor="autoDay"
-                  error={errors.fieldErrors.autoDay}
-                >
-                  <Input
-                    id="autoDay"
-                    name="autoDay"
-                    type="number"
-                    min={1}
-                    max={31}
-                    required
-                    defaultValue={goal?.autoDay ?? 5}
-                  />
-                </Field>
+                  Aporte automático todo mês
+                  <span className="text-xs text-muted-foreground">
+                    O Nummia soma o valor na meta no dia escolhido, sem você
+                    lembrar.
+                  </span>
+                </Label>
               </div>
-            )}
-          </div>
+              {auto && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Guardar (R$)"
+                    htmlFor="autoAmount"
+                    error={errors.fieldErrors.autoAmount}
+                  >
+                    <Input
+                      id="autoAmount"
+                      name="autoAmount"
+                      inputMode="decimal"
+                      required
+                      defaultValue={amountToInput(
+                        goal?.autoAmount ?? goal?.monthlyAmountNeeded,
+                      )}
+                      placeholder="Ex.: 200,00"
+                    />
+                  </Field>
+                  <Field
+                    label="Todo dia"
+                    htmlFor="autoDay"
+                    error={errors.fieldErrors.autoDay}
+                  >
+                    <Input
+                      id="autoDay"
+                      name="autoDay"
+                      type="number"
+                      min={1}
+                      max={31}
+                      required
+                      defaultValue={goal?.autoDay ?? 5}
+                    />
+                  </Field>
+                </div>
+              )}
+            </div>
+          )}
           <div className="grid gap-2">
             <Label>Cor</Label>
             <ColorPicker value={color} onChange={setColor} />
@@ -473,6 +511,66 @@ function HistoryDialog({
   )
 }
 
+/** Segundo alvo da meta ligada à carteira: a renda passiva por mês. */
+function PassiveIncomeProgress({ goal, color }: { goal: Goal; color: string }) {
+  const target = goal.passiveIncomeTarget
+  if (!target) return null
+  const income = goal.passiveIncome
+  const progress = Math.min(100, ((income ?? 0) / target) * 100)
+  // Quanto a carteira paga hoje e quanto precisaria pagar no tamanho da meta.
+  const needed = (target / goal.targetAmount) * 100
+  const current =
+    income !== undefined && goal.currentAmount > 0
+      ? (income / goal.currentAmount) * 100
+      : undefined
+  return (
+    <div className="space-y-3 border-t pt-3">
+      <p className="text-sm font-medium">Renda passiva por mês</p>
+      {income === undefined ? (
+        <p className="text-sm text-muted-foreground">
+          Alvo de {formatCurrency(target)}. Importe a planilha de Movimentação
+          da B3 em{' '}
+          <Link to="/investimentos" className="text-primary underline">
+            Investimentos
+          </Link>{' '}
+          para acompanhar.
+        </p>
+      ) : (
+        <>
+          <div className="flex items-center gap-3">
+            <Progress
+              value={progress}
+              className="h-2.5"
+              aria-label="Renda passiva"
+              indicatorStyle={{ backgroundColor: color }}
+            />
+            <span
+              className="text-sm font-semibold tabular-nums"
+              style={{ color }}
+            >
+              {formatPercent(progress)}
+            </span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="font-medium tabular-nums">
+              {formatCurrency(income)}
+            </span>
+            <span className="text-muted-foreground tabular-nums">
+              {formatCurrency(target)}
+            </span>
+          </div>
+        </>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {formatCurrency(target)} com {formatCurrency(goal.targetAmount)}{' '}
+        investidos pedem {formatPercent(needed, 2)} ao mês em proventos.
+        {current !== undefined &&
+          ` Nos últimos 12 meses, sua carteira pagou em média ${formatPercent(current, 2)} do valor de hoje.`}
+      </p>
+    </div>
+  )
+}
+
 const statusLabel: Record<GoalStatus, string> = {
   ACTIVE: 'Ativa',
   COMPLETED: 'Concluída',
@@ -550,14 +648,18 @@ function GoalCard({
               <DropdownMenuItem onSelect={onEdit}>
                 <Pencil /> Editar
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onHistory}>
-                <History /> Histórico de aportes
-              </DropdownMenuItem>
-              {goal.currentAmount > 0 && goal.status !== 'CANCELLED' && (
-                <DropdownMenuItem onSelect={onWithdraw}>
-                  Resgatar dinheiro
+              {!goal.linkedToInvestments && (
+                <DropdownMenuItem onSelect={onHistory}>
+                  <History /> Histórico de aportes
                 </DropdownMenuItem>
               )}
+              {!goal.linkedToInvestments &&
+                goal.currentAmount > 0 &&
+                goal.status !== 'CANCELLED' && (
+                  <DropdownMenuItem onSelect={onWithdraw}>
+                    Resgatar dinheiro
+                  </DropdownMenuItem>
+                )}
               {goal.status === 'ACTIVE' && (
                 <DropdownMenuItem onSelect={onCancel}>
                   <Ban /> Cancelar meta
@@ -596,13 +698,18 @@ function GoalCard({
             {formatCurrency(goal.targetAmount)}
           </span>
         </div>
+        <PassiveIncomeProgress goal={goal} color={color} />
         <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
           {goal.status === 'COMPLETED'
             ? 'Meta atingida! 🎉'
             : goal.status === 'CANCELLED'
               ? 'Meta cancelada.'
               : goal.monthlyAmountNeeded !== undefined
-                ? `Guarde ${formatCurrency(goal.monthlyAmountNeeded)} por mês para atingir a meta no prazo. Faltam ${formatCurrency(goal.remainingAmount)}.`
+                ? goal.linkedToInvestments
+                  ? goal.remainingAmount > 0
+                    ? `Faltam ${formatCurrency(goal.remainingAmount)}: são ${formatCurrency(goal.monthlyAmountNeeded)} por mês até o prazo, sem contar o que os investimentos renderem.`
+                    : 'Patrimônio atingido! Falta a renda passiva.'
+                  : `Guarde ${formatCurrency(goal.monthlyAmountNeeded)} por mês para atingir a meta no prazo. Faltam ${formatCurrency(goal.remainingAmount)}.`
                 : `Faltam ${formatCurrency(goal.remainingAmount)} para atingir a meta.`}
         </p>
         {goal.status === 'ACTIVE' && goal.autoAmount && goal.nextAutoDate && (
@@ -615,9 +722,17 @@ function GoalCard({
       </CardContent>
       {goal.status === 'ACTIVE' && (
         <CardFooter>
-          <Button variant="outline" className="w-full" onClick={onDeposit}>
-            <Plus /> Guardar dinheiro
-          </Button>
+          {goal.linkedToInvestments ? (
+            <Button variant="outline" className="w-full" asChild>
+              <Link to="/investimentos">
+                <TrendingUp /> Ver investimentos
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outline" className="w-full" onClick={onDeposit}>
+              <Plus /> Guardar dinheiro
+            </Button>
+          )}
         </CardFooter>
       )}
     </Card>

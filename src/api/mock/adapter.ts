@@ -28,6 +28,7 @@ import type {
   Goal,
   GoalRequest,
   Investment,
+  InvestmentIncome,
   InvestmentRequest,
   InvestmentSummary,
   InvestmentType,
@@ -282,6 +283,14 @@ function toBudget(b: (typeof db.budgets)[number]): Budget {
 }
 
 function toGoal(g: StoredGoal): Goal {
+  // Meta ligada à carteira: mesma regra do back-end (sem B3 na demonstração, não há proventos).
+  if (g.linkedToInvestments && g.status !== 'CANCELLED') {
+    g.currentAmount = round2(db.investments.reduce((t, i) => t + i.balance, 0))
+    g.status =
+      g.currentAmount >= g.targetAmount && !g.passiveIncomeTarget
+        ? 'COMPLETED'
+        : 'ACTIVE'
+  }
   const { contributions: _contributions, ...rest } = g
   const remainingAmount = round2(Math.max(0, g.targetAmount - g.currentAmount))
   let monthsRemaining: number | undefined
@@ -1296,7 +1305,7 @@ function findGoal(id: string) {
 /** Aporte automático: mesma regra do back-end (dia deste mês se ainda não passou). */
 function applyAuto(goal: StoredGoal, req: GoalRequest) {
   const amount = Number(req.autoAmount ?? 0)
-  if (!(amount > 0) || goal.status !== 'ACTIVE') {
+  if (!(amount > 0) || goal.status !== 'ACTIVE' || goal.linkedToInvestments) {
     delete goal.autoAmount
     delete goal.autoDay
     delete goal.nextAutoDate
@@ -1317,6 +1326,12 @@ function applyAuto(goal: StoredGoal, req: GoalRequest) {
       thisMonth < today() ? at(shiftMonth(currentMonth(), 1)) : thisMonth
   }
 }
+function applyLink(goal: StoredGoal, req: GoalRequest) {
+  goal.linkedToInvestments = !!req.linkedToInvestments
+  goal.passiveIncomeTarget = req.linkedToInvestments
+    ? req.passiveIncomeTarget
+    : undefined
+}
 function readGoal(
   body: Record<string, unknown>,
   creating: boolean,
@@ -1334,8 +1349,8 @@ function readGoal(
 }
 route('get', '/goals', ({ params }) =>
   db.goals
-    .filter((g) => !params.status || g.status === params.status)
-    .map(toGoal),
+    .map(toGoal)
+    .filter((g) => !params.status || g.status === params.status),
 )
 route('get', '/goals/:id', ({ match }) => toGoal(findGoal(match[1])))
 route('post', '/goals', ({ body }) => {
@@ -1363,6 +1378,7 @@ route('post', '/goals', ({ body }) => {
           ]
         : [],
   })
+  applyLink(goal, req)
   applyAuto(goal, req)
   db.goals.push(goal)
   return toGoal(goal)
@@ -1379,6 +1395,7 @@ route('put', '/goals/:id', ({ match, body }) => {
   goal.status =
     req.status ??
     (goal.currentAmount >= goal.targetAmount ? 'COMPLETED' : 'ACTIVE')
+  applyLink(goal, req)
   applyAuto(goal, req)
   return toGoal(goal)
 })
@@ -1517,6 +1534,11 @@ route('get', '/investments/summary', (): InvestmentSummary => {
       .sort((a, b) => b.balance - a.balance),
   })
 })
+route('get', '/investments/income', (): InvestmentIncome => ({
+  last12Months: 0,
+  months: [],
+  assets: [],
+}))
 route('post', '/investments', ({ body }) => {
   const i = toInvestment(body as unknown as InvestmentRequest, { id: uuid() })
   db.investments.push(i)

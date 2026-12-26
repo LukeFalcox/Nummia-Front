@@ -52,6 +52,7 @@ import type {
   Invoice,
   Investment,
   InvestmentRequest,
+  InvestmentIncome,
   InvestmentSummary,
   InviteCreated,
   InvitePreview,
@@ -543,22 +544,29 @@ export const investmentApi = {
   list: () => http.get<Array<Investment>>('/investments').then((r) => r.data),
   summary: () =>
     http.get<InvestmentSummary>('/investments/summary').then((r) => r.data),
+  /** Proventos por mês e por ativo, com o preço médio. */
+  income: () =>
+    http.get<InvestmentIncome>('/investments/income').then((r) => r.data),
   create: (body: InvestmentRequest) =>
     http.post<Investment>('/investments', body).then((r) => r.data),
   update: (id: UUID, body: InvestmentRequest) =>
     http.put<Investment>(`/investments/${id}`, body).then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/investments/${id}`),
-  /** Planilha de posição da Área do Investidor da B3 (substitui a anterior). */
+  /** Planilha da B3: Posição (substitui a anterior) ou Movimentação (proventos e preço médio). */
   importB3: (file: File) => {
     const form = new FormData()
     form.append('file', file)
     return http
-      .post<{ imported: number }>('/investments/import/b3', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
+      .post<{ imported: number; movements?: number }>(
+        '/investments/import/b3',
+        form,
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        },
+      )
       .then((r) => r.data)
   },
-  /** Remove todos os investimentos que vieram da planilha da B3. */
+  /** Remove os investimentos e proventos que vieram das planilhas da B3. */
   clearB3: () => http.delete<void>('/investments/import/b3'),
 }
 

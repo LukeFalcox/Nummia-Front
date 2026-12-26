@@ -37,6 +37,8 @@ export interface StoredGoal {
   autoAmount?: number
   autoDay?: number
   nextAutoDate?: string
+  linkedToInvestments?: boolean
+  passiveIncomeTarget?: number
   contributions: Array<Contribution>
 }
 

@@ -720,13 +720,45 @@ test('metas: aporte automático mostra o valor e o próximo dia', async () => {
   const form = page.getByRole('dialog')
   await form.getByLabel('Nome da meta').fill('Reserva E2E')
   await form.getByLabel('Valor alvo (R$)').fill('6000')
-  await form.getByRole('switch').click()
+  await form.getByRole('switch', { name: 'Aporte automático' }).click()
   await form.getByLabel('Guardar (R$)').fill('200')
   await form.getByLabel('Todo dia').fill('5')
   await form.getByRole('button', { name: 'Criar meta' }).click()
   await expect(form).toBeHidden()
   await expect(
     page.getByText(/Aporte automático de R\$\s?200,00 todo dia 5\. Próximo em/),
+  ).toBeVisible()
+})
+
+test('metas: acompanhar os investimentos com alvo de renda passiva', async () => {
+  await goTo('/investimentos', 'Investimentos')
+  await page
+    .getByRole('button', { name: 'Lançar investimento' })
+    .first()
+    .click()
+  const investment = page.getByRole('dialog')
+  await investment.getByLabel('Nome').fill('CDB da meta E2E')
+  await investment.getByLabel('Saldo atual (R$)').fill('30000')
+  await investment.getByRole('button', { name: 'Lançar' }).click()
+  await expect(investment).toBeHidden()
+  await expect(
+    page.getByRole('button', { name: 'Importar Movimentação' }),
+  ).toBeVisible()
+
+  await goTo('/metas', 'Metas financeiras')
+  await page.getByRole('button', { name: 'Nova meta' }).first().click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Nome da meta').fill('Renda passiva E2E')
+  await form.getByLabel('Valor alvo (R$)').fill('300000')
+  await form
+    .getByRole('switch', { name: 'Acompanhar meus investimentos' })
+    .click()
+  await form.getByLabel(/Renda passiva por mês/).fill('3000')
+  await form.getByRole('button', { name: 'Criar meta' }).click()
+  await expect(form).toBeHidden()
+  await expect(page.getByText(/pedem 1% ao mês/)).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Ver investimentos' }),
   ).toBeVisible()
 })
 
