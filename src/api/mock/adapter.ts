@@ -1741,6 +1741,14 @@ const defaultSuggestions = [
 ]
 function reply(message: string): string {
   const text = message.toLowerCase()
+  if (text.includes('imobiliário') || text.includes('fii'))
+    return '**Fundo imobiliário do jeito fácil**\n\nÉ uma vaquinha para comprar imóveis: cada pessoa fica com um pedacinho (cota) e recebe parte do aluguel. O preço da cota sobe e desce, então dá para perder dinheiro.'
+  if (text.includes('tesouro'))
+    return '**Tesouro Direto do jeito fácil**\n\nÉ como emprestar dinheiro para o governo, que devolve depois com juros.'
+  if (text.includes('investimento')) {
+    const total = db.investments.reduce((t, i) => t + i.balance, 0)
+    return `Você tem **${brl(total)}** investidos, em ${db.investments.length} investimentos.`
+  }
   const s = summary(currentMonth())
   const top = s.expensesByCategory.at(0)
   if (text.includes('saldo'))

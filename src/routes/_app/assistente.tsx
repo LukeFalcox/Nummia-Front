@@ -19,8 +19,10 @@ export const Route = createFileRoute('/_app/assistente')({
 const initialSuggestions = [
   'Qual é o meu saldo?',
   'Onde gastei mais este mês?',
-  'Me dê um resumo do mês',
   'Como posso economizar?',
+  'Como estão meus investimentos?',
+  'Explica fundo imobiliário no modo fácil',
+  'Explica Tesouro Direto no modo fácil',
 ]
 
 /** Renderiza apenas **negrito** (sem interpretar HTML vindo da API). Quebras de linha via white-space: pre-line. */
@@ -45,13 +47,20 @@ function AssistantPage() {
   const [pending, setPending] = useState(false)
   const [disabled, setDisabled] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const lastReplyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     assistantApi.messages(50).then(setMessages, () => setMessages([]))
   }, [])
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    // Resposta comprida (uma explicação) aparece pelo começo, não pelo fim.
+    const replied = messages?.at(-1)?.role === 'ASSISTANT'
+    const target = replied ? lastReplyRef.current : endRef.current
+    target?.scrollIntoView({
+      behavior: 'smooth',
+      block: replied ? 'start' : 'end',
+    })
   }, [messages, pending])
 
   async function send(text: string) {
@@ -113,9 +122,8 @@ function AssistantPage() {
             Assistente financeiro
           </h1>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="size-3.5 shrink-0" />O assistente apenas
-            analisa e recomenda — nenhuma transferência ou pagamento é feito sem
-            sua autorização.
+            <ShieldCheck className="size-3.5 shrink-0" />O assistente analisa e
+            explica. Ele não movimenta dinheiro nem indica investimento.
           </p>
         </div>
         <Button
@@ -150,14 +158,17 @@ function AssistantPage() {
                   Olá{user ? `, ${user.name.split(' ')[0]}` : ''}! Sou o
                   assistente financeiro da Nummia. Posso consultar seu saldo,
                   resumir o mês, explicar seus principais gastos e sugerir
-                  oportunidades de economia.
+                  oportunidades de economia. Também explico investimentos, no
+                  modo normal ou no fácil para quem está começando, e mostro
+                  como a sua carteira está dividida.
                 </div>
               </div>
-              {messages.map((message) => {
+              {messages.map((message, index) => {
                 const mine = message.role === 'USER'
                 return (
                   <div
                     key={message.id}
+                    ref={index === messages.length - 1 ? lastReplyRef : null}
                     className={cn('flex gap-3', mine && 'flex-row-reverse')}
                   >
                     <Avatar className="size-8">
