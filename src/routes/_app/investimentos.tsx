@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import {
   Building2,
+  Calculator,
   FileUp,
   Landmark,
   Link2,
@@ -76,6 +77,7 @@ import {
   investmentTypeLabel,
   rateLabel,
 } from '#/features/investments/investment-labels'
+import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { IncomeCard } from '#/features/investments/income-card'
 import { openPluggyConnect } from '#/features/investments/pluggy-connect'
 import { useAsync } from '#/hooks/use-async'
@@ -90,8 +92,15 @@ import {
 
 export const Route = createFileRoute('/_app/investimentos')({
   // O lembrete por e-mail já abre a importação: /investimentos?importar=b3
-  validateSearch: (search: Record<string, unknown>): { importar?: 'b3' } =>
-    search.importar === 'b3' ? { importar: 'b3' } : {},
+  // A subaba também fica no endereço: /investimentos?aba=calculadoras
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { importar?: 'b3'; aba?: 'calculadoras' } =>
+    search.importar === 'b3'
+      ? { importar: 'b3' }
+      : search.aba === 'calculadoras'
+        ? { aba: 'calculadoras' }
+        : {},
   component: InvestmentsPage,
 })
 
@@ -902,7 +911,7 @@ function InvestmentsPage() {
     open: false,
   })
   const [busy, setBusy] = useState<string | null>(null)
-  const { importar } = Route.useSearch()
+  const { importar, aba } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [b3Open, setB3Open] = useState(false)
   // Tira o parâmetro do endereço: outro toque no lembrete abre a janela de novo.
@@ -963,30 +972,54 @@ function InvestmentsPage() {
     <>
       <PageHeader
         title="Investimentos"
-        description="Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão."
+        description={
+          aba
+            ? 'Simule quanto seu dinheiro pode render em cada tipo de investimento.'
+            : 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'
+        }
         actions={
-          <>
-            <Button variant="outline" onClick={() => setForm({ open: true })}>
-              <Plus /> Lançar investimento
-            </Button>
-            <Button variant="outline" onClick={() => setB3Open(true)}>
-              <FileUp /> Importar da B3
-            </Button>
-            {availability?.enabled && (
-              <Button onClick={() => connect()} disabled={busy !== null}>
-                {busy === 'new' ? (
-                  <RefreshCw className="animate-spin" />
-                ) : (
-                  <Building2 />
-                )}
-                Conectar banco ou corretora
+          aba ? undefined : (
+            <>
+              <Button variant="outline" onClick={() => setForm({ open: true })}>
+                <Plus /> Lançar investimento
               </Button>
-            )}
-          </>
+              <Button variant="outline" onClick={() => setB3Open(true)}>
+                <FileUp /> Importar da B3
+              </Button>
+              {availability?.enabled && (
+                <Button onClick={() => connect()} disabled={busy !== null}>
+                  {busy === 'new' ? (
+                    <RefreshCw className="animate-spin" />
+                  ) : (
+                    <Building2 />
+                  )}
+                  Conectar banco ou corretora
+                </Button>
+              )}
+            </>
+          )
         }
       />
-      <FormError message={message} />
-      {notice && (
+      <Tabs
+        value={aba ?? 'carteira'}
+        onValueChange={(v) =>
+          void navigate({
+            search: v === 'calculadoras' ? { aba: 'calculadoras' } : {},
+            replace: true,
+          })
+        }
+      >
+        <TabsList>
+          <TabsTrigger value="carteira">
+            <Wallet className="size-4" /> Minha carteira
+          </TabsTrigger>
+          <TabsTrigger value="calculadoras">
+            <Calculator className="size-4" /> Calculadoras
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {!aba && <FormError message={message} />}
+      {!aba && notice && (
         <p
           role="status"
           className="rounded-lg border border-income/30 bg-income/10 p-3 text-sm"
@@ -994,7 +1027,9 @@ function InvestmentsPage() {
           {notice}
         </p>
       )}
-      {error ? (
+      {aba ? (
+        <CalculatorsTab />
+      ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : isLoading && !data ? (
         <div className="grid gap-4">

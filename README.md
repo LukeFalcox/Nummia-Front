@@ -18,6 +18,7 @@ React 19 · TypeScript · Vite · TanStack Router (rotas por arquivo) · Tailwin
 | `/contas` | Contas e cartões (arquivar quando houver movimentações) | `/accounts` |
 | `/categorias` | Categorias, orçamentos do mês, sugestões de limite e cópia do mês anterior | `/categories`, `/budgets`, `/analysis/budget-suggestions` |
 | `/metas` | Metas, aportes, resgates e histórico | `/goals` |
+| `/investimentos` | Carteira, proventos e calculadoras (juros compostos, Tesouro Direto, CDB x LCI/LCA e proventos) | `/investments`; as calculadoras rodam no navegador |
 | `/assistente` | Chat com o assistente de IA | `/assistant/*` |
 | `/configuracoes` | Perfil, preferências, troca de senha e exclusão da conta (LGPD) | `/users/me` |
 | (cabeçalho) | Sino de notificações com contador | `/notifications` |
