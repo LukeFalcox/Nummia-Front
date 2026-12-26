@@ -31,12 +31,13 @@ export async function saveXrayStatement(): Promise<{
   const items = preview.items
     // Sem a conta que paga o cartão cadastrada, o pagamento da fatura não tem de onde vir.
     .filter((item) => !item.transfer && !item.duplicate)
-    .map(({ date, description, amount, type, categoryId, investmentName }) => ({
+    .map(({ date, description, amount, type, categoryId, ...item }) => ({
       date,
       description,
       amount,
       type,
-      investmentName,
+      investmentName: item.investmentName,
+      ownMoney: item.ownMoney || undefined,
       categoryId:
         type === 'EXPENSE'
           ? (byName.get(`EXPENSE:${normalize(categorize(description))}`) ??

@@ -40,14 +40,16 @@ export function FitValue({
   )
 }
 
-/** Despesas em vermelho com "−", receitas em verde com "+", transferências neutras. */
+/** Despesas em vermelho com "−", receitas em verde com "+", dinheiro que só mudou de lugar neutro. */
 export function Money({
   value,
   type,
+  ownMoney = false,
   className,
 }: {
   value: number
   type?: TransactionType
+  ownMoney?: boolean
   className?: string
 }) {
   return (
@@ -55,9 +57,9 @@ export function Money({
       className={cn(
         'font-medium whitespace-nowrap tabular-nums',
         longAmountClass(value),
-        type === 'INCOME' && 'text-income',
-        type === 'EXPENSE' && 'text-expense',
-        type === 'TRANSFER' && 'text-muted-foreground',
+        !ownMoney && type === 'INCOME' && 'text-income',
+        !ownMoney && type === 'EXPENSE' && 'text-expense',
+        (ownMoney || type === 'TRANSFER') && 'text-muted-foreground',
         className,
       )}
     >

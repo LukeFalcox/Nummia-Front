@@ -45,6 +45,7 @@ import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { DeleteInstallmentDialog } from '#/features/accounts/delete-transaction-dialog'
 import { personLabel, usePersonFilter } from '#/features/household/people'
 import { PersonFilter } from '#/features/household/person-filter'
+import { OwnMoneyCard } from '#/features/own-money/own-money-card'
 import { useAsync } from '#/hooks/use-async'
 import { useDebouncedValue } from '#/hooks/use-debounced-value'
 import {
@@ -312,6 +313,8 @@ function TransactionsPage() {
         ))}
       </div>
 
+      <OwnMoneyCard refreshKey={list.data} onChanged={reloadAll} />
+
       <ImportStatementDialog
         open={importOpen}
         sharedFile={sharedFile}
@@ -401,7 +404,7 @@ function TransactionsPage() {
                         `${personLabel(people, t.personId)} · `}
                       {t.type === 'TRANSFER'
                         ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
-                        : `${t.category?.name ?? ''} · ${t.account.name}`}
+                        : `${t.ownMoney ? 'Dinheiro seu, fora dos totais' : (t.category?.name ?? '')} · ${t.account.name}`}
                       {authorText(t)}
                     </p>
                   </button>
@@ -411,6 +414,7 @@ function TransactionsPage() {
                   <Money
                     value={t.amount}
                     type={t.type}
+                    ownMoney={t.ownMoney}
                     className="ml-auto text-right text-sm sm:min-w-32"
                   />
                 </div>

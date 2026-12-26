@@ -37,6 +37,8 @@ interface Row extends ImportPreviewItem {
   selected: boolean
   /** Aplicação já lançada na conta: só atualiza o investimento, sem novo lançamento. */
   investmentOnly: boolean
+  /** O Nummia reconheceu dinheiro próprio; ownMoney guarda a escolha da pessoa. */
+  ownMoneyFound: boolean
 }
 
 /** Categoria ou conta da transferência escolhida; vazio = falta escolher. */
@@ -133,6 +135,7 @@ export function ImportStatementDialog({
             (!item.duplicate || !!item.investmentName) &&
             (!item.transfer || canTransfer),
           investmentOnly: item.duplicate && !!item.investmentName,
+          ownMoneyFound: !!item.ownMoney,
         })),
       )
       setSkipped(preview.skipped)
@@ -171,7 +174,11 @@ export function ImportStatementDialog({
             ? { investmentName: r.investmentName, investmentOnly: true }
             : r.transferAccountId
               ? { transferAccountId: r.transferAccountId }
-              : { categoryId: r.categoryId, investmentName: r.investmentName }),
+              : {
+                  categoryId: r.categoryId,
+                  investmentName: r.investmentName,
+                  ...(r.ownMoneyFound && { ownMoney: !!r.ownMoney }),
+                }),
         })),
       })
       onOpenChange(false)
@@ -372,6 +379,24 @@ export function ImportStatementDialog({
                             {r.investmentName}
                           </Badge>
                         )}
+                        {r.ownMoneyFound &&
+                          !r.transferAccountId &&
+                          !r.investmentOnly && (
+                            <label className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
+                              <input
+                                type="checkbox"
+                                className="mt-0.5 size-3.5 shrink-0 accent-primary"
+                                aria-label={`${r.description} é dinheiro meu`}
+                                disabled={!r.selected}
+                                checked={!!r.ownMoney}
+                                onChange={(e) =>
+                                  update(r.key, { ownMoney: e.target.checked })
+                                }
+                              />
+                              Dinheiro meu: não conta como{' '}
+                              {r.type === 'EXPENSE' ? 'despesa' : 'receita'}
+                            </label>
+                          )}
                         {r.investmentOnly && (
                           <p className="mt-1 text-xs text-muted-foreground">
                             Já está na conta: só atualiza o investimento, sem

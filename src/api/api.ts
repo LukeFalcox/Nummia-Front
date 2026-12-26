@@ -61,6 +61,7 @@ import type {
   Notification,
   OpenFinanceAvailability,
   OpenFinanceConnection,
+  OwnMoneySuggestion,
   Page,
   PayBillRequest,
   PeriodComparison,
@@ -508,6 +509,15 @@ export const transactionApi = {
         params: filters,
         responseType: 'blob',
       })
+      .then((r) => r.data),
+  /** Lançamentos que parecem dinheiro próprio e ainda contam nas receitas e despesas. */
+  ownMoneySuggestions: () =>
+    http
+      .get<Array<OwnMoneySuggestion>>('/transactions/own-money/suggestions')
+      .then((r) => r.data),
+  markOwnMoney: (ids: Array<UUID>, ownMoney: boolean) =>
+    http
+      .post<{ updated: number }>('/transactions/own-money', { ids, ownMoney })
       .then((r) => r.data),
   importConfirm: (body: ImportRequest) =>
     http

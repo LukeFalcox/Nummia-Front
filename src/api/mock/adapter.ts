@@ -187,8 +187,17 @@ function toTransaction(t: StoredTransaction): Transaction {
   })
 }
 
+/** Receitas e despesas do mês, sem o dinheiro próprio que só mudou de lugar. */
 const inMonth = (month: string) =>
-  db.transactions.filter((t) => t.date.startsWith(month))
+  db.transactions.filter((t) => t.date.startsWith(month) && !t.ownMoney)
+
+function ownMoney(month: string, type: 'INCOME' | 'EXPENSE') {
+  return round2(
+    db.transactions
+      .filter((t) => t.date.startsWith(month) && t.ownMoney && t.type === type)
+      .reduce((s, t) => s + t.amount, 0),
+  )
+}
 
 function totals(month: string) {
   const items = inMonth(month)
@@ -243,6 +252,8 @@ function summary(month: string): FinancialSummary {
     savingsRate: income ? round1((result / income) * 100) : 0,
     expensesByCategory: shares(month, 'EXPENSE'),
     incomesByCategory: shares(month, 'INCOME'),
+    ownMoneyOut: ownMoney(month, 'EXPENSE'),
+    ownMoneyIn: ownMoney(month, 'INCOME'),
   }
 }
 
@@ -919,6 +930,7 @@ function storeFields(req: TransactionRequest) {
     categoryId: req.type === 'TRANSFER' ? undefined : req.categoryId,
     notes: req.notes?.trim() || undefined,
     recurring: Boolean(req.recurring),
+    ownMoney: req.type === 'TRANSFER' ? false : req.ownMoney,
   })
 }
 function findTransaction(id: string) {
@@ -960,6 +972,8 @@ route('get', '/transactions', ({ params: p }) => {
   }
   return result
 })
+// Na demonstração não há importação de extrato, então não há o que sugerir.
+route('get', '/transactions/own-money/suggestions', () => [])
 route('get', '/transactions/:id', ({ match }) =>
   toTransaction(findTransaction(match[1])),
 )
@@ -1672,7 +1686,10 @@ route('get', '/analysis/anomalies', ({ params }) => {
   for (const t of inMonth(month).filter((x) => x.type === 'EXPENSE')) {
     const history = db.transactions.filter(
       (x) =>
-        x.type === 'EXPENSE' && x.categoryId === t.categoryId && x.id !== t.id,
+        x.type === 'EXPENSE' &&
+        !x.ownMoney &&
+        x.categoryId === t.categoryId &&
+        x.id !== t.id,
     )
     const avg =
       history.reduce((s, x) => s + x.amount, 0) / Math.max(1, history.length)
