@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { AssetIncome, InvestmentIncome } from '#/api/types'
+import type { AssetIncome, IncomeForecast, InvestmentIncome } from '#/api/types'
 import { FitValue, longAmountClass } from '#/components/money'
 import { Button } from '#/components/ui/button'
 import {
@@ -27,6 +27,7 @@ import {
 } from '#/lib/utils'
 
 const COLLAPSED = 6
+const FORECAST_NAMES = 3
 
 const formatQuantity = (value: number) =>
   value.toLocaleString('pt-BR', { maximumFractionDigits: 8 })
@@ -68,6 +69,63 @@ function AssetRow({ asset: a }: { asset: AssetIncome }) {
         </p>
       </div>
     </li>
+  )
+}
+
+/** Principais ativos do mês: "ABCD11, WXYZ3 e mais 4". */
+function assetNames(assets: IncomeForecast['assets']) {
+  const names = assets.slice(0, FORECAST_NAMES).map((a) => a.ticker)
+  const others = assets.length - names.length
+  return names.join(', ') + (others > 0 ? ` e mais ${others}` : '')
+}
+
+function ForecastSection({ months }: { months: Array<IncomeForecast> }) {
+  if (months.length === 0)
+    return (
+      <div>
+        <p className="text-sm font-medium">Próximos meses</p>
+        <p className="text-xs text-muted-foreground">
+          Ainda não dá para estimar. Importe a Movimentação mais recente, com
+          pelo menos os últimos 12 meses.
+        </p>
+      </div>
+    )
+  const total = months.reduce((sum, m) => sum + m.amount, 0)
+  return (
+    <section
+      aria-label="Previsão de proventos"
+      className="rounded-lg border border-dashed p-4"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-medium">
+          Próximos {months.length} meses{' '}
+          <span className="font-normal text-muted-foreground">
+            (estimativa)
+          </span>
+        </p>
+        <p className="font-semibold tabular-nums">{formatCurrency(total)}</p>
+      </div>
+      <ul className="mt-2 divide-y">
+        {months.map((m) => (
+          <li key={m.month} className="flex items-center gap-3 py-2 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="first-letter:uppercase">{formatMonth(m.month)}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {m.assets.length > 0
+                  ? assetNames(m.assets)
+                  : 'Nenhum pagamento esperado'}
+              </p>
+            </div>
+            <span className="tabular-nums">{formatCurrency(m.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Conta feita com o que cada ativo já pagou por cota e a quantidade que
+        você tem hoje: fundos que pagam todo mês repetem o valor recente, e
+        ações repetem o mesmo mês do ano passado. O valor real pode ser outro.
+      </p>
+    </section>
   )
 }
 
@@ -167,6 +225,7 @@ export function IncomeCard({
             />
           </BarChart>
         </ResponsiveContainer>
+        {income.forecast && <ForecastSection months={income.forecast} />}
         <div>
           <p className="text-xs text-muted-foreground">
             Por ativo: proventos dos últimos 12 meses

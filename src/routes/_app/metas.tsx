@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   Ban,
+  Calculator,
   CalendarClock,
   History,
   MoreHorizontal,
@@ -57,6 +58,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
+import { GoalSimulatorDialog } from '#/features/goals/goal-simulator'
 import { useAsync } from '#/hooks/use-async'
 import {
   amountToInput,
@@ -582,6 +584,7 @@ function GoalCard({
   onEdit,
   onDeposit,
   onWithdraw,
+  onSimulate,
   onHistory,
   onCancel,
   onRemove,
@@ -590,6 +593,7 @@ function GoalCard({
   onEdit: () => void
   onDeposit: () => void
   onWithdraw: () => void
+  onSimulate: () => void
   onHistory: () => void
   onCancel: () => void
   onRemove: () => void
@@ -723,11 +727,16 @@ function GoalCard({
       {goal.status === 'ACTIVE' && (
         <CardFooter>
           {goal.linkedToInvestments ? (
-            <Button variant="outline" className="w-full" asChild>
-              <Link to="/investimentos">
-                <TrendingUp /> Ver investimentos
-              </Link>
-            </Button>
+            <div className="grid w-full gap-2 sm:grid-cols-2">
+              <Button onClick={onSimulate}>
+                <Calculator /> Simular
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to="/investimentos">
+                  <TrendingUp /> Ver investimentos
+                </Link>
+              </Button>
+            </div>
           ) : (
             <Button variant="outline" className="w-full" onClick={onDeposit}>
               <Plus /> Guardar dinheiro
@@ -749,6 +758,7 @@ function GoalsPage() {
     mode: 'deposit' | 'withdraw'
   }>({ mode: 'deposit' })
   const [history, setHistory] = useState<Goal | undefined>()
+  const [simulated, setSimulated] = useState<Goal | undefined>()
   const [message, setMessage] = useState<string | null>(null)
   const { data, error, isLoading, reload } = useAsync(
     () => goalApi.list(status),
@@ -815,6 +825,7 @@ function GoalsPage() {
               onEdit={() => setForm({ open: true, goal })}
               onDeposit={() => setContribution({ goal, mode: 'deposit' })}
               onWithdraw={() => setContribution({ goal, mode: 'withdraw' })}
+              onSimulate={() => setSimulated(goal)}
               onHistory={() => setHistory(goal)}
               onCancel={() => {
                 if (window.confirm(`Cancelar a meta "${goal.name}"?`))
@@ -848,6 +859,10 @@ function GoalsPage() {
         mode={contribution.mode}
         onClose={() => setContribution((c) => ({ ...c, goal: undefined }))}
         onSaved={reload}
+      />
+      <GoalSimulatorDialog
+        goal={simulated}
+        onClose={() => setSimulated(undefined)}
       />
       <HistoryDialog goal={history} onClose={() => setHistory(undefined)} />
     </>

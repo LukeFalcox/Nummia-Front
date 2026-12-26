@@ -1538,6 +1538,7 @@ route('get', '/investments/income', (): InvestmentIncome => ({
   last12Months: 0,
   months: [],
   assets: [],
+  forecast: [],
 }))
 route('post', '/investments', ({ body }) => {
   const i = toInvestment(body as unknown as InvestmentRequest, { id: uuid() })

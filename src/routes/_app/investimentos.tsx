@@ -89,6 +89,9 @@ import {
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/investimentos')({
+  // O lembrete por e-mail já abre a importação: /investimentos?importar=b3
+  validateSearch: (search: Record<string, unknown>): { importar?: 'b3' } =>
+    search.importar === 'b3' ? { importar: 'b3' } : {},
   component: InvestmentsPage,
 })
 
@@ -899,7 +902,15 @@ function InvestmentsPage() {
     open: false,
   })
   const [busy, setBusy] = useState<string | null>(null)
+  const { importar } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [b3Open, setB3Open] = useState(false)
+  // Tira o parâmetro do endereço: outro toque no lembrete abre a janela de novo.
+  useEffect(() => {
+    if (!importar) return
+    setB3Open(true)
+    void navigate({ search: {}, replace: true })
+  }, [importar])
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 

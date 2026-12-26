@@ -760,6 +760,27 @@ test('metas: acompanhar os investimentos com alvo de renda passiva', async () =>
   await expect(
     page.getByRole('link', { name: 'Ver investimentos' }),
   ).toBeVisible()
+
+  // simulador: rende 1% ao mês, então as duas partes da meta chegam juntas
+  await page.getByRole('button', { name: 'Simular' }).click()
+  const simulator = page.getByRole('dialog')
+  await expect(
+    simulator.getByText('Informe quanto você investe por mês'),
+  ).toBeVisible()
+  await simulator.getByLabel(/Investir por mês/).fill('3000')
+  await simulator.getByLabel(/Proventos por mês/).fill('1')
+  await simulator.getByLabel(/Data de nascimento/).fill('2000-01-10')
+  await expect(simulator.getByText(/^Aos \d+ anos$/)).toHaveCount(2)
+})
+
+test('investimentos: o link do lembrete por e-mail já abre a importação', async () => {
+  await page.goto('/investimentos?importar=b3&utm_source=email')
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: /B3/ }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(/\/investimentos$/)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 test('conta família: convite por link, quem lança aparece e a pessoa sai', async ({
