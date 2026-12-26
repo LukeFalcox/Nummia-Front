@@ -78,6 +78,7 @@ export function TransactionFormDialog({
   const [accounts, setAccounts] = useState<Array<Account> | null>(null)
   const [categories, setCategories] = useState<Array<Category> | null>(null)
   const [recurring, setRecurring] = useState(transaction?.recurring ?? false)
+  const [ownMoney, setOwnMoney] = useState(transaction?.ownMoney ?? false)
   const [installments, setInstallments] = useState(1)
   const [amountIsPerInstallment, setAmountIsPerInstallment] = useState(false)
   const [amountText, setAmountText] = useState('')
@@ -89,6 +90,7 @@ export function TransactionFormDialog({
     if (!open) return
     setType(transaction?.type ?? 'EXPENSE')
     setRecurring(transaction?.recurring ?? false)
+    setOwnMoney(transaction?.ownMoney ?? false)
     setInstallments(1)
     setAmountIsPerInstallment(false)
     setAmountText(amountToInput(transaction?.amount))
@@ -150,6 +152,11 @@ export function TransactionFormDialog({
       recurring: split ? false : recurring,
       installments: split ? installments : undefined,
       person: personFrom(form),
+      // Sem mudança, não envia: o Nummia ainda pode sugerir.
+      ownMoney:
+        type !== 'TRANSFER' && ownMoney !== (transaction?.ownMoney ?? false)
+          ? ownMoney
+          : undefined,
     }
     setSubmitting(true)
     setError(null)
@@ -426,6 +433,25 @@ export function TransactionFormDialog({
                   {transaction?.nextOccurrence
                     ? `Próximo lançamento automático em ${formatDate(transaction.nextOccurrence)}.`
                     : 'O Nummia lança sozinho todo mês, no mesmo dia.'}
+                </span>
+              </Label>
+            </div>
+          )}
+          {type !== 'TRANSFER' && (
+            <div className="flex items-center gap-3">
+              <Switch
+                id="ownMoney"
+                checked={ownMoney}
+                onCheckedChange={setOwnMoney}
+              />
+              <Label
+                htmlFor="ownMoney"
+                className="flex flex-col items-start gap-0.5 font-normal"
+              >
+                Dinheiro meu que só mudou de lugar
+                <span className="text-xs text-muted-foreground">
+                  Investimento ou transferência para você. Vale no saldo da
+                  conta, mas não conta como receita nem despesa.
                 </span>
               </Label>
             </div>

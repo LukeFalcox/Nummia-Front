@@ -483,7 +483,7 @@ test('recorrente mostra o próximo lançamento e o CSV traz as movimentações',
   await dialog
     .getByLabel('Conta', { exact: true })
     .selectOption({ label: 'Carteira' })
-  await dialog.getByRole('switch').click()
+  await dialog.getByLabel(/Movimentação recorrente/).click()
   await expect(
     dialog.getByText('O Nummia lança sozinho todo mês, no mesmo dia.'),
   ).toBeVisible()

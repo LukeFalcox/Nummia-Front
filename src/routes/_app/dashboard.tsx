@@ -44,6 +44,7 @@ import { PersonFilter } from '#/features/household/person-filter'
 import { InstallCard } from '#/features/install/install-card'
 import { TrialCard } from '#/features/billing/trial-card'
 import { GettingStarted } from '#/features/onboarding/getting-started'
+import { OwnMoneyCard } from '#/features/own-money/own-money-card'
 import { PushInvite } from '#/features/push/push-card'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
 import { useAsync } from '#/hooks/use-async'
@@ -217,6 +218,7 @@ function DashboardPage() {
               <UsageSurveyDialog userId={user.id} />
             </>
           )}
+          <OwnMoneyCard refreshKey={data} onChanged={reload} />
           {user && <TrialCard userId={user.id} />}
           <InstallCard />
           {user && <PushInvite userId={user.id} />}
@@ -239,7 +241,12 @@ function DashboardPage() {
               value={formatCurrency(summary.expense)}
               icon={ArrowDownRight}
               tone="expense"
-              hint={`Resultado: ${formatCurrency(summary.result)}`}
+              hint={
+                `Resultado: ${formatCurrency(summary.result)}` +
+                (summary.ownMoneyOut
+                  ? `. Fora desse valor: ${formatCurrency(summary.ownMoneyOut)} que você guardou ou enviou para si`
+                  : '')
+              }
             />
             <StatCard
               title="Taxa de poupança"
@@ -333,7 +340,9 @@ function DashboardPage() {
                             <p className="truncate text-xs text-muted-foreground">
                               {t.type === 'TRANSFER'
                                 ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
-                                : t.category?.name}{' '}
+                                : t.ownMoney
+                                  ? 'Dinheiro seu, fora dos totais'
+                                  : t.category?.name}{' '}
                               · {formatDate(t.date)}
                               {people.length > 0 &&
                                 ` · ${personLabel(people, t.personId)}`}
@@ -342,6 +351,7 @@ function DashboardPage() {
                           <Money
                             value={t.amount}
                             type={t.type}
+                            ownMoney={t.ownMoney}
                             className="ml-auto text-sm"
                           />
                         </div>

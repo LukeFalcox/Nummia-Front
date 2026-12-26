@@ -256,6 +256,8 @@ export interface TransactionRequest {
   installments?: number
   /** De quem é: id da pessoa ou SHARED (da casa). Ausente: quem lança; ao editar, não muda. */
   person?: PersonParam
+  /** Só mudou de lugar: não conta como receita nem despesa. Ausente ao editar: não muda. */
+  ownMoney?: boolean
 }
 
 export interface Transaction {
@@ -279,7 +281,20 @@ export interface Transaction {
   createdBy?: UUID
   /** De quem é, na conta família. Ausente = da casa. */
   personId?: UUID
+  /** Dinheiro próprio que só mudou de lugar: fora das receitas e despesas. */
+  ownMoney?: boolean
   createdAt: ISODateTime
+}
+
+/** Lançamento que hoje conta como receita ou despesa, mas parece dinheiro próprio. */
+export interface OwnMoneySuggestion {
+  id: UUID
+  date: ISODate
+  description: string
+  amount: number
+  type: Extract<TransactionType, 'INCOME' | 'EXPENSE'>
+  accountName: string
+  reason: 'INVESTMENT' | 'OWN_TRANSFER'
 }
 
 export interface TransactionFilters {
@@ -516,6 +531,9 @@ export interface FinancialSummary {
   savingsRate: number
   expensesByCategory: Array<CategoryShare>
   incomesByCategory: Array<CategoryShare>
+  /** Dinheiro próprio que saiu e que voltou no mês, fora das receitas e despesas. */
+  ownMoneyOut?: number
+  ownMoneyIn?: number
 }
 
 export interface MonthlyTotal {
@@ -698,6 +716,8 @@ export interface ImportPreviewItem {
   transferAccountId?: UUID
   /** Aplicação ou resgate: investimento que o lançamento atualiza (ex.: "RDB Nubank"). */
   investmentName?: string
+  /** Aplicação, resgate ou transferência para si: não é receita nem despesa. */
+  ownMoney?: boolean
 }
 
 export interface ImportPreview {
@@ -724,6 +744,8 @@ export interface ImportRequest {
     investmentName?: string
     /** Só atualiza o investimento, sem criar o lançamento (aplicação já importada). */
     investmentOnly?: boolean
+    /** Só mudou de lugar: não conta como receita nem despesa. */
+    ownMoney?: boolean
   }>
 }
 
