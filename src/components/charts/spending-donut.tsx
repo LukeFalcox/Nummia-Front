@@ -1,6 +1,10 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { CategoryShare } from '#/api/types'
-import { formatCurrency, formatPercent } from '#/lib/utils'
+import {
+  formatCompactCurrency,
+  formatCurrency,
+  formatPercent,
+} from '#/lib/utils'
 
 const fallbackColors = [
   'var(--chart-1)',
@@ -55,7 +59,10 @@ export function SpendingDonut({
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-xs text-muted-foreground">Total</span>
           <span className="text-sm font-semibold tabular-nums">
-            {formatCurrency(total)}
+            {/* Valor longo não cabe no meio da rosca: vai abreviado. */}
+            {total >= 1_000_000
+              ? formatCompactCurrency(total)
+              : formatCurrency(total)}
           </span>
         </div>
       </div>
@@ -66,7 +73,7 @@ export function SpendingDonut({
               className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: item.fill }}
             />
-            <span className="flex-1 truncate">{item.name}</span>
+            <span className="min-w-0 flex-1 truncate">{item.name}</span>
             <span className="text-muted-foreground tabular-nums">
               {formatPercent(item.percentage)}
             </span>

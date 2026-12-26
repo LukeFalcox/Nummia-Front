@@ -11,6 +11,7 @@ import {
 import type { Account, Category, ImportPreviewItem } from '#/api/types'
 import { Field, FormError } from '#/components/form'
 import { Badge } from '#/components/ui/badge'
+import { longAmountClass } from '#/components/money'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -292,7 +293,7 @@ export function ImportStatementDialog({
                 {skipped > 0 &&
                   ` · ${skipped} linha${skipped === 1 ? '' : 's'} ignorada${skipped === 1 ? '' : 's'}`}
               </p>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1 max-sm:-ml-3">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -341,23 +342,32 @@ export function ImportStatementDialog({
                           }
                         />
                       </td>
-                      <td className="p-2 whitespace-nowrap tabular-nums max-sm:order-4 max-sm:col-start-2 max-sm:self-center max-sm:text-xs max-sm:text-muted-foreground">
+                      <td className="p-2 whitespace-nowrap tabular-nums max-sm:order-4 max-sm:col-span-2 max-sm:col-start-2 max-sm:self-center max-sm:text-xs max-sm:text-muted-foreground">
                         {formatDate(r.date)}
                       </td>
-                      <td className="p-2 max-sm:order-2">
+                      <td className="p-2 wrap-anywhere max-sm:order-2 max-sm:min-w-0">
                         <span className="line-clamp-2">{r.description}</span>
                         {r.duplicate && (
-                          <Badge variant="secondary" className="mt-1">
+                          <Badge
+                            variant="secondary"
+                            className="mt-1 max-sm:shrink max-sm:whitespace-normal"
+                          >
                             Já cadastrado
                           </Badge>
                         )}
                         {r.transfer && (
-                          <Badge variant="outline" className="mt-1">
+                          <Badge
+                            variant="outline"
+                            className="mt-1 max-sm:shrink max-sm:whitespace-normal"
+                          >
                             Pagamento de fatura
                           </Badge>
                         )}
                         {r.investmentName && !r.transferAccountId && (
-                          <Badge variant="income" className="mt-1">
+                          <Badge
+                            variant="income"
+                            className="mt-1 max-sm:shrink max-sm:whitespace-normal"
+                          >
                             {r.type === 'EXPENSE' ? 'Aplica em' : 'Resgata de'}{' '}
                             {r.investmentName}
                           </Badge>
@@ -420,6 +430,7 @@ export function ImportStatementDialog({
                       <td
                         className={cn(
                           'p-2 text-right font-medium whitespace-nowrap tabular-nums max-sm:order-3',
+                          longAmountClass(r.amount),
                           r.selected &&
                             (r.type === 'INCOME'
                               ? 'text-income'

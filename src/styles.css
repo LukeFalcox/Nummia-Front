@@ -170,5 +170,19 @@
   body {
     @apply bg-background text-foreground antialiased;
     margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  /*
+   * Sem isto, um texto longo em uma linha só (nome de compra, e-mail) alarga a coluna do
+   * grid além da tela, e no celular a página passa a deslizar para o lado.
+   */
+  .grid > * {
+    min-width: 0;
+  }
+
+  /* Rede de segurança: nada abre espaço vazio à direita. `clip` não quebra o `sticky`. */
+  #app {
+    overflow-x: clip;
   }
 }
