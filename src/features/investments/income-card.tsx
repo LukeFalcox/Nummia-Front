@@ -1,0 +1,196 @@
+import { useState } from 'react'
+import { FileUp } from 'lucide-react'
+import {
+  Bar,
+  BarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import type { AssetIncome, InvestmentIncome } from '#/api/types'
+import { Button } from '#/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '#/components/ui/card'
+import {
+  formatCompactCurrency,
+  formatCurrency,
+  formatDate,
+  formatMonth,
+} from '#/lib/utils'
+
+const COLLAPSED = 6
+
+const formatQuantity = (value: number) =>
+  value.toLocaleString('pt-BR', { maximumFractionDigits: 8 })
+
+const fullDate = (iso: string) =>
+  formatDate(iso, { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+function AssetRow({ asset: a }: { asset: AssetIncome }) {
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium" title={a.name}>
+          {a.ticker ?? a.name}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {!a.ticker
+            ? 'Renda fixa'
+            : a.quantity === 0
+              ? 'Fora da carteira'
+              : [
+                  `${formatQuantity(a.quantity)} un.`,
+                  a.averagePrice !== undefined
+                    ? `preço médio ${formatCurrency(a.averagePrice)}`
+                    : 'preço médio não calculado',
+                ].join(' · ')}
+        </p>
+      </div>
+      <div className="text-right">
+        <p className="text-sm font-semibold tabular-nums">
+          {formatCurrency(a.last12Months)}
+        </p>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {formatCurrency(a.total)} no total
+        </p>
+      </div>
+    </li>
+  )
+}
+
+/** Proventos por mês e por ativo, com o preço médio (planilha de Movimentação da B3). */
+export function IncomeCard({
+  income,
+  onImport,
+}: {
+  income: InvestmentIncome
+  onImport: () => void
+}) {
+  const [showAll, setShowAll] = useState(false)
+  if (!income.to || !income.from) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Proventos e preço médio</CardTitle>
+          <CardDescription>
+            Importe a planilha de Movimentação da B3 para ver dividendos, JCP e
+            rendimentos de cada mês, e o preço médio dos seus ativos.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" onClick={onImport}>
+            <FileUp /> Importar Movimentação
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+  const assets = showAll ? income.assets : income.assets.slice(0, COLLAPSED)
+  const incomplete = income.assets.some((a) => a.incomplete)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Proventos e preço médio</CardTitle>
+        <CardDescription>
+          Dividendos, JCP e rendimentos da B3, de {fullDate(income.from)} a{' '}
+          {fullDate(income.to)}.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <p className="text-xs text-muted-foreground">Média por mês</p>
+            <p className="text-2xl font-semibold text-income tabular-nums">
+              {formatCurrency(income.monthlyAverage ?? 0)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Últimos 12 meses</p>
+            <p className="text-2xl font-semibold tabular-nums">
+              {formatCurrency(income.last12Months)}
+            </p>
+          </div>
+        </div>
+        <ResponsiveContainer width="100%" height={200}>
+          <BarChart
+            data={income.months}
+            margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
+          >
+            <XAxis
+              dataKey="month"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              stroke="var(--muted-foreground)"
+              fontSize={12}
+              tickFormatter={(m: string) => formatMonth(m, 'short')}
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              width={56}
+              stroke="var(--muted-foreground)"
+              fontSize={12}
+              tickFormatter={(v: number) => formatCompactCurrency(v)}
+            />
+            <Tooltip
+              cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
+              contentStyle={{
+                background: 'var(--popover)',
+                border: '1px solid var(--border)',
+                borderRadius: 8,
+                color: 'var(--popover-foreground)',
+                fontSize: 13,
+              }}
+              labelFormatter={(m) => formatMonth(String(m))}
+              formatter={(value) => [
+                formatCurrency(Number(value)),
+                'Proventos',
+              ]}
+            />
+            <Bar
+              dataKey="amount"
+              fill="var(--income)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={28}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+        <div>
+          <p className="text-xs text-muted-foreground">
+            Por ativo: proventos dos últimos 12 meses
+          </p>
+          <ul className="divide-y">
+            {assets.map((a) => (
+              <AssetRow key={a.ticker ?? a.name} asset={a} />
+            ))}
+          </ul>
+          {income.assets.length > COLLAPSED && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAll((v) => !v)}
+            >
+              {showAll
+                ? 'Mostrar menos'
+                : `Mostrar todos (${income.assets.length})`}
+            </Button>
+          )}
+        </div>
+        {incomplete && (
+          <p className="text-xs text-muted-foreground">
+            Sem preço médio: a planilha não mostra todas as compras do ativo, ou
+            a quantidade não bate com a de Posição. Importe a Movimentação desde
+            a sua primeira compra e uma Posição do mesmo dia.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

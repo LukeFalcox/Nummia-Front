@@ -28,6 +28,7 @@ import {
 } from '#/api/api'
 import type {
   Investment,
+  InvestmentIncome,
   InvestmentRequest,
   InvestmentSummary,
   InvestmentType,
@@ -74,6 +75,7 @@ import {
   investmentTypeLabel,
   rateLabel,
 } from '#/features/investments/investment-labels'
+import { IncomeCard } from '#/features/investments/income-card'
 import { openPluggyConnect } from '#/features/investments/pluggy-connect'
 import { useAsync } from '#/hooks/use-async'
 import {
@@ -92,18 +94,22 @@ export const Route = createFileRoute('/_app/investimentos')({
 interface PageData {
   investments: Array<Investment>
   summary: InvestmentSummary
+  /** Ausente se o servidor ainda não tem proventos. */
+  income?: InvestmentIncome
   connections: Array<OpenFinanceConnection>
   availability: OpenFinanceAvailability
 }
 
 async function loadPage(): Promise<PageData> {
-  const [investments, summary, connections, availability] = await Promise.all([
-    investmentApi.list(),
-    investmentApi.summary(),
-    openFinanceApi.connections(),
-    openFinanceApi.status(),
-  ])
-  return { investments, summary, connections, availability }
+  const [investments, summary, income, connections, availability] =
+    await Promise.all([
+      investmentApi.list(),
+      investmentApi.summary(),
+      investmentApi.income().catch(() => undefined),
+      openFinanceApi.connections(),
+      openFinanceApi.status(),
+    ])
+  return { investments, summary, income, connections, availability }
 }
 
 // ---------- Resumo ----------
@@ -443,6 +449,14 @@ function InvestmentRow({
         <p className="truncate text-xs text-muted-foreground">
           {details.join(' · ')}
         </p>
+        {!!i.quantity && i.type !== 'FIXED_INCOME' && (
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {i.quantity.toLocaleString('pt-BR')} un. · preço{' '}
+            {formatCurrency(i.balance / i.quantity)}
+            {i.investedAmount !== undefined &&
+              ` · médio ${formatCurrency(i.investedAmount / i.quantity)}`}
+          </p>
+        )}
       </div>
       <div className="text-right">
         <p className="text-sm font-semibold tabular-nums">
@@ -716,13 +730,16 @@ function B3ImportDialog({
   onOpenChange,
   onImported,
   b3Count,
+  hasMovements,
   onCleared,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onImported: (count: number) => void
+  onImported: (result: { imported: number; movements?: number }) => void
   /** Quantos investimentos vieram da última planilha da B3. */
   b3Count: number
+  /** A Movimentação (proventos) já foi importada. */
+  hasMovements: boolean
   onCleared: () => void
 }) {
   const [file, setFile] = useState<File | null>(null)
@@ -759,7 +776,7 @@ function B3ImportDialog({
     try {
       const result = await investmentApi.importB3(file)
       onOpenChange(false)
-      onImported(result.imported)
+      onImported(result)
     } catch (err) {
       setError(apiErrorMessage(err))
     } finally {
@@ -793,12 +810,14 @@ function B3ImportDialog({
               com o login do gov.br ou da B3.
             </li>
             <li>
-              Vá em <strong>Extratos</strong> &gt; <strong>Posição</strong> e
-              toque em <strong>Baixar</strong>, no formato Excel (.xlsx). A
-              planilha de <strong>Movimentação</strong> não serve: ela lista
-              compras e rendimentos, não quanto você tem hoje.
+              Em <strong>Extratos</strong>, baixe em Excel (.xlsx) a{' '}
+              <strong>Posição</strong>, que mostra quanto você tem hoje.
             </li>
-            <li>Envie o arquivo aqui.</li>
+            <li>
+              Baixe também a <strong>Movimentação</strong>, desde a sua primeira
+              compra, para ver proventos e preço médio.
+            </li>
+            <li>Envie aqui um arquivo de cada vez, em qualquer ordem.</li>
           </ol>
           <Field label="Planilha da B3 (.xlsx)" htmlFor="b3file">
             <Input
@@ -810,16 +829,22 @@ function B3ImportDialog({
           </Field>
           <p className="text-xs text-muted-foreground">
             Ações, FIIs, ETFs, BDRs, fundos, Tesouro Direto e renda fixa
-            registrada na B3 (CDB, LCI, LCA). Cada importação substitui a
-            anterior. Previdência e caixinhas de banco não aparecem na B3: lance
-            à mão ou importe o extrato da conta.
+            registrada na B3 (CDB, LCI, LCA). Cada Posição substitui a anterior,
+            e a Movimentação não entra no saldo. Previdência e caixinhas de
+            banco não aparecem na B3: lance à mão ou importe o extrato da conta.
           </p>
-          {b3Count > 0 && (
+          {(b3Count > 0 || hasMovements) && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3 text-sm">
               <span className="text-muted-foreground">
                 {confirmClear
-                  ? `Remover os ${b3Count} investimentos da B3? Os lançados à mão ficam.`
-                  : `${b3Count} ${b3Count === 1 ? 'investimento veio' : 'investimentos vieram'} da última planilha.`}
+                  ? 'Remover os investimentos e proventos da B3? O que você lançou à mão fica.'
+                  : [
+                      b3Count > 0 &&
+                        `${b3Count} ${b3Count === 1 ? 'investimento' : 'investimentos'}`,
+                      hasMovements && 'proventos',
+                    ]
+                      .filter(Boolean)
+                      .join(' e ') + ' da B3 importados.'}
               </span>
               <Button
                 type="button"
@@ -981,6 +1006,9 @@ function InvestmentsPage() {
               }}
             />
           </div>
+          {data.income && (
+            <IncomeCard income={data.income} onImport={() => setB3Open(true)} />
+          )}
           {data.investments.length === 0 ? (
             <EmptyState
               title="Nenhum investimento ainda"
@@ -1044,17 +1072,20 @@ function InvestmentsPage() {
       <B3ImportDialog
         open={b3Open}
         onOpenChange={setB3Open}
-        onImported={(count) => {
+        onImported={({ imported, movements }) => {
           setMessage(null)
           setNotice(
-            `${count} ${count === 1 ? 'investimento importado' : 'investimentos importados'} da B3.`,
+            movements
+              ? `Movimentação da B3 importada: ${movements} linhas. Veja os proventos e o preço médio abaixo.`
+              : `${imported} ${imported === 1 ? 'investimento importado' : 'investimentos importados'} da B3.`,
           )
           void reload()
         }}
         b3Count={data?.investments.filter((i) => i.source === 'B3').length ?? 0}
+        hasMovements={!!data?.income?.to}
         onCleared={() => {
           setMessage(null)
-          setNotice('Investimentos da B3 removidos.')
+          setNotice('Dados da B3 removidos.')
           void reload()
         }}
       />
