@@ -448,10 +448,10 @@ export function TransactionFormDialog({
                 htmlFor="ownMoney"
                 className="flex flex-col items-start gap-0.5 font-normal"
               >
-                Dinheiro meu que só mudou de lugar
+                Deixar fora das receitas e despesas
                 <span className="text-xs text-muted-foreground">
-                  Investimento ou transferência para você. Vale no saldo da
-                  conta, mas não conta como receita nem despesa.
+                  Para investimento, transferência para você ou crédito do
+                  cartão. O saldo da conta não muda.
                 </span>
               </Label>
             </div>

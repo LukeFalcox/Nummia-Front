@@ -21,8 +21,14 @@ const sum = (
   type: OwnMoneySuggestion['type'],
 ) => items.filter((s) => s.type === type).reduce((t, s) => t + s.amount, 0)
 
+function reasonLabel({ reason, type }: OwnMoneySuggestion) {
+  if (reason === 'CARD_CREDIT') return 'Crédito do cartão, vem na fatura'
+  if (reason === 'OWN_TRANSFER') return 'Transferência para você'
+  return type === 'EXPENSE' ? 'Investimento' : 'Resgate'
+}
+
 /**
- * Aplicações, resgates e transferências para si que ainda contam como receita ou despesa.
+ * Aplicações, resgates, transferências para si e créditos do cartão que ainda contam como receita ou despesa.
  * Só muda alguma coisa depois que a pessoa confere e confirma.
  */
 export function OwnMoneyCard({
@@ -105,14 +111,14 @@ export function OwnMoneyCard({
           </span>
           <div className="min-w-0 flex-1 basis-56">
             <p className="text-sm font-medium">
-              Tem dinheiro seu contando como gasto ou receita?
+              Tem lançamento contando como gasto ou receita sem ser?
             </p>
             <p className="text-xs text-muted-foreground">
               {items.length === 1
                 ? 'Um lançamento parece'
                 : `${items.length} lançamentos parecem`}{' '}
-              investimento ou transferência para você: {totals.join(' e ')},
-              somando todos os meses.
+              investimento, transferência para você ou crédito do cartão:{' '}
+              {totals.join(' e ')}, somando todos os meses.
             </p>
           </div>
           <Button
@@ -131,7 +137,7 @@ export function OwnMoneyCard({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Dinheiro seu que só mudou de lugar</DialogTitle>
+            <DialogTitle>O que não é gasto nem receita</DialogTitle>
             <DialogDescription>
               Os marcados saem das receitas e despesas de todos os meses. O
               saldo das contas não muda. Os desmarcados continuam contando e não
@@ -156,11 +162,7 @@ export function OwnMoneyCard({
                       </span>
                       <span className="block text-xs text-muted-foreground">
                         {formatDate(s.date)} · {s.accountName} ·{' '}
-                        {s.reason === 'INVESTMENT'
-                          ? s.type === 'EXPENSE'
-                            ? 'Aplicação'
-                            : 'Resgate'
-                          : 'Transferência para você'}
+                        {reasonLabel(s)}
                       </span>
                     </span>
                     <Money
