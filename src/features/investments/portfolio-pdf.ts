@@ -1,4 +1,4 @@
-import type { InvestmentType } from '#/api/types'
+import type { Investment, InvestmentType } from '#/api/types'
 import { duration, monthsBetween } from '#/features/goals/simulate'
 import { MARKET } from '#/features/investments/calculators'
 import {
@@ -6,6 +6,13 @@ import {
   investmentTypeLabel,
   rateLabel,
 } from '#/features/investments/investment-labels'
+import {
+  FII_TYPE_LABELS,
+  allocation,
+  fiiType,
+} from '#/features/investments/fiis'
+import type { FiiType } from '#/features/investments/fiis'
+import { FII_TYPES_DATE } from '#/features/investments/fii-types'
 import type {
   FixedIncomeItem,
   GoalReport,
@@ -38,16 +45,29 @@ const INVESTED = '#0a8fd1'
 const EARNED = '#008b5e'
 const FORECAST = '#8fd0b5'
 
-/** As cores das classes na tela (investment-labels.ts), em hexadecimal. */
-const TYPE_COLORS: Record<InvestmentType, string> = {
+/**
+ * As cores das classes na tela (investment-labels.ts), em hexadecimal. Os fundos imobiliários
+ * ficam com o azul dos fundos, onde a B3 os coloca; os outros fundos vão para o anil.
+ */
+const CLASS_COLORS: Record<InvestmentType | 'FII', string> = {
   FIXED_INCOME: '#008b5e',
-  MUTUAL_FUND: '#0a8fd1',
+  FII: '#0a8fd1',
+  MUTUAL_FUND: '#33508f',
   EQUITY: '#e49e22',
   ETF: '#9163d5',
   SECURITY: '#e85854',
   COE: '#40b1b7',
   CRYPTO: '#f59e0b',
   OTHER: '#94a3b8',
+}
+
+/** Tons do azul dos fundos imobiliários. */
+const FII_COLORS: Record<FiiType, string> = {
+  brick: '#075f8c',
+  paper: '#3ea6dc',
+  funds: '#8accec',
+  hybrid: '#c3e4f5',
+  unknown: '#b4bfc7',
 }
 
 const MAX_ASSETS = 15
@@ -152,40 +172,65 @@ function barChart(
 // ---------- Seções ----------
 
 function drawAllocation(doc: ReportDocument, report: PortfolioReport) {
-  const { byType, totalBalance } = report.summary
-  const size = Math.max(44, byType.length * 7)
+  const total = report.summary.totalBalance
+  const slices = allocation(report.investments)
+  const rows = slices.reduce((sum, s) => sum + 7 + s.parts.length * 5.5, 0)
+  const size = Math.max(50, rows)
   doc.section('Divisão da carteira', size)
-  const center: [number, number] = [MARGIN + 24, doc.y + size / 2]
-  const gap = byType.length > 1 ? 0.004 : 0
-  let from = 0
-  for (const t of byType) {
-    const to = from + t.balance / totalBalance
-    doc.ring(
-      center,
-      [13.5, 21],
-      [from + gap / 2, to - gap / 2],
-      TYPE_COLORS[t.type],
-    )
-    from = to
+  const center: [number, number] = [MARGIN + 25, doc.y + size / 2]
+  const gap = slices.length > 1 ? 0.004 : 0
+  const arc = (from: number, balance: number): [number, number] => [
+    from + gap / 2,
+    Math.max(from + gap / 2, from + balance / total - gap / 2),
+  ]
+  const labelX = MARGIN + 58
+  const row = (
+    label: string,
+    balance: number,
+    color: string,
+    y: number,
+    child = false,
+  ) => {
+    const style = child ? { size: 9, color: MUTED } : { size: 10 }
+    const x = labelX + (child ? 6 : 0)
+    const box = child ? 2.4 : 3
+    doc.pdf.setFillColor(color).rect(x, y - box + 0.3, box, box, 'F')
+    doc.text(label, x + box + 3, y, { ...style, maxWidth: 50 })
+    doc.text(formatCurrency(balance), labelX + 88, y, {
+      ...style,
+      align: 'right',
+    })
+    doc.text(formatPercent((balance / total) * 100, 1), MARGIN + WIDTH - 2, y, {
+      ...style,
+      bold: !child,
+      align: 'right',
+    })
   }
-  doc.text(formatCompactCurrency(totalBalance), center[0], center[1] + 1.5, {
+
+  let from = 0
+  let y = center[1] - rows / 2 + 4.5
+  for (const s of slices) {
+    const color = CLASS_COLORS[s.kind]
+    doc.ring(center, [13, 19], arc(from, s.balance), color)
+    row(s.label, s.balance, color, y)
+    y += s.parts.length > 0 ? 6 : 7
+    // Os fundos imobiliários abrem em um segundo anel, por tipo.
+    let start = from
+    for (const part of s.parts) {
+      const shade = FII_COLORS[part.type]
+      doc.ring(center, [19.8, 24.5], arc(start, part.balance), shade)
+      row(part.label, part.balance, shade, y, true)
+      y += 5.5
+      start += part.balance / total
+    }
+    if (s.parts.length > 0) y += 1
+    from += s.balance / total
+  }
+  doc.text(formatCompactCurrency(total), center[0], center[1] + 1.5, {
     size: 10,
     bold: true,
     align: 'center',
   })
-  let y = center[1] - (byType.length * 7) / 2 + 4.5
-  for (const t of byType) {
-    const x = MARGIN + 58
-    doc.pdf.setFillColor(TYPE_COLORS[t.type]).rect(x, y - 2.6, 3, 3, 'F')
-    doc.text(investmentTypeLabel(t.type), x + 6, y, { size: 10 })
-    doc.text(formatCurrency(t.balance), x + 88, y, { size: 10, align: 'right' })
-    doc.text(formatPercent(t.percent, 1), MARGIN + WIDTH - 2, y, {
-      size: 10,
-      bold: true,
-      align: 'right',
-    })
-    y += 7
-  }
   doc.y += size
 }
 
@@ -498,6 +543,12 @@ function drawNetRates(doc: ReportDocument, report: PortfolioReport) {
   }
 }
 
+function investmentKind(i: Investment) {
+  const type = fiiType(i)
+  if (type) return FII_TYPE_LABELS[type].one
+  return investmentSubtypeLabel(i.subtype) ?? investmentTypeLabel(i.type)
+}
+
 function drawInvestments(doc: ReportDocument, report: PortfolioReport) {
   doc.section('Todos os investimentos', 21)
   doc.table(
@@ -510,7 +561,7 @@ function drawInvestments(doc: ReportDocument, report: PortfolioReport) {
     ],
     report.investments.map((i) => [
       i.code && !i.name.includes(i.code) ? `${i.code} - ${i.name}` : i.name,
-      investmentSubtypeLabel(i.subtype) ?? investmentTypeLabel(i.type),
+      investmentKind(i),
       formatCurrency(i.balance),
       formatPercent((i.balance / report.summary.totalBalance) * 100, 1),
       i.profit === undefined
@@ -539,6 +590,8 @@ function drawNotes(doc: ReportDocument, report: PortfolioReport) {
       /^LC[IA]\b/i.test(i.subtype ?? i.name),
     ) &&
       `LCI e LCA emitidas até 31/12/2026 são isentas de imposto; as emitidas depois pagam 5%.${report.today >= '2027-01-01' ? ' Como o Nummia não sabe a data de emissão, a conta desconta os 5%.' : ''}`,
+    report.investments.some(fiiType) &&
+      `Fundos imobiliários: o tipo vem da composição que cada fundo informou à CVM (${formatMonth(FII_TYPES_DATE)}). É tijolo com pelo menos dois terços em imóveis, papel com dois terços em títulos como CRI, fundo de fundos com dois terços em cotas de outros FIIs, e híbrido se nenhum chega a isso. Os que não estão na lista aparecem como não classificados.`,
   ].filter((n) => typeof n === 'string')
   doc.section('Como as contas foram feitas', 20)
   for (const note of notes) doc.note(note)
