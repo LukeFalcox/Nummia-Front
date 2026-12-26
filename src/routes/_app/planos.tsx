@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { apiErrorMessage, billingApi } from '#/api/api'
 import { PREMIUM_FEATURES } from '#/features/billing/pricing'
+import { trialCountdown, trialDaysLeft } from '#/features/billing/trial'
 import type { BillingCycle, LimitUsage, PlanOverview } from '#/api/types'
 import { Field, FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
@@ -37,7 +38,7 @@ import { Input } from '#/components/ui/input'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAsync } from '#/hooks/use-async'
-import { cn, formatCurrency, formatDate } from '#/lib/utils'
+import { cn, formatCurrency, formatDate, todayISO } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/planos')({
   component: PlansPage,
@@ -68,6 +69,7 @@ function PlansPage() {
   const [cancelOpen, setCancelOpen] = useState(false)
   const data = overview.data
   const pending = data?.subscription?.status === 'PENDING'
+  const inTrial = data?.premiumSource === 'TRIAL'
 
   // Enquanto o pagamento está pendente, confere de tempos em tempos se já caiu.
   useEffect(() => {
@@ -156,6 +158,7 @@ function PlansPage() {
               current={data.plan === 'PREMIUM'}
               action={
                 data.plan === 'PREMIUM' &&
+                !inTrial &&
                 data.subscription?.status !== 'CANCELED' ? null : (
                   <Button
                     className="w-full"
@@ -164,7 +167,7 @@ function PlansPage() {
                     onClick={() => setCheckoutOpen(true)}
                   >
                     <Crown />
-                    {data.plan === 'PREMIUM'
+                    {data.plan === 'PREMIUM' && !inTrial
                       ? 'Reativar a assinatura'
                       : pending
                         ? 'Gerar nova fatura'
@@ -185,6 +188,7 @@ function PlansPage() {
         <CheckoutDialog
           cycle={cycle}
           price={cycle === 'MONTHLY' ? data.prices.monthly : data.prices.yearly}
+          trialEndsOn={inTrial ? data.trialEndsOn : undefined}
           onClose={() => setCheckoutOpen(false)}
           onCreated={() => void overview.reload()}
         />
@@ -198,6 +202,25 @@ function PlansPage() {
       )}
     </>
   )
+}
+
+/** Frase que explica de onde vem o plano atual. */
+function planDescription(data: PlanOverview) {
+  const sub = data.subscription
+  const daysLeft = trialDaysLeft(data)
+  if (daysLeft !== null && data.trialEndsOn)
+    return `Teste grátis do Premium até ${longDate(data.trialEndsOn)} (${trialCountdown(daysLeft)}). Depois você volta para o Grátis, sem cobrança e sem perder nada do que lançou.`
+  if (data.premiumSource === 'LIFETIME')
+    return 'Seu Premium é vitalício: não vence e não tem cobrança.'
+  if (data.premiumSource === 'FAMILY')
+    return 'Você usa o Premium da conta família de que participa. Não há nada para pagar.'
+  if (data.plan === 'PREMIUM' && sub?.currentPeriodEnd)
+    return sub.status === 'CANCELED'
+      ? `Assinatura cancelada. O Premium continua até ${longDate(sub.currentPeriodEnd)}.`
+      : `Premium ${sub.cycle === 'YEARLY' ? 'anual' : 'mensal'} pago até ${longDate(sub.currentPeriodEnd)}. A renovação é automática.`
+  if (data.trialEndsOn && data.trialEndsOn < todayISO() && !sub)
+    return `Seu teste grátis terminou em ${longDate(data.trialEndsOn)}. Você está no plano Grátis e tudo o que lançou continua aqui.`
+  return 'Você está no plano Grátis.'
 }
 
 function CurrentPlanCard({
@@ -227,13 +250,7 @@ function CurrentPlanCard({
             <Badge variant="outline">Grátis</Badge>
           )}
         </CardTitle>
-        <CardDescription>
-          {premium && sub?.currentPeriodEnd
-            ? sub.status === 'CANCELED'
-              ? `Assinatura cancelada. O Premium continua até ${longDate(sub.currentPeriodEnd)}.`
-              : `Premium ${sub.cycle === 'YEARLY' ? 'anual' : 'mensal'} pago até ${longDate(sub.currentPeriodEnd)}. A renovação é automática.`
-            : 'Você está no plano Grátis.'}
-        </CardDescription>
+        <CardDescription>{planDescription(data)}</CardDescription>
       </CardHeader>
       {(sub?.status === 'PENDING' ||
         sub?.status === 'OVERDUE' ||
@@ -413,11 +430,14 @@ function maskCpfCnpj(value: string) {
 function CheckoutDialog({
   cycle,
   price,
+  trialEndsOn,
   onClose,
   onCreated,
 }: {
   cycle: BillingCycle
   price: number
+  /** Durante o teste grátis: a primeira cobrança vence no último dia dele. */
+  trialEndsOn?: string
   onClose: () => void
   onCreated: () => void
 }) {
@@ -485,6 +505,8 @@ function CheckoutDialog({
                 {formatCurrency(price)}{' '}
                 {cycle === 'MONTHLY' ? 'por mês' : 'por ano'}, com renovação
                 automática. Cancele quando quiser.
+                {trialEndsOn &&
+                  ` A primeira cobrança vence em ${longDate(trialEndsOn)}, no fim do teste grátis: se pagar antes, você não perde os dias que faltam.`}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="grid gap-4" noValidate>

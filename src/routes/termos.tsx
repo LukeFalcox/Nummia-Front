@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { PRICING } from '#/features/billing/pricing'
 import { LEGAL } from '#/features/legal/legal-info'
 import { LegalPage, Mail } from '#/features/legal/legal-page'
 import type { LegalSection } from '#/features/legal/legal-page'
@@ -112,6 +113,12 @@ const sections: Array<LegalSection> = [
             <strong>Premium:</strong> assinatura mensal ou anual, com limites
             maiores ou sem limites, pelos valores informados na página Planos no
             momento da contratação.
+          </li>
+          <li>
+            <strong>Teste grátis:</strong> contas novas começam com{' '}
+            {PRICING.trialDays} dias de Premium, sem cartão e sem cobrança. No
+            fim do prazo, a conta volta sozinha ao plano Grátis, sem perda dos
+            dados.
           </li>
         </ul>
         <p>

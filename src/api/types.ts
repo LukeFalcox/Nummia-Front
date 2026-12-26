@@ -638,8 +638,15 @@ export interface LimitUsage {
   max?: number
 }
 
+/** De onde vem o Premium: assinatura, cortesia sem fim, conta família ou teste grátis. */
+export type PremiumSource = 'SUBSCRIPTION' | 'LIFETIME' | 'FAMILY' | 'TRIAL'
+
 export interface PlanOverview {
   plan: Plan
+  /** Ausente no plano Grátis. */
+  premiumSource?: PremiumSource
+  /** Último dia do teste grátis, mesmo que já tenha passado. Ausente = nunca teve. */
+  trialEndsOn?: ISODate
   subscription?: {
     status: SubscriptionStatus
     cycle: BillingCycle

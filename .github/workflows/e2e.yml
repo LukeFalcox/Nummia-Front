@@ -67,6 +67,8 @@ jobs:
           ASAAS_WEBHOOK_TOKEN: e2e-webhook-token
           RATE_LIMIT_ENABLED: 'false'
           FREE_MAX_IMPORTS: '1'
+          # Os testes conferem os limites do Grátis; o teste do Premium tem spec próprio.
+          PREMIUM_TRIAL_DAYS: '0'
         run: |
           nohup java -jar target/*.jar > ../backend.log 2>&1 &
           for i in $(seq 1 60); do

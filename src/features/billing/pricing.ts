@@ -14,6 +14,8 @@ export const PRICING = {
     people: 2,
   },
   premium: { people: 4 },
+  /** Dias de Premium no cadastro, sem cartão (PREMIUM_TRIAL_DAYS no back). */
+  trialDays: 14,
 }
 
 export const PREMIUM_FEATURES = [

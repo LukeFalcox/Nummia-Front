@@ -90,6 +90,10 @@ const PRICING_FAQ: Array<FaqItem> = [
     a: 'Não. O plano Grátis não pede cartão nem dados de pagamento. Você só informa a forma de pagamento se decidir assinar o Premium.',
   },
   {
+    q: 'Como funciona o teste grátis do Premium?',
+    a: `Toda conta nova começa com ${PRICING.trialDays} dias de Premium, sem cartão. No fim, ela volta sozinha para o Grátis: nada é cobrado e nada do que você lançou é apagado. Contas, metas e pessoas acima do limite continuam lá; você só não consegue criar novas. Se assinar durante o teste, os dias que faltam não se perdem.`,
+  },
+  {
     q: 'Quais formas de pagamento são aceitas?',
     a: 'Pix, boleto ou cartão de crédito. Os pagamentos são processados pelo Asaas, instituição de pagamento parceira; o Nummia não recebe nem guarda números de cartão.',
   },
@@ -139,8 +143,8 @@ export function PricingPage() {
                 <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-sidebar-muted">
                   O plano Grátis já serve para duas pessoas cuidarem das contas
                   juntas. O Premium tira os limites e leva até{' '}
-                  {PRICING.premium.people} pessoas. Sem fidelidade e sem letras
-                  miúdas.
+                  {PRICING.premium.people} pessoas, e toda conta nova começa com{' '}
+                  {PRICING.trialDays} dias dele, sem cartão.
                 </p>
               </Reveal>
             </div>
