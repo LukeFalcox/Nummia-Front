@@ -235,7 +235,7 @@ function AssistantPage() {
               </Link>
             </p>
           ) : (
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] md:flex-wrap md:overflow-visible">
               {suggestions.map((s) => (
                 <Button
                   key={s}
