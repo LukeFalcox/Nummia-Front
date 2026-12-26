@@ -3,6 +3,7 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
+  useRouter,
   useRouterState,
 } from '@tanstack/react-router'
 import { useEffect } from 'react'
@@ -16,6 +17,7 @@ import {
   takePendingInvite,
 } from '#/features/household/pending-invite'
 import { hasSharedStatement } from '#/features/import/shared-statement'
+import { refreshPush } from '#/features/push/push'
 import {
   savePendingReport,
   takePendingReport,
@@ -47,6 +49,7 @@ export const Route = createFileRoute('/_app')({
 function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
+  const router = useRouter()
   useEffect(() => {
     const invite = takePendingInvite()
     const report = takePendingReport()
@@ -59,6 +62,34 @@ function AppLayout() {
       })
     // só ao entrar na área logada
   }, [])
+  useEffect(() => {
+    const userId = authStore.getUser()?.id
+    if (userId) refreshPush(userId)
+  }, [])
+  // Tocou numa notificação com o app já aberto: o service worker manda a tela.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const open = (event: MessageEvent<{ type?: string; url?: string }>) => {
+      if (event.data.type === 'nummia.abrir' && event.data.url)
+        router.history.push(event.data.url)
+    }
+    navigator.serviceWorker.addEventListener('message', open)
+    return () => navigator.serviceWorker.removeEventListener('message', open)
+  }, [router])
+  // Com a tela aberta, baixa o código das outras: trocar de tela não espera a rede.
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection
+    if (connection?.saveData) return
+    const timer = setTimeout(() => {
+      for (const { to } of [...mainNav, ...secondaryNav]) {
+        const route = router.routesByPath[to]
+        void router.loadRouteChunk(route)?.catch(() => undefined)
+      }
+    }, 3_000)
+    return () => clearTimeout(timer)
+  }, [router])
   const page = [...mainNav, ...secondaryNav].find(
     (item) => item.to === pathname,
   )

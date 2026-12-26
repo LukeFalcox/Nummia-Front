@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   ArrowDownRight,
@@ -11,10 +11,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { analysisApi, dashboardApi } from '#/api/api'
 import { BudgetProgress } from '#/components/budget-progress'
-import { CashFlowChart } from '#/components/charts/cash-flow-chart'
-import { SpendingDonut } from '#/components/charts/spending-donut'
 import { CategoryIcon } from '#/components/category-icon'
 import { PageHeader } from '#/components/layout/page-header'
 import { severityStyle } from '#/components/layout/notifications-bell'
@@ -33,13 +30,23 @@ import {
 } from '#/components/ui/card'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
-import { useAuth } from '#/features/auth/auth-store'
-import { personLabel, usePersonFilter } from '#/features/household/people'
+import { authStore, useAuth } from '#/features/auth/auth-store'
+import {
+  dashboardKey,
+  loadDashboard,
+} from '#/features/dashboard/load-dashboard'
+import {
+  personLabel,
+  savedPerson,
+  usePersonFilter,
+} from '#/features/household/people'
 import { PersonFilter } from '#/features/household/person-filter'
 import { InstallCard } from '#/features/install/install-card'
 import { GettingStarted } from '#/features/onboarding/getting-started'
+import { PushInvite } from '#/features/push/push-card'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
 import { useAsync } from '#/hooks/use-async'
+import { prefetch } from '#/lib/query-cache'
 import {
   cn,
   formatCurrency,
@@ -58,8 +65,30 @@ export const Route = createFileRoute('/_app/dashboard')({
       importados: search.importados,
     }),
   }),
+  loaderDeps: ({ search }) => ({ mes: search.mes }),
+  // Busca os dados enquanto o código da tela ainda baixa. Não espera a resposta:
+  // quem mostra o carregamento e os erros é a tela.
+  loader: ({ deps, preload }) => {
+    // Só passar pelo link (ou abrir o menu, que foca nele) não vale uma consulta.
+    if (preload) return
+    const month = deps.mes ?? toYearMonth(new Date())
+    const person = savedPerson(authStore.getUser()?.id)
+    prefetch(dashboardKey(month, person), () => loadDashboard(month, person))
+  },
   component: DashboardPage,
 })
+
+// A biblioteca de gráficos é o maior arquivo do app: os números não esperam por ela.
+const CashFlowChart = lazy(() =>
+  import('#/components/charts/cash-flow-chart').then((m) => ({
+    default: m.CashFlowChart,
+  })),
+)
+const SpendingDonut = lazy(() =>
+  import('#/components/charts/spending-donut').then((m) => ({
+    default: m.SpendingDonut,
+  })),
+)
 
 function StatCard({
   title,
@@ -125,13 +154,11 @@ function DashboardPage() {
   const [month, setMonth] = useState(() => mes ?? toYearMonth(new Date()))
   const { people, person } = usePersonFilter()
   const wholeHouse = person ? 'De toda a casa, sem o filtro' : undefined
-  const { data, error, isLoading, reload } = useAsync(async () => {
-    const [dashboard, recommendations] = await Promise.all([
-      dashboardApi.get(month, person),
-      analysisApi.recommendations(month).catch(() => []),
-    ])
-    return { dashboard, recommendations }
-  }, [month, person])
+  const { data, error, isLoading, reload } = useAsync(
+    () => loadDashboard(month, person),
+    [month, person],
+    dashboardKey(month, person),
+  )
   const firstName = user?.name.split(' ')[0] ?? ''
   const summary = data?.dashboard.summary
 
@@ -190,6 +217,7 @@ function DashboardPage() {
             </>
           )}
           <InstallCard />
+          {user && <PushInvite userId={user.id} />}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               title="Saldo total"
@@ -237,7 +265,9 @@ function DashboardPage() {
                 </CardAction>
               </CardHeader>
               <CardContent className="pl-2 max-sm:pl-2">
-                <CashFlowChart data={data.dashboard.monthlyEvolution} />
+                <Suspense fallback={<div className="h-[280px]" />}>
+                  <CashFlowChart data={data.dashboard.monthlyEvolution} />
+                </Suspense>
               </CardContent>
             </Card>
 
@@ -250,10 +280,12 @@ function DashboardPage() {
               </CardHeader>
               <CardContent>
                 {summary.expensesByCategory.length > 0 ? (
-                  <SpendingDonut
-                    data={summary.expensesByCategory}
-                    total={summary.expense}
-                  />
+                  <Suspense fallback={<div className="h-44" />}>
+                    <SpendingDonut
+                      data={summary.expensesByCategory}
+                      total={summary.expense}
+                    />
+                  </Suspense>
                 ) : (
                   <EmptyState title="Sem despesas neste mês" />
                 )}

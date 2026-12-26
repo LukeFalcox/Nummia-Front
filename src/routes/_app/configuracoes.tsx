@@ -35,6 +35,7 @@ import { Switch } from '#/components/ui/switch'
 import { authStore, useAuth } from '#/features/auth/auth-store'
 import { TwoFactorCard } from '#/features/auth/two-factor-card'
 import { HouseholdCard } from '#/features/household/household-card'
+import { PushCard } from '#/features/push/push-card'
 import { WhatsappCard } from '#/features/whatsapp/whatsapp-card'
 import { useTheme } from '#/hooks/use-theme'
 import type { Theme } from '#/hooks/use-theme'
@@ -366,6 +367,7 @@ function DeleteAccountDialog({
 
 function SettingsPage() {
   const { logout } = useAuth()
+  const { user } = useAuth()
   const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
   const [deleting, setDeleting] = useState(false)
@@ -404,6 +406,7 @@ function SettingsPage() {
               ))}
             </CardContent>
           </Card>
+          {user && <PushCard userId={user.id} />}
           <WhatsappCard />
           <HouseholdCard />
           <PasswordCard />

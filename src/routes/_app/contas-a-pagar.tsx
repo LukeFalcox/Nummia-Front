@@ -98,6 +98,7 @@ function BillsPage() {
   const { data, error, isLoading, reload } = useAsync(
     () => billApi.list(month, person),
     [month, person],
+    `contas-a-pagar|${month}|${person ?? ''}`,
   )
 
   async function unpay(b: Bill) {

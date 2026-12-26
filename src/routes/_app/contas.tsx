@@ -493,6 +493,7 @@ function AccountsPage() {
   const { data, error, isLoading, reload } = useAsync(
     () => accountApi.list(showArchived, person),
     [showArchived, person],
+    `contas|${showArchived}|${person ?? ''}`,
   )
 
   const active = (data ?? []).filter((a) => !a.archived)
