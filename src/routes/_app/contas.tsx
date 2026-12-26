@@ -33,6 +33,7 @@ import type {
 import { ColorPicker, Field, FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
+import { FitValue } from '#/components/money'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
@@ -163,8 +164,8 @@ function AccountCard({
             <Icon className="size-5" />
           </span>
           <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 truncate">
-              {account.name}
+            <CardTitle className="flex items-center gap-2">
+              <span className="truncate leading-tight">{account.name}</span>
               {account.archived && <Badge variant="outline">Arquivada</Badge>}
             </CardTitle>
             <CardDescription className="truncate">
@@ -211,17 +212,16 @@ function AccountCard({
               ? `Fatura aberta${card.openDueDate ? ` · vence em ${formatDate(card.openDueDate)}` : ''}`
               : 'Saldo atual'}
           </p>
-          <p
-            className={cn(
-              'text-2xl font-semibold tabular-nums',
+          <FitValue
+            textClassName={cn(
               !isCard && account.currentBalance < 0 && 'text-expense',
             )}
           >
             {formatCurrency(card ? card.openInvoice : account.currentBalance)}
-          </p>
+          </FitValue>
         </div>
         {card && closed > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-md bg-expense/10 px-3 py-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 rounded-md bg-expense/10 px-3 py-2 text-sm">
             <span>
               Fatura fechada a pagar
               {card.closedDueDate && (
@@ -589,17 +589,15 @@ function AccountsPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Card className="gap-1 px-6 py-5">
+            <Card className="gap-1 px-6 max-sm:px-4 py-5">
               <p className="text-sm text-muted-foreground">Saldo em contas</p>
-              <p className="text-2xl font-semibold tabular-nums">
-                {formatCurrency(total)}
-              </p>
+              <FitValue>{formatCurrency(total)}</FitValue>
             </Card>
-            <Card className="gap-1 px-6 py-5">
+            <Card className="gap-1 px-6 max-sm:px-4 py-5">
               <p className="text-sm text-muted-foreground">Faturas em aberto</p>
-              <p className="text-2xl font-semibold text-expense tabular-nums">
+              <FitValue textClassName="text-expense">
                 {formatCurrency(invoices)}
-              </p>
+              </FitValue>
             </Card>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

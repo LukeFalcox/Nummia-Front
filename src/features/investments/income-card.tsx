@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts'
 import type { AssetIncome, IncomeForecast, InvestmentIncome } from '#/api/types'
+import { FitValue, longAmountClass } from '#/components/money'
 import { Button } from '#/components/ui/button'
 import {
   Card,
@@ -19,6 +20,7 @@ import {
 } from '#/components/ui/card'
 import {
   formatCompactCurrency,
+  cn,
   formatCurrency,
   formatDate,
   formatMonth,
@@ -35,8 +37,8 @@ const fullDate = (iso: string) =>
 
 function AssetRow({ asset: a }: { asset: AssetIncome }) {
   return (
-    <li className="flex items-center gap-3 py-3">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center gap-x-3 py-3">
+      <div className="min-w-0 flex-1 basis-32">
         <p className="truncate text-sm font-medium" title={a.name}>
           {a.ticker ?? a.name}
         </p>
@@ -53,8 +55,13 @@ function AssetRow({ asset: a }: { asset: AssetIncome }) {
                 ].join(' · ')}
         </p>
       </div>
-      <div className="text-right">
-        <p className="text-sm font-semibold tabular-nums">
+      <div className="ml-auto shrink-0 text-right">
+        <p
+          className={cn(
+            'text-sm font-semibold tabular-nums',
+            longAmountClass(a.last12Months),
+          )}
+        >
           {formatCurrency(a.last12Months)}
         </p>
         <p className="text-xs text-muted-foreground tabular-nums">
@@ -164,15 +171,13 @@ export function IncomeCard({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <p className="text-xs text-muted-foreground">Média por mês</p>
-            <p className="text-2xl font-semibold text-income tabular-nums">
+            <FitValue textClassName="text-income">
               {formatCurrency(income.monthlyAverage ?? 0)}
-            </p>
+            </FitValue>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Últimos 12 meses</p>
-            <p className="text-2xl font-semibold tabular-nums">
-              {formatCurrency(income.last12Months)}
-            </p>
+            <FitValue>{formatCurrency(income.last12Months)}</FitValue>
           </div>
         </div>
         <ResponsiveContainer width="100%" height={200}>
@@ -192,7 +197,7 @@ export function IncomeCard({
             <YAxis
               tickLine={false}
               axisLine={false}
-              width={56}
+              width={64}
               stroke="var(--muted-foreground)"
               fontSize={12}
               tickFormatter={(v: number) => formatCompactCurrency(v)}

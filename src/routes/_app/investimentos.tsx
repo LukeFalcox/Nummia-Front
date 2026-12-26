@@ -38,6 +38,7 @@ import type {
 import { Field, FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
+import { FitValue, longAmountClass } from '#/components/money'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
@@ -156,11 +157,7 @@ function SummaryCards({ summary }: { summary: InvestmentSummary }) {
             <CardDescription className="flex items-center gap-2">
               <item.icon className="size-4" /> {item.label}
             </CardDescription>
-            <CardTitle
-              className={cn('text-2xl tabular-nums', item.tone ?? undefined)}
-            >
-              {item.value}
-            </CardTitle>
+            <FitValue textClassName={item.tone}>{item.value}</FitValue>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
             {item.hint}
@@ -228,7 +225,7 @@ function AllocationCard({ summary }: { summary: InvestmentSummary }) {
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: item.fill }}
                   />
-                  <span className="flex-1 truncate">{item.name}</span>
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
                   <span className="text-muted-foreground tabular-nums">
                     {formatPercent(item.percent, 1)}
                   </span>
@@ -431,51 +428,60 @@ function InvestmentRow({
         className="h-9 w-1 shrink-0 rounded-full"
         style={{ backgroundColor: investmentTypeColor(i.type) }}
       />
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 truncate text-sm font-medium">
-          {i.name}
-          {i.code && (
-            <span className="text-xs text-muted-foreground">{i.code}</span>
-          )}
-          {i.source === 'B3' && (
-            <Badge variant="secondary" title="Importado da planilha da B3">
-              B3
-            </Badge>
-          )}
-          {i.source === 'OPEN_FINANCE' && (
-            <Link2
-              className="size-3.5 shrink-0 text-muted-foreground"
-              aria-label="Trazido pelo Open Finance"
-            />
-          )}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {details.join(' · ')}
-        </p>
-        {!!i.quantity && i.type !== 'FIXED_INCOME' && (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {i.quantity.toLocaleString('pt-BR')} un. · preço{' '}
-            {formatCurrency(i.balance / i.quantity)}
-            {i.investedAmount !== undefined &&
-              ` · médio ${formatCurrency(i.investedAmount / i.quantity)}`}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+        <div className="min-w-0 flex-1 basis-40">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <span className="truncate">{i.name}</span>
+            {i.code && (
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {i.code}
+              </span>
+            )}
+            {i.source === 'B3' && (
+              <Badge variant="secondary" title="Importado da planilha da B3">
+                B3
+              </Badge>
+            )}
+            {i.source === 'OPEN_FINANCE' && (
+              <Link2
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-label="Trazido pelo Open Finance"
+              />
+            )}
           </p>
-        )}
-      </div>
-      <div className="text-right">
-        <p className="text-sm font-semibold tabular-nums">
-          {formatCurrency(i.balance)}
-        </p>
-        {i.profit !== undefined && (
+          <p className="truncate text-xs text-muted-foreground">
+            {details.join(' · ')}
+          </p>
+          {!!i.quantity && i.type !== 'FIXED_INCOME' && (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {i.quantity.toLocaleString('pt-BR')} un. · preço{' '}
+              {formatCurrency(i.balance / i.quantity)}
+              {i.investedAmount !== undefined &&
+                ` · médio ${formatCurrency(i.investedAmount / i.quantity)}`}
+            </p>
+          )}
+        </div>
+        <div className="ml-auto shrink-0 text-right">
           <p
             className={cn(
-              'text-xs tabular-nums',
-              i.profit >= 0 ? 'text-income' : 'text-expense',
+              'text-sm font-semibold tabular-nums',
+              longAmountClass(i.balance),
             )}
           >
-            {i.profit >= 0 ? '+ ' : '− '}
-            {formatCurrency(Math.abs(i.profit))}
+            {formatCurrency(i.balance)}
           </p>
-        )}
+          {i.profit !== undefined && (
+            <p
+              className={cn(
+                'text-xs tabular-nums',
+                i.profit >= 0 ? 'text-income' : 'text-expense',
+              )}
+            >
+              {i.profit >= 0 ? '+ ' : '− '}
+              {formatCurrency(Math.abs(i.profit))}
+            </p>
+          )}
+        </div>
       </div>
       {i.source === 'MANUAL' ? (
         <DropdownMenu>
