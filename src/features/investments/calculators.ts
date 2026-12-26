@@ -134,7 +134,7 @@ export interface DividendSimulation {
   points: Array<YearPoint>
 }
 
-interface DividendRates {
+export interface DividendRates {
   /** Proventos em 12 meses sobre o valor investido, em %. */
   yield: number
   /** Valorização das cotas ou ações, em % ao ano. Pode ser negativa. */
@@ -194,4 +194,16 @@ export function monthsToBalance(
     balance = dividendMonth(balance, monthly, rates).balance
   }
   return undefined
+}
+
+/** Aporte por mês para a carteira chegar ao alvo no fim do prazo, arredondado para cima. */
+export function monthlyToBalance(
+  { initial, months }: Omit<Plan, 'monthly'>,
+  rates: DividendRates,
+  target: number,
+) {
+  const fromInitial = simulateDividends({ initial, monthly: 0, months }, rates)
+  const perReal = simulateDividends({ initial: 0, monthly: 1, months }, rates)
+  const missing = Math.max(0, target - fromInitial.balance)
+  return Math.max(0, Math.ceil((missing / perReal.balance) * 100 - 1e-6) / 100)
 }

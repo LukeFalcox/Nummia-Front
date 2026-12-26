@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import {
   balanceForMonthlyIncome,
   inflationPlus,
+  monthlyToBalance,
   monthsToBalance,
   percentOfCdi,
   presentValue,
@@ -106,6 +107,29 @@ test.describe('contas', () => {
   })
 })
 
+test('aporte para cumprir a meta no prazo', () => {
+  const plan = { initial: 5000, months: 120 }
+  for (const rates of [
+    { yield: 10, growth: 2, reinvest: true },
+    { yield: 10, growth: 0, reinvest: false },
+  ]) {
+    const monthly = monthlyToBalance(plan, rates, 480_000)
+    const reached = simulateDividends({ ...plan, monthly }, rates)
+    expect(reached.monthlyIncome).toBeGreaterThanOrEqual(4000)
+    // Um centavo a menos por mês já não chega.
+    const short = simulateDividends({ ...plan, monthly: monthly - 0.01 }, rates)
+    expect(short.monthlyIncome).toBeLessThan(4000)
+  }
+  // Já tem o bastante: não precisa aportar.
+  expect(
+    monthlyToBalance(
+      { initial: 1000, months: 12 },
+      { yield: 0, growth: 0, reinvest: true },
+      500,
+    ),
+  ).toBe(0)
+})
+
 async function signUp(page: Page) {
   await page.goto('/cadastro')
   await page.getByLabel('Nome').fill('Teste Calculadoras')
@@ -168,4 +192,32 @@ test('subaba Calculadoras: calcula, valida e cabe no celular', async ({
   )
   await page.getByRole('tab', { name: 'Minha carteira' }).click()
   await expect(page).toHaveURL(/\/investimentos$/)
+})
+
+test('meta x prazo: mostra quanto da meta de renda é alcançado', async ({
+  page,
+}) => {
+  await signUp(page)
+  await page.goto('/investimentos?aba=calculadoras')
+  await page.getByRole('button', { name: /^Proventos/ }).click()
+  const main = page.locator('main')
+
+  // Sem aporte nem reinvestimento: R$ 326.400 a 10% ao ano pagam R$ 2.720 por mês.
+  await page.getByLabel('Meta de renda por mês (R$)').fill('4.000')
+  await page.getByLabel('Valor inicial (R$)').fill('326.400')
+  await page.getByLabel('Aporte por mês (R$)').fill('')
+  await page.getByRole('switch', { name: 'Reinvestir os proventos' }).click()
+  await expect(
+    page.getByRole('img', { name: '68% da meta em 10 anos' }),
+  ).toBeVisible()
+  await expect(main).toContainText('Faltam R$ 1.280,00.')
+  await expect(main).toContainText('R$ 480.000,00 investidos')
+  // Faltam R$ 153.600 em 120 aportes.
+  await expect(main).toContainText('invista R$ 1.280,00 por mês')
+
+  await page.getByLabel('Aporte por mês (R$)').fill('1.280')
+  await expect(main).toContainText('Meta concluída em 10 anos')
+  await expect(
+    page.getByRole('img', { name: '100% da meta em 10 anos' }),
+  ).toBeVisible()
 })
