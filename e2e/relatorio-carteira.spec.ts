@@ -2,6 +2,9 @@ import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import type { Goal, Investment, InvestmentIncome } from '../src/api/types'
+// @ts-expect-error script em JavaScript, sem tipos
+import { classifyFunds } from '../scripts/fii-types.mjs'
+import { allocation, fiiType } from '../src/features/investments/fiis'
 import {
   buildPortfolioReport,
   grossAnnualRate,
@@ -160,6 +163,112 @@ test.describe('contas', () => {
       NOW,
     )
     expect(report.projection?.rate).toBeCloseTo((1.12 ** (1 / 12) - 1) * 100, 8)
+  })
+})
+
+test.describe('fundos imobiliários por tipo', () => {
+  const fund = (code: string, change: Partial<Investment> = {}) =>
+    investment({ name: code, code, type: 'MUTUAL_FUND', ...change })
+
+  test('acha os FIIs da B3 e do lançamento à mão', () => {
+    expect(fiiType(fund('HGLG11'))).toBe('brick')
+    expect(fiiType(fund('KNCR11'))).toBe('paper')
+    // Recibo de subscrição e código só no nome.
+    expect(fiiType(fund('KNCR12'))).toBe('paper')
+    expect(
+      fiiType(investment({ name: 'MXRF11 - MAXI RENDA', type: 'EQUITY' })),
+    ).toBe('paper')
+    // Fora da lista: é FII, mas sem tipo.
+    expect(fiiType(fund('ZZZZ11', { type: 'EQUITY' }))).toBe('unknown')
+    expect(
+      fiiType(fund('ZZZZ11', { name: 'FUNDO DE INVESTIMENTO IMOBILIÁRIO Z' })),
+    ).toBe('unknown')
+    // Units, ações, ETFs e outros fundos não são FII.
+    expect(fiiType(fund('TAEE11', { type: 'EQUITY' }))).toBeUndefined()
+    expect(fiiType(fund('PETR4', { type: 'EQUITY' }))).toBeUndefined()
+    expect(fiiType(fund('BOVA11', { type: 'ETF' }))).toBeUndefined()
+    expect(fiiType(fund('', { name: 'Fundo Multi' }))).toBeUndefined()
+  })
+
+  test('a fatia dos FIIs é a soma dos tipos', () => {
+    const slices = allocation([
+      fund('HGLG11', { balance: 300 }),
+      fund('KNCR11', { balance: 500 }),
+      fund('MXRF11', { balance: 100, type: 'EQUITY' }),
+      fund('PETR4', { balance: 200, type: 'EQUITY' }),
+      investment({ balance: 400 }),
+    ])
+    expect(slices.map((s) => [s.label, s.balance])).toEqual([
+      ['Fundos imobiliários', 900],
+      ['Renda fixa', 400],
+      ['Ações', 200],
+    ])
+    expect(slices[0].parts.map((p) => [p.type, p.balance])).toEqual([
+      ['paper', 600],
+      ['brick', 300],
+    ])
+  })
+
+  test('classifica pelos informes da CVM', () => {
+    const cnpj = (n: number) => `00.000.000/0001-0${n}`
+    const month = { Data_Referencia: '2026-09-01', Versao: '1' }
+    const row = (n: number) => ({ CNPJ_Fundo_Classe: cnpj(n), ...month })
+    const general = (n: number, ticker: string, date = '2026-09-01') => ({
+      ...row(n),
+      Data_Referencia: date,
+      Codigo_ISIN: `BR${ticker}CTF001`,
+      Mercado_Negociacao_Bolsa: 'S',
+    })
+    const assets = (n: number, change: Record<string, string>) => ({
+      ...row(n),
+      Total_Investido: '100',
+      ...change,
+    })
+    const { date, types } = classifyFunds({
+      general: [
+        general(1, 'AAAA'),
+        general(2, 'BBBB'),
+        general(3, 'CCCC'),
+        general(4, 'DDDD'),
+        general(5, 'EEEE'),
+        // Preencheu o código do fundo 1 por engano, um mês depois.
+        general(6, 'AAAA', '2026-10-01'),
+      ],
+      assets: [
+        assets(1, { Direitos_Bens_Imoveis: '90', CRI: '10' }),
+        assets(2, { CRI: '50', CRI_CRA: '30', FII: '20' }),
+        // Tem só cotas do fundo 1, que controla: conta como tijolo.
+        assets(3, { FII: '100' }),
+        // Tem só cotas do fundo 2, uma parte pequena dele.
+        assets(4, { FII: '100' }),
+        assets(5, { Direitos_Bens_Imoveis: '50', CRI: '50' }),
+        assets(6, { CRI: '100' }),
+      ],
+      extra: [1, 2, 3, 4, 5, 6].map((n) => ({
+        ...row(n),
+        Patrimonio_Liquido: n === 2 ? '10000' : '100',
+      })),
+      holdings: [
+        [3, 1],
+        [4, 2],
+      ].map(([owner, held]) => ({
+        CNPJ_Fundo_Classe: cnpj(owner),
+        CNPJ_Emissor: `10${held}`,
+        Data_Referencia: '2026-09-30',
+        Versao: '1',
+        Tipo: 'FII',
+        Valor: '100',
+      })),
+      history: [],
+    })
+    expect(date).toBe('2026-09')
+    expect(types).toEqual({
+      AAAA: 'brick',
+      BBBB: 'paper',
+      CCCC: 'brick',
+      DDDD: 'funds',
+      EEEE: 'hybrid',
+    })
   })
 })
 
