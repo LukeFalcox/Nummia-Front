@@ -11,6 +11,7 @@ import {
   Pencil,
   PiggyBank,
   Plus,
+  Printer,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -80,6 +81,11 @@ import {
 import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { IncomeCard } from '#/features/investments/income-card'
 import { openPluggyConnect } from '#/features/investments/pluggy-connect'
+import {
+  PORTFOLIO_PDF,
+  PortfolioReportDialog,
+} from '#/features/investments/portfolio-report-dialog'
+import { takePendingPdf } from '#/features/reports/load-report-pdf'
 import { useAsync } from '#/hooks/use-async'
 import {
   amountToInput,
@@ -920,6 +926,12 @@ function InvestmentsPage() {
     setB3Open(true)
     void navigate({ search: {}, replace: true })
   }, [importar])
+  const [report, setReport] = useState({ open: false, resume: false })
+  // Continua o download interrompido por uma versão nova do site.
+  useEffect(() => {
+    if (data?.investments.length && takePendingPdf(PORTFOLIO_PDF))
+      setReport({ open: true, resume: true })
+  }, [data])
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -986,6 +998,14 @@ function InvestmentsPage() {
               <Button variant="outline" onClick={() => setB3Open(true)}>
                 <FileUp /> Importar da B3
               </Button>
+              {!!data?.investments.length && (
+                <Button
+                  variant="outline"
+                  onClick={() => setReport({ open: true, resume: false })}
+                >
+                  <Printer /> Imprimir relatório
+                </Button>
+              )}
               {availability?.enabled && (
                 <Button onClick={() => connect()} disabled={busy !== null}>
                   {busy === 'new' ? (
@@ -1145,6 +1165,14 @@ function InvestmentsPage() {
           void reload()
         }}
       />
+      {data && (
+        <PortfolioReportDialog
+          open={report.open}
+          resume={report.resume}
+          onOpenChange={(open) => setReport({ open, resume: false })}
+          data={data}
+        />
+      )}
       <InvestmentFormDialog
         open={form.open}
         investment={form.investment}
