@@ -8,6 +8,7 @@
  * Ajuste as cores aqui quando a identidade visual do Figma estiver fechada.
  */
 :root {
+  color-scheme: light;
   --radius: 0.75rem;
 
   --background: oklch(0.985 0.003 165);
@@ -47,6 +48,8 @@
 }
 
 .dark {
+  /* barras de rolagem e campos nativos no tema escuro */
+  color-scheme: dark;
   --background: oklch(0.17 0.015 200);
   --foreground: oklch(0.95 0.008 180);
   --card: oklch(0.21 0.018 200);
