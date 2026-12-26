@@ -42,6 +42,7 @@ import {
 } from '#/features/household/people'
 import { PersonFilter } from '#/features/household/person-filter'
 import { InstallCard } from '#/features/install/install-card'
+import { TrialCard } from '#/features/billing/trial-card'
 import { GettingStarted } from '#/features/onboarding/getting-started'
 import { PushInvite } from '#/features/push/push-card'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
@@ -216,6 +217,7 @@ function DashboardPage() {
               <UsageSurveyDialog userId={user.id} />
             </>
           )}
+          {user && <TrialCard userId={user.id} />}
           <InstallCard />
           {user && <PushInvite userId={user.id} />}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

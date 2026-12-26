@@ -832,7 +832,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
           <SectionHeading
             eyebrow="Preços"
             title="Comece grátis. Evolua quando quiser."
-            text="Sem fidelidade e sem letras miúdas. Você pode mudar de plano ou cancelar a qualquer momento."
+            text={`Toda conta nova começa com ${PRICING.trialDays} dias de Premium grátis, sem cartão. Depois você escolhe: fica no Grátis ou assina.`}
           />
         )}
 
@@ -949,8 +949,8 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
                 </Link>
               </Button>
               <p className="relative mt-3 text-center text-xs text-sidebar-muted">
-                Crie sua conta e assine em Planos · 7 dias para desistir com
-                reembolso
+                {PRICING.trialDays} dias grátis ao criar a conta, sem cartão · 7
+                dias para desistir com reembolso
               </p>
             </div>
           </Reveal>
@@ -1011,6 +1011,10 @@ const FAQ: Array<FaqItem> = [
   {
     q: 'O plano Grátis é grátis mesmo?',
     a: `Sim, para sempre e sem cartão. Ele tem tudo o que é essencial; os limites são ${PRICING.free.accounts} contas, ${PRICING.free.goals} metas, ${PRICING.free.people} pessoas na conta família, ${PRICING.free.assistantQuestions} perguntas por mês ao assistente e ${PRICING.free.imports} importações de extrato por mês.`,
+  },
+  {
+    q: 'Dá para testar o Premium antes de pagar?',
+    a: `Dá. Toda conta nova começa com ${PRICING.trialDays} dias de Premium, sem pedir cartão. No fim, ela volta sozinha para o Grátis: nada é cobrado e nada do que você lançou é apagado.`,
   },
   {
     q: 'Como pago o Premium? Posso cancelar?',
