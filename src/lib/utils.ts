@@ -104,7 +104,10 @@ export function formatRelativeTime(isoDateTime: string) {
   if (abs < 60) return rtf.format(Math.round(diff), 'second')
   if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute')
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour')
-  return rtf.format(Math.round(diff / 86400), 'day')
+  // Conta dias do calendário: 38 horas atrás pode ser "ontem", não "anteontem".
+  const days =
+    new Date(isoDateTime).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)
+  return rtf.format(Math.round(days / 86_400_000), 'day')
 }
 
 // ---------- Outros ----------

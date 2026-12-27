@@ -16,7 +16,7 @@ test('a aba de notícias abre pelo endereço e o aviso é escolha da pessoa', as
   await page.goto('/investimentos')
   await page.getByRole('tab', { name: 'Notícias' }).click()
   await expect(page).toHaveURL(/aba=noticias/)
-  await expect(page.getByRole('link', { name: 'GDELT Project' })).toBeVisible()
+  await expect(page.getByText('Manchetes do InfoMoney')).toBeVisible()
 
   const alerts = page.getByRole('switch', { name: 'Receber nas notificações' })
   await expect(alerts).not.toBeChecked()

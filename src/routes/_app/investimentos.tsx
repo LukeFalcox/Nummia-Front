@@ -977,7 +977,7 @@ function InvestmentsPage() {
         title="Investimentos"
         description={
           aba === 'noticias'
-            ? 'As manchetes sobre FIIs, Tesouro Direto, renda fixa e ações, de vários veículos.'
+            ? 'As manchetes sobre FIIs, Tesouro Direto, renda fixa e ações, do InfoMoney e da Agência Brasil.'
             : aba
               ? 'Simule quanto seu dinheiro pode render em cada tipo de investimento.'
               : 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'

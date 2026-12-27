@@ -221,17 +221,8 @@ export function NewsTab() {
       </div>
       <NewsList key={topic} topic={topic === 'ALL' ? undefined : topic} />
       <p className="text-xs text-muted-foreground">
-        As notícias são dos veículos citados e não são recomendação de
-        investimento. Busca feita com o{' '}
-        <a
-          href="https://www.gdeltproject.org/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          GDELT Project
-        </a>
-        .
+        Manchetes do InfoMoney e da Agência Brasil. O Nummia não tem vínculo com
+        os veículos, e as notícias não são recomendação de investimento.
       </p>
     </div>
   )
