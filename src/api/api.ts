@@ -53,11 +53,13 @@ import type {
   Investment,
   InvestmentRequest,
   InvestmentIncome,
+  InvestmentNews,
   InvestmentSummary,
   InviteCreated,
   InvitePreview,
   LoginRequest,
   MonthlyTotal,
+  NewsTopic,
   Notification,
   OpenFinanceAvailability,
   OpenFinanceConnection,
@@ -588,6 +590,22 @@ export const investmentApi = {
   },
   /** Remove os investimentos e proventos que vieram das planilhas da B3. */
   clearB3: () => http.delete<void>('/investments/import/b3'),
+}
+
+/** Notícias de investimentos e o aviso diário (de cada pessoa, desligado no começo). */
+export const newsApi = {
+  list: (topic?: NewsTopic, page = 0, size = 20) =>
+    http
+      .get<Page<InvestmentNews>>('/investments/news', {
+        params: { topic, page, size },
+      })
+      .then((r) => r.data),
+  alerts: () =>
+    http
+      .get<{ enabled: boolean }>('/investments/news/alerts')
+      .then((r) => r.data.enabled),
+  setAlerts: (enabled: boolean) =>
+    http.put<void>('/investments/news/alerts', { enabled }),
 }
 
 /** Conexões com bancos e corretoras pelo Open Finance (Pluggy). */

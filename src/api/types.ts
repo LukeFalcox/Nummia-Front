@@ -619,6 +619,20 @@ export interface AssistantMessage {
   createdAt: ISODateTime
 }
 
+// ---------- Notícias de investimentos ----------
+
+export type NewsTopic = 'FII' | 'TREASURY' | 'FIXED_INCOME' | 'STOCKS' | 'RATES'
+
+export interface InvestmentNews {
+  id: UUID
+  title: string
+  /** Nome do veículo. */
+  source: string
+  url: string
+  topic: NewsTopic
+  publishedAt: ISODateTime
+}
+
 // ---------- Notificações ----------
 
 export type NotificationType =
@@ -632,6 +646,7 @@ export type NotificationType =
   | 'GOAL_AUTO_CONTRIBUTION'
   | 'MONTHLY_SUMMARY'
   | 'B3_IMPORT_REMINDER'
+  | 'INVESTMENT_NEWS'
   | 'INSIGHT'
 
 export interface Notification {
