@@ -16,3 +16,9 @@ todos.json
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Arquivos de trabalho das skills de design
+/.taste-skill/
+/.impeccable/live/
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json
