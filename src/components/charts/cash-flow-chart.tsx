@@ -10,9 +10,16 @@ import {
 import type { MonthlyTotal } from '#/api/types'
 import { formatCompactCurrency, formatCurrency, formatMonth } from '#/lib/utils'
 
-export function CashFlowChart({ data }: { data: Array<MonthlyTotal> }) {
-  return (
-    <ResponsiveContainer width="100%" height={280}>
+export function CashFlowChart({
+  data,
+  fill = false,
+}: {
+  data: Array<MonthlyTotal>
+  /** Ocupa a altura toda da caixa (que precisa ter altura mínima). */
+  fill?: boolean
+}) {
+  const chart = (
+    <ResponsiveContainer width="100%" height={fill ? '100%' : 280}>
       <BarChart
         data={data}
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
@@ -65,5 +72,12 @@ export function CashFlowChart({ data }: { data: Array<MonthlyTotal> }) {
         />
       </BarChart>
     </ResponsiveContainer>
+  )
+  if (!fill) return chart
+  // Fora do fluxo: o gráfico acompanha a caixa, em vez de ditar a altura dela.
+  return (
+    <div className="relative size-full min-h-[280px]">
+      <div className="absolute inset-0">{chart}</div>
+    </div>
   )
 }

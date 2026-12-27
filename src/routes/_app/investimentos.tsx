@@ -38,9 +38,10 @@ import type {
   OpenFinanceConnection,
 } from '#/api/types'
 import { Field, FormError } from '#/components/form'
+import { StatPanel } from '#/components/stat-panel'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { FitValue, longAmountClass } from '#/components/money'
+import { longAmountClass } from '#/components/money'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
@@ -156,7 +157,7 @@ function SummaryCards({ summary }: { summary: InvestmentSummary }) {
           ? `${positive ? '+' : ''}${formatPercent(summary.profitPercent, 2)} sobre o aplicado`
           : 'Informe o valor aplicado para ver o rendimento',
       icon: positive ? TrendingUp : TrendingDown,
-      tone:
+      className:
         summary.profitPercent !== undefined
           ? positive
             ? 'text-income'
@@ -164,23 +165,7 @@ function SummaryCards({ summary }: { summary: InvestmentSummary }) {
           : undefined,
     },
   ]
-  return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      {items.map((item) => (
-        <Card key={item.label} className="gap-2">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2">
-              <item.icon className="size-4" /> {item.label}
-            </CardDescription>
-            <FitValue textClassName={item.tone}>{item.value}</FitValue>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            {item.hint}
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  )
+  return <StatPanel stats={items} />
 }
 
 function AllocationCard({ summary }: { summary: InvestmentSummary }) {

@@ -21,9 +21,10 @@ import {
 } from '#/api/api'
 import type { Account, Bill, BillRequest, Category } from '#/api/types'
 import { Field, FormError } from '#/components/form'
+import { StatPanel } from '#/components/stat-panel'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { FitValue, Money } from '#/components/money'
+import { Money } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -146,46 +147,42 @@ function BillsPage() {
       />
       <PersonFilter />
       {message && <FormError message={message} />}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <SummaryCard
-          label="A pagar"
-          value={summary?.toPay}
-          hint={summary ? `${formatCurrency(summary.paid)} já pago` : undefined}
-          className="text-expense"
-        />
-        <SummaryCard
-          label="A receber"
-          value={summary?.toReceive}
-          hint={
-            summary
-              ? `${formatCurrency(summary.received)} já recebido`
-              : undefined
-          }
-          className="text-income"
-        />
-        <SummaryCard
-          label="Vencidas"
-          value={summary?.overdue}
-          hint={
-            summary
-              ? summary.overdueCount === 0
+      <StatPanel
+        stats={[
+          {
+            label: 'A pagar',
+            value: summary && formatCurrency(summary.toPay),
+            hint: summary && `${formatCurrency(summary.paid)} já pago`,
+            className: 'text-expense',
+          },
+          {
+            label: 'A receber',
+            value: summary && formatCurrency(summary.toReceive),
+            hint: summary && `${formatCurrency(summary.received)} já recebido`,
+            className: 'text-income',
+          },
+          {
+            label: 'Vencidas',
+            value: summary && formatCurrency(summary.overdue),
+            hint:
+              summary &&
+              (summary.overdueCount === 0
                 ? 'Nada atrasado'
-                : `${summary.overdueCount} ${summary.overdueCount === 1 ? 'conta' : 'contas'} em atraso`
-              : undefined
-          }
-          className={summary?.overdueCount ? 'text-destructive' : undefined}
-        />
-      </div>
+                : `${summary.overdueCount} ${summary.overdueCount === 1 ? 'conta' : 'contas'} em atraso`),
+            className: summary?.overdueCount ? 'text-destructive' : undefined,
+          },
+        ]}
+      />
       <Tabs
         value={view}
         onValueChange={(v) => setView(v as 'list' | 'calendar')}
       >
         <TabsList>
           <TabsTrigger value="list">
-            <List /> Lista
+            <List className="size-4" /> Lista
           </TabsTrigger>
           <TabsTrigger value="calendar">
-            <CalendarDays /> Calendário
+            <CalendarDays className="size-4" /> Calendário
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -240,30 +237,6 @@ function BillsPage() {
         onPaid={reload}
       />
     </>
-  )
-}
-
-function SummaryCard({
-  label,
-  value,
-  hint,
-  className,
-}: {
-  label: string
-  value?: number
-  hint?: string
-  className?: string
-}) {
-  return (
-    <Card className="gap-1 px-6 py-5 max-sm:px-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      {value === undefined ? (
-        <Skeleton className="h-8 w-28" />
-      ) : (
-        <FitValue textClassName={className}>{formatCurrency(value)}</FitValue>
-      )}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </Card>
   )
 }
 
@@ -337,13 +310,13 @@ function BillRow({
         <Button
           size="sm"
           variant="outline"
-          className="max-sm:order-1 max-sm:ml-auto"
+          className="max-sm:order-1 max-sm:ml-auto sm:w-28"
           onClick={() => onPay(b)}
         >
           <CheckCircle2 /> {b.type === 'INCOME' ? 'Receber' : 'Pagar'}
         </Button>
       ) : (
-        <span className="hidden w-[86px] sm:block" />
+        <span className="hidden w-28 sm:block" />
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
