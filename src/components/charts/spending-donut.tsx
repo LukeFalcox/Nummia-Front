@@ -38,6 +38,10 @@ export function SpendingDonut({
               innerRadius="68%"
               outerRadius="100%"
               paddingAngle={2}
+              // O padrão leva 2 s para fechar a rosca: o número não pode esperar.
+              animationBegin={0}
+              animationDuration={400}
+              animationEasing="ease-out"
               stroke="none"
             >
               {colored.map((entry) => (
