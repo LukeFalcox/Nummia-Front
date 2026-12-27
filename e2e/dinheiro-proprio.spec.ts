@@ -66,7 +66,9 @@ test('importar extrato: aplicação e envio para a corretora ficam fora das desp
   await expect(expenses(page)).toContainText('150,00')
   await expect(page.getByText(/Fora dos totais/)).toHaveCount(2)
   await page.goto('/dashboard')
-  await expect(page.getByText(/Fora das despesas: R\$\s3\.000,00/)).toBeVisible()
+  await expect(
+    page.getByText(/Fora das despesas: R\$\s3\.000,00/),
+  ).toBeVisible()
 })
 
 test('criptomoedas e Pix no crédito ficam fora dos totais', async ({
