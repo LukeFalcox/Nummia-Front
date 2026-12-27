@@ -14,7 +14,7 @@ export function MonthPicker({
 }) {
   const isCurrent = !allowFuture && value >= toYearMonth(new Date())
   return (
-    <div className="flex items-center gap-1 rounded-lg border bg-card p-0.5">
+    <div className="flex items-center justify-between gap-1 rounded-lg border bg-card p-0.5">
       <Button
         variant="ghost"
         size="icon"

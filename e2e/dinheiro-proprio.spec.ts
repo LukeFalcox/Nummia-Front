@@ -30,7 +30,7 @@ async function addTransaction(page: Page, description: string, value: string) {
 
 /** Valor do quadro "Despesas do mês" em Movimentações. */
 const expenses = (page: Page) =>
-  page.locator('[data-slot=card]', { hasText: 'Despesas do mês' })
+  page.locator('[data-slot=stat]', { hasText: 'Despesas do mês' })
 
 test('importar extrato: aplicação e envio para a corretora ficam fora das despesas', async ({
   page,
@@ -66,7 +66,9 @@ test('importar extrato: aplicação e envio para a corretora ficam fora das desp
   await expect(expenses(page)).toContainText('150,00')
   await expect(page.getByText(/Fora dos totais/)).toHaveCount(2)
   await page.goto('/dashboard')
-  await expect(page.getByText(/Fora desse valor: R\$\s3\.000,00/)).toBeVisible()
+  await expect(
+    page.getByText(/Fora das despesas: R\$\s3\.000,00/),
+  ).toBeVisible()
 })
 
 test('criptomoedas e Pix no crédito ficam fora dos totais', async ({
@@ -102,7 +104,7 @@ test('criptomoedas e Pix no crédito ficam fora dos totais', async ({
   ).toBeChecked()
   await dialog.getByRole('button', { name: 'Importar 2 lançamentos' }).click()
   await expect(dialog).toBeHidden()
-  const income = page.locator('[data-slot=card]', {
+  const income = page.locator('[data-slot=stat]', {
     hasText: 'Receitas do mês',
   })
   await expect(income).toContainText('1.000,00')

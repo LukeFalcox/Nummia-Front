@@ -26,7 +26,9 @@ function overflows(page: Page) {
     const found: Array<string> = []
     const root = document.documentElement
     if (root.scrollWidth > 360) found.push(`página com ${root.scrollWidth}px`)
-    for (const card of document.querySelectorAll('[data-slot="card"]'))
+    for (const card of document.querySelectorAll(
+      '[data-slot="card"], [data-slot="stat"]',
+    ))
       if (card.scrollWidth > card.clientWidth + 1)
         found.push(`caixa "${card.textContent.slice(0, 40)}"`)
     return found

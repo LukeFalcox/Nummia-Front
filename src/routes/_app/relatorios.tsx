@@ -9,10 +9,11 @@ import {
 } from 'lucide-react'
 import type { CategoryComparison } from '#/api/types'
 import { CashFlowChart } from '#/components/charts/cash-flow-chart'
+import { StatPanel } from '#/components/stat-panel'
 import { FormError } from '#/components/form'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { FitValue, longAmountClass } from '#/components/money'
+import { longAmountClass } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -177,11 +178,7 @@ function ReportsPage() {
 function ReportSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-28 rounded-xl" />
-        ))}
-      </div>
+      <Skeleton className="h-64 rounded-xl xl:h-30" />
       <Skeleton className="h-72 rounded-xl" />
       <Skeleton className="h-96 rounded-xl" />
     </div>
@@ -213,25 +210,22 @@ function Report({ report }: { report: MonthReport }) {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {reportTotals(report).map((total) => (
-          <Card key={total.label} className="gap-2 py-5">
-            <CardHeader className="px-5">
-              <CardDescription>{total.label}</CardDescription>
-            </CardHeader>
-            <CardContent className="px-5">
-              <FitValue textClassName="tracking-tight">{total.value}</FitValue>
-              {total.hint && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {total.hint}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <StatPanel stats={reportTotals(report)} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
+        {report.comparison.currentExpense > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Para onde foi o dinheiro</CardTitle>
+              <CardDescription>
+                Despesas de {formatMonth(report.month)} por categoria
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CategoryBars report={report} />
+            </CardContent>
+          </Card>
+        )}
         <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
@@ -271,8 +265,6 @@ function Report({ report }: { report: MonthReport }) {
               </CardContent>
             </Card>
           )}
-        </div>
-        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -322,19 +314,6 @@ function Report({ report }: { report: MonthReport }) {
               )}
             </CardContent>
           </Card>
-          {report.comparison.currentExpense > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Para onde foi o dinheiro</CardTitle>
-                <CardDescription>
-                  Despesas de {formatMonth(report.month)} por categoria
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <CategoryBars report={report} />
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
 
@@ -408,7 +387,7 @@ function CategoryBars({ report }: { report: MonthReport }) {
             </span>
           </div>
           <div
-            className="h-2 rounded-r bg-primary"
+            className="h-2 rounded-full bg-primary"
             style={{ width: `${Math.max(1, (c.current / largest) * 100)}%` }}
           />
         </li>

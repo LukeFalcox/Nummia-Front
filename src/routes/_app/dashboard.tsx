@@ -1,23 +1,14 @@
 import { Suspense, lazy, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import {
-  ArrowDownRight,
-  ArrowLeftRight,
-  ArrowUpRight,
-  PiggyBank,
-  Plus,
-  Sparkles,
-  Target,
-  Wallet,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, Plus, Sparkles, Target } from 'lucide-react'
 import { BudgetProgress } from '#/components/budget-progress'
 import { CategoryIcon } from '#/components/category-icon'
 import { PageHeader } from '#/components/layout/page-header'
 import { severityStyle } from '#/components/layout/notifications-bell'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { FitValue, Money } from '#/components/money'
+import { Money } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
+import { StatPanel } from '#/components/stat-panel'
 import { TransactionFormDialog } from '#/components/transactions/transaction-form-dialog'
 import { Button } from '#/components/ui/button'
 import {
@@ -92,56 +83,10 @@ const SpendingDonut = lazy(() =>
   })),
 )
 
-function StatCard({
-  title,
-  value,
-  icon: Icon,
-  tone,
-  hint,
-}: {
-  title: string
-  value: string
-  icon: LucideIcon
-  tone: 'primary' | 'income' | 'expense' | 'neutral'
-  hint?: string
-}) {
-  const tones = {
-    primary: 'bg-primary/12 text-primary',
-    income: 'bg-income/12 text-income',
-    expense: 'bg-expense/12 text-expense',
-    neutral: 'bg-chart-2/12 text-chart-2',
-  }
-  return (
-    <Card className="gap-3 py-5">
-      <CardHeader className="px-5">
-        <CardDescription>{title}</CardDescription>
-        <CardAction>
-          <span
-            className={cn(
-              'flex size-9 items-center justify-center rounded-lg',
-              tones[tone],
-            )}
-          >
-            <Icon className="size-4.5" />
-          </span>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="px-5">
-        <FitValue textClassName="tracking-tight">{value}</FitValue>
-        {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-      </CardContent>
-    </Card>
-  )
-}
-
 function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-32 rounded-xl" />
-        ))}
-      </div>
+      <Skeleton className="h-72 rounded-xl sm:h-56 xl:h-30" />
       <div className="grid gap-4 xl:grid-cols-3">
         <Skeleton className="h-96 rounded-xl xl:col-span-2" />
         <Skeleton className="h-96 rounded-xl" />
@@ -222,40 +167,35 @@ function DashboardPage() {
           {user && <TrialCard userId={user.id} />}
           <InstallCard />
           {user && <PushInvite userId={user.id} />}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              title="Saldo total"
-              value={formatCurrency(summary.totalBalance)}
-              icon={Wallet}
-              tone="primary"
-              hint="Somando as contas ativas"
-            />
-            <StatCard
-              title="Receitas do mês"
-              value={formatCurrency(summary.income)}
-              icon={ArrowUpRight}
-              tone="income"
-            />
-            <StatCard
-              title="Despesas do mês"
-              value={formatCurrency(summary.expense)}
-              icon={ArrowDownRight}
-              tone="expense"
-              hint={
-                `Resultado: ${formatCurrency(summary.result)}` +
-                (summary.ownMoneyOut
-                  ? `. Fora desse valor: ${formatCurrency(summary.ownMoneyOut)} que você guardou ou enviou para si`
-                  : '')
-              }
-            />
-            <StatCard
-              title="Taxa de poupança"
-              value={formatPercent(summary.savingsRate)}
-              icon={PiggyBank}
-              tone="neutral"
-              hint="Quanto sobrou das receitas"
-            />
-          </div>
+          <StatPanel
+            featured={{
+              label: 'Saldo total',
+              value: formatCurrency(summary.totalBalance),
+              hint: 'Somando as contas ativas',
+            }}
+            stats={[
+              {
+                label: 'Receitas do mês',
+                value: formatCurrency(summary.income),
+                className: 'text-income',
+              },
+              {
+                label: 'Despesas do mês',
+                value: formatCurrency(summary.expense),
+                className: 'text-expense',
+              },
+              {
+                label: 'Resultado',
+                value: formatCurrency(summary.result),
+                hint: `Taxa de poupança: ${formatPercent(summary.savingsRate)}`,
+              },
+            ]}
+            note={
+              summary.ownMoneyOut
+                ? `Fora das despesas: ${formatCurrency(summary.ownMoneyOut)} que você guardou ou enviou para si.`
+                : undefined
+            }
+          />
 
           <div className="grid gap-4 xl:grid-cols-3">
             <Card className="xl:col-span-2">
@@ -273,9 +213,9 @@ function DashboardPage() {
                   </span>
                 </CardAction>
               </CardHeader>
-              <CardContent className="pl-2 max-sm:pl-2">
-                <Suspense fallback={<div className="h-[280px]" />}>
-                  <CashFlowChart data={data.dashboard.monthlyEvolution} />
+              <CardContent className="min-h-[280px] flex-1 pl-2 max-sm:pl-2">
+                <Suspense fallback={null}>
+                  <CashFlowChart data={data.dashboard.monthlyEvolution} fill />
                 </Suspense>
               </CardContent>
             </Card>
@@ -306,7 +246,7 @@ function DashboardPage() {
             <Card className="xl:col-span-2">
               <CardHeader>
                 <CardTitle>Últimas movimentações</CardTitle>
-                <CardAction>
+                <CardAction className="-my-2 -mr-3">
                   <Button variant="ghost" size="sm" asChild>
                     <Link to="/movimentacoes">Ver todas</Link>
                   </Button>
@@ -414,7 +354,7 @@ function DashboardPage() {
               <CardHeader>
                 <CardTitle>Orçamentos do mês</CardTitle>
                 {wholeHouse && <CardDescription>{wholeHouse}</CardDescription>}
-                <CardAction>
+                <CardAction className="-my-2 -mr-3">
                   <Button variant="ghost" size="sm" asChild>
                     <Link to="/categorias">Planejar</Link>
                   </Button>
@@ -454,7 +394,7 @@ function DashboardPage() {
               <CardHeader>
                 <CardTitle>Metas ativas</CardTitle>
                 {wholeHouse && <CardDescription>{wholeHouse}</CardDescription>}
-                <CardAction>
+                <CardAction className="-my-2 -mr-3">
                   <Button variant="ghost" size="sm" asChild>
                     <Link to="/metas">Ver metas</Link>
                   </Button>

@@ -25,9 +25,10 @@ import {
 } from '#/api/api'
 import type { Transaction, TransactionType } from '#/api/types'
 import { CategoryIcon } from '#/components/category-icon'
+import { StatPanel } from '#/components/stat-panel'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
-import { FitValue, Money } from '#/components/money'
+import { Money } from '#/components/money'
 import { MonthPicker } from '#/components/month-picker'
 import { TransactionFormDialog } from '#/components/transactions/transaction-form-dialog'
 import { Button } from '#/components/ui/button'
@@ -281,37 +282,24 @@ function TransactionsPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
-        {[
+      <StatPanel
+        stats={[
           {
             label: 'Receitas do mês',
-            value: totals.data?.income,
+            value: totals.data ? formatCurrency(totals.data.income) : '—',
             className: 'text-income',
           },
           {
             label: 'Despesas do mês',
-            value: totals.data?.expense,
+            value: totals.data ? formatCurrency(totals.data.expense) : '—',
             className: 'text-expense',
           },
-          { label: 'Resultado', value: totals.data?.result, className: '' },
-        ].map((item) => (
-          <Card
-            key={item.label}
-            className="gap-1 px-4 py-4 max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:py-3"
-          >
-            <p className="shrink-0 text-xs text-muted-foreground">
-              {item.label}
-            </p>
-            <FitValue
-              size={1.125}
-              className="max-sm:flex-1 max-sm:text-right"
-              textClassName={item.className}
-            >
-              {item.value === undefined ? '—' : formatCurrency(item.value)}
-            </FitValue>
-          </Card>
-        ))}
-      </div>
+          {
+            label: 'Resultado',
+            value: totals.data ? formatCurrency(totals.data.result) : '—',
+          },
+        ]}
+      />
 
       <OwnMoneyCard refreshKey={list.data} onChanged={reloadAll} />
 

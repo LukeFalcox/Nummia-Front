@@ -505,11 +505,11 @@ function CategoriesPage() {
                   Baseadas na média dos últimos 3 meses, com 10% de economia.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <CardContent className="grid gap-x-10 md:grid-cols-2">
                 {pendingSuggestions.map((s) => (
                   <div
                     key={s.categoryId}
-                    className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                    className="flex items-center justify-between gap-3 border-t py-2.5"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">

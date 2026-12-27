@@ -635,6 +635,9 @@ function GoalCard({
                 'Sem prazo'
               )}
             </CardDescription>
+            {goal.description && (
+              <CardDescription>{goal.description}</CardDescription>
+            )}
           </div>
         </div>
         <CardAction>
@@ -677,10 +680,7 @@ function GoalCard({
           </DropdownMenu>
         </CardAction>
       </CardHeader>
-      <CardContent className="space-y-3">
-        {goal.description && (
-          <p className="text-sm text-muted-foreground">{goal.description}</p>
-        )}
+      <CardContent className="flex-1 space-y-3">
         <div className="flex items-center gap-3">
           <Progress
             value={goal.progressPercentage}

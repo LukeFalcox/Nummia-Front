@@ -31,6 +31,7 @@ import type {
   CardSummary,
 } from '#/api/types'
 import { ColorPicker, Field, FormError } from '#/components/form'
+import { StatPanel } from '#/components/stat-panel'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
 import { FitValue } from '#/components/money'
@@ -169,7 +170,14 @@ function AccountCard({
               {account.archived && <Badge variant="outline">Arquivada</Badge>}
             </CardTitle>
             <CardDescription className="truncate">
-              {[owner, account.institution, label].filter(Boolean).join(' · ')}
+              {[
+                owner,
+                account.institution,
+                // O título da seção já diz que é cartão de crédito.
+                !(isCard && account.institution) && label,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </CardDescription>
           </div>
         </div>
@@ -504,6 +512,17 @@ function AccountsPage() {
     .map(cardOf)
     .reduce((s, c) => s + (c ? c.openInvoice + c.closedInvoice : 0), 0)
 
+  const groups = [
+    {
+      title: 'Contas',
+      accounts: (data ?? []).filter((a) => a.type !== 'CREDIT_CARD'),
+    },
+    {
+      title: 'Cartões de crédito',
+      accounts: (data ?? []).filter((a) => a.type === 'CREDIT_CARD'),
+    },
+  ].filter((group) => group.accounts.length > 0)
+
   async function toggleArchive(account: Account) {
     setMessage(null)
     try {
@@ -589,31 +608,35 @@ function AccountsPage() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Card className="gap-1 px-6 max-sm:px-4 py-5">
-              <p className="text-sm text-muted-foreground">Saldo em contas</p>
-              <FitValue>{formatCurrency(total)}</FitValue>
-            </Card>
-            <Card className="gap-1 px-6 max-sm:px-4 py-5">
-              <p className="text-sm text-muted-foreground">Faturas em aberto</p>
-              <FitValue textClassName="text-expense">
-                {formatCurrency(invoices)}
-              </FitValue>
-            </Card>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {data?.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                owner={personLabel(people, account.personId)}
-                onEdit={() => setDialog({ open: true, account })}
-                onArchive={() => void toggleArchive(account)}
-                onRemove={() => void remove(account)}
-                onInvoices={() => setInvoiceFor(account)}
-              />
-            ))}
-          </div>
+          <StatPanel
+            stats={[
+              { label: 'Saldo em contas', value: formatCurrency(total) },
+              {
+                label: 'Faturas em aberto',
+                value: formatCurrency(invoices),
+                className: 'text-expense',
+              },
+            ]}
+          />
+          {/* Separados: o cartão tem mais informação e esticaria as contas ao lado. */}
+          {groups.map(({ title, accounts }) => (
+            <section key={title} className="space-y-3">
+              <h2 className="font-semibold">{title}</h2>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {accounts.map((account) => (
+                  <AccountCard
+                    key={account.id}
+                    account={account}
+                    owner={personLabel(people, account.personId)}
+                    onEdit={() => setDialog({ open: true, account })}
+                    onArchive={() => void toggleArchive(account)}
+                    onRemove={() => void remove(account)}
+                    onInvoices={() => setInvoiceFor(account)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </>
       )}
       <AccountFormDialog
