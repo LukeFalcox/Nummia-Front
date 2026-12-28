@@ -145,12 +145,12 @@ function TransactionsPage() {
 
   const [exporting, setExporting] = useState(false)
 
-  /** Baixa em CSV o que está na tela: mês e filtros atuais. */
+  /** Baixa em planilha o que está na tela: mês e filtros atuais. */
   async function handleExport() {
     setActionError(null)
     setExporting(true)
     try {
-      const csv = await transactionApi.exportCsv({
+      const sheet = await transactionApi.exportXlsx({
         ...monthRange(month),
         type: type === 'ALL' ? undefined : type,
         categoryId: categoryId || undefined,
@@ -158,7 +158,7 @@ function TransactionsPage() {
         search: debouncedSearch.trim() || undefined,
         person,
       })
-      downloadFile(csv, `nummia-movimentacoes-${month}.csv`)
+      downloadFile(sheet, `nummia-movimentacoes-${month}.xlsx`)
     } catch (err) {
       setActionError(apiErrorMessage(err))
     } finally {
@@ -201,7 +201,7 @@ function TransactionsPage() {
               onClick={() => void handleExport()}
               disabled={exporting}
             >
-              <Download /> {exporting ? 'Exportando…' : 'Exportar CSV'}
+              <Download /> {exporting ? 'Exportando…' : 'Exportar planilha'}
             </Button>
             <Button variant="outline" onClick={() => setImportOpen(true)}>
               <Upload /> Importar extrato
