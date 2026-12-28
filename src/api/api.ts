@@ -512,6 +512,14 @@ export const transactionApi = {
         responseType: 'blob',
       })
       .then((r) => r.data),
+  /** O mesmo que exportCsv, em planilha .xlsx formatada, com totais e resumo por categoria. */
+  exportXlsx: (filters: Omit<TransactionFilters, 'page' | 'size'> = {}) =>
+    http
+      .get<Blob>('/transactions/export/xlsx', {
+        params: filters,
+        responseType: 'blob',
+      })
+      .then((r) => r.data),
   /** Lançamentos que parecem dinheiro próprio e ainda contam nas receitas e despesas. */
   ownMoneySuggestions: () =>
     http

@@ -474,7 +474,7 @@ test('primeiros passos mostram o progresso e podem ser dispensados', async () =>
   await expect(page.getByText('Primeiros passos')).toBeHidden()
 })
 
-test('recorrente mostra o próximo lançamento e o CSV traz as movimentações', async () => {
+test('recorrente mostra o próximo lançamento e a planilha traz as movimentações', async () => {
   await goTo('/movimentacoes', 'Movimentações')
   await page.getByRole('button', { name: 'Nova movimentação' }).click()
   const dialog = page.getByRole('dialog')
@@ -501,16 +501,15 @@ test('recorrente mostra o próximo lançamento e o CSV traz as movimentações',
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Exportar CSV' }).click(),
+    page.getByRole('button', { name: 'Exportar planilha' }).click(),
   ])
   expect(download.suggestedFilename()).toMatch(
-    /^nummia-movimentacoes-\d{4}-\d{2}\.csv$/,
+    /^nummia-movimentacoes-\d{4}-\d{2}\.xlsx$/,
   )
-  const path = await download.path()
-  const csv = (await import('node:fs')).readFileSync(path, 'utf-8')
-  expect(csv).toContain('Data;Descrição;Tipo;Categoria;Conta')
-  expect(csv).toContain('Academia E2E')
-  expect(csv).toContain('-99,90')
+  const file = (await import('node:fs')).readFileSync(await download.path())
+  // .xlsx é um zip: começa com "PK". O conteúdo é conferido nos testes do back.
+  expect(file.subarray(0, 2).toString()).toBe('PK')
+  expect(file.length).toBeGreaterThan(2000)
 })
 
 test('assinatura: checkout no Asaas, pagamento e liberação do Premium', async () => {

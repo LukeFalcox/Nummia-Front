@@ -649,6 +649,12 @@ route('get', '/transactions/export', () => {
     )
   return ['Data;Descrição;Tipo;Valor', ...lines].join('\r\n')
 })
+route('get', '/transactions/export/xlsx', () => {
+  throw new HttpError(
+    422,
+    'No modo demonstração não dá para baixar a planilha. Crie sua conta para usar.',
+  )
+})
 route('post', '/investments/import/b3', () => {
   throw new HttpError(
     422,
