@@ -8,6 +8,7 @@ import {
   Landmark,
   Link2,
   MoreHorizontal,
+  Newspaper,
   Pencil,
   PiggyBank,
   Plus,
@@ -81,6 +82,7 @@ import {
 } from '#/features/investments/investment-labels'
 import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { IncomeCard } from '#/features/investments/income-card'
+import { NewsTab } from '#/features/investments/news-tab'
 import { openPluggyConnect } from '#/features/investments/pluggy-connect'
 import {
   PORTFOLIO_PDF,
@@ -99,14 +101,14 @@ import {
 
 export const Route = createFileRoute('/_app/investimentos')({
   // O lembrete por e-mail já abre a importação: /investimentos?importar=b3
-  // A subaba também fica no endereço: /investimentos?aba=calculadoras
+  // A subaba também fica no endereço: /investimentos?aba=noticias
   validateSearch: (
     search: Record<string, unknown>,
-  ): { importar?: 'b3'; aba?: 'calculadoras' } =>
+  ): { importar?: 'b3'; aba?: 'calculadoras' | 'noticias' } =>
     search.importar === 'b3'
       ? { importar: 'b3' }
-      : search.aba === 'calculadoras'
-        ? { aba: 'calculadoras' }
+      : search.aba === 'calculadoras' || search.aba === 'noticias'
+        ? { aba: search.aba }
         : {},
   component: InvestmentsPage,
 })
@@ -974,9 +976,11 @@ function InvestmentsPage() {
       <PageHeader
         title="Investimentos"
         description={
-          aba
-            ? 'Simule quanto seu dinheiro pode render em cada tipo de investimento.'
-            : 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'
+          aba === 'noticias'
+            ? 'As manchetes sobre FIIs, Tesouro Direto, renda fixa e ações, do InfoMoney e da Agência Brasil.'
+            : aba
+              ? 'Simule quanto seu dinheiro pode render em cada tipo de investimento.'
+              : 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'
         }
         actions={
           aba ? undefined : (
@@ -1013,17 +1017,20 @@ function InvestmentsPage() {
         value={aba ?? 'carteira'}
         onValueChange={(v) =>
           void navigate({
-            search: v === 'calculadoras' ? { aba: 'calculadoras' } : {},
+            search: v === 'calculadoras' || v === 'noticias' ? { aba: v } : {},
             replace: true,
           })
         }
       >
-        <TabsList>
+        <TabsList className="max-w-full">
           <TabsTrigger value="carteira">
-            <Wallet className="size-4" /> Minha carteira
+            <Wallet className="size-4 max-sm:hidden" /> Minha carteira
           </TabsTrigger>
           <TabsTrigger value="calculadoras">
-            <Calculator className="size-4" /> Calculadoras
+            <Calculator className="size-4 max-sm:hidden" /> Calculadoras
+          </TabsTrigger>
+          <TabsTrigger value="noticias">
+            <Newspaper className="size-4 max-sm:hidden" /> Notícias
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -1036,7 +1043,9 @@ function InvestmentsPage() {
           {notice}
         </p>
       )}
-      {aba ? (
+      {aba === 'noticias' ? (
+        <NewsTab />
+      ) : aba ? (
         <CalculatorsTab />
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />

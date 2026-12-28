@@ -1554,6 +1554,42 @@ route('get', '/investments/income', (): InvestmentIncome => ({
   assets: [],
   forecast: [],
 }))
+// Manchetes fictícias, marcadas como exemplo: nada de notícia inventada em nome de um veículo.
+const mockNews = (
+  [
+    ['FII', 'Fundos imobiliários: como ler o relatório mensal'],
+    ['TREASURY', 'Tesouro Direto: o que muda entre Selic, prefixado e IPCA+'],
+    ['RATES', 'Copom: o que a decisão da Selic muda nos investimentos'],
+    ['STOCKS', 'Dividendos: o que é a data com e a data ex'],
+    ['FIXED_INCOME', 'CDB, LCI e LCA: quando o imposto faz diferença'],
+  ] as const
+).map(([topic, title], i) => ({
+  id: uuid(),
+  topic,
+  title: `Exemplo: ${title}`,
+  source: 'Veículo de exemplo',
+  url: 'https://nummia.app.br/blog',
+  publishedAt: new Date(Date.now() - (i * 5 + 1) * 3_600_000).toISOString(),
+}))
+let mockNewsAlerts = false
+route('get', '/investments/news', ({ params }) => {
+  const content = mockNews.filter(
+    (n) => !params.topic || n.topic === params.topic,
+  )
+  return {
+    content,
+    page: 0,
+    size: 20,
+    totalElements: content.length,
+    totalPages: 1,
+    last: true,
+  }
+})
+route('get', '/investments/news/alerts', () => ({ enabled: mockNewsAlerts }))
+route('put', '/investments/news/alerts', ({ body }) => {
+  mockNewsAlerts = body.enabled === true
+  return { enabled: mockNewsAlerts }
+})
 route('post', '/investments', ({ body }) => {
   const i = toInvestment(body as unknown as InvestmentRequest, { id: uuid() })
   db.investments.push(i)

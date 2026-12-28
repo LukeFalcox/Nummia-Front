@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation } from '@tanstack/react-router'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   AlertTriangle,
   Bell,
@@ -38,7 +38,9 @@ export const severityStyle: Record<
 export function NotificationsBell() {
   const [count, setCount] = useState(0)
   const [items, setItems] = useState<Array<Notification> | null>(null)
+  const [open, setOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
 
   const lastRefresh = useRef(0)
   const refreshCount = useCallback(() => {
@@ -72,6 +74,13 @@ export function NotificationsBell() {
     setCount((c) => Math.max(0, c - 1))
   }
 
+  function openItem(n: Notification) {
+    void markRead(n)
+    if (n.type !== 'INVESTMENT_NEWS') return
+    setOpen(false)
+    void navigate({ to: '/investimentos', search: { aba: 'noticias' } })
+  }
+
   async function markAll() {
     await notificationApi.markAllRead()
     setItems((list) => list?.map((x) => ({ ...x, read: true })) ?? null)
@@ -85,7 +94,13 @@ export function NotificationsBell() {
   }
 
   return (
-    <DropdownMenu onOpenChange={(open) => open && void load()}>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) void load()
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -149,7 +164,7 @@ export function NotificationsBell() {
                     <button
                       type="button"
                       className="min-w-0 flex-1 text-left"
-                      onClick={() => void markRead(n)}
+                      onClick={() => openItem(n)}
                     >
                       <p className="text-sm font-medium">{n.title}</p>
                       <p className="text-xs text-muted-foreground">
