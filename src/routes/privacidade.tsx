@@ -224,6 +224,20 @@ const sections: Array<LegalSection> = [
           </table>
         </div>
         <p>
+          <strong>YouTube.</strong> A lista de vídeos em Notícias usa os
+          serviços de API do YouTube. Não enviamos a ele a sua conta nem seus
+          dados financeiros. As capas dos vídeos vêm dos servidores do Google,
+          que recebem o seu endereço IP quando você abre essa lista. Vale a{' '}
+          <a
+            href="https://policies.google.com/privacy?hl=pt-BR"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Política de Privacidade do Google
+          </a>
+          .
+        </p>
+        <p>
           Também podemos fornecer dados quando houver ordem judicial ou
           obrigação legal.
         </p>

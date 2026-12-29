@@ -27,4 +27,11 @@ test('a aba de notícias abre pelo endereço e o aviso é escolha da pessoa', as
   await topic.click()
   await expect(topic).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('alert')).toHaveCount(0)
+
+  // Conta nova não tem investimentos: o filtro explica o que falta.
+  await topic.click()
+  await page.getByRole('tab', { name: 'Meus investimentos' }).click()
+  await expect(
+    page.getByText('Nenhuma notícia dos seus investimentos'),
+  ).toBeVisible()
 })

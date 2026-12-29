@@ -1576,11 +1576,27 @@ const mockNews = (
   source: 'Veículo de exemplo',
   url: 'https://nummia.app.br/blog',
   publishedAt: new Date(Date.now() - (i * 5 + 1) * 3_600_000).toISOString(),
+  cited: [] as Array<string>,
 }))
+const mockChannels = ['Canal de exemplo', 'Outro canal de exemplo'].map(
+  (name, i) => ({ id: `EXEMPLO_${i + 1}`, name, hidden: false }),
+)
+route('get', '/investments/news/videos', () => ({
+  available: true,
+  channels: mockChannels,
+  videos: [],
+}))
+route('put', '/investments/news/videos/hidden', ({ body }) => {
+  const hidden = body.channels as Array<string>
+  for (const c of mockChannels) c.hidden = hidden.includes(c.id)
+  return { channels: hidden }
+})
 let mockNewsAlerts = false
 route('get', '/investments/news', ({ params }) => {
   const content = mockNews.filter(
-    (n) => !params.topic || n.topic === params.topic,
+    (n) =>
+      (!params.topic || n.topic === params.topic) &&
+      (String(params.mine) !== 'true' || db.investments.length > 0),
   )
   return {
     content,
