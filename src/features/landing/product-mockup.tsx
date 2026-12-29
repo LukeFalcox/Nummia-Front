@@ -107,7 +107,7 @@ export function ProductMockup() {
                 Nummia
               </span>
               {[
-                { icon: LayoutDashboard, label: 'Dashboard', active: true },
+                { icon: LayoutDashboard, label: 'Home', active: true },
                 { icon: Wallet, label: 'Contas' },
                 { icon: PieChart, label: 'Categorias' },
                 { icon: Target, label: 'Metas' },

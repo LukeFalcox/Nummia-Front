@@ -31,7 +31,7 @@ export interface NavItem {
 }
 
 export const mainNav: Array<NavItem> = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
   { to: '/movimentacoes', label: 'Movimentações', icon: ArrowLeftRight },
   { to: '/relatorios', label: 'Relatórios', icon: ChartColumn },
   {
