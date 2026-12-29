@@ -48,6 +48,19 @@ const sections: Array<LegalSection> = [
           não realiza pagamentos em seu nome. As decisões financeiras são sempre
           suas.
         </p>
+        <p>
+          As notícias e os vídeos mostrados em Investimentos são dos veículos e
+          canais citados, que respondem pelo conteúdo. Os vídeos vêm do YouTube.
+          Ao usar essa parte do Nummia, você também concorda com os{' '}
+          <a
+            href="https://www.youtube.com/t/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Termos de Serviço do YouTube
+          </a>
+          .
+        </p>
       </>
     ),
   },

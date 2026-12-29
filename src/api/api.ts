@@ -54,6 +54,7 @@ import type {
   InvestmentRequest,
   InvestmentIncome,
   InvestmentNews,
+  InvestmentVideos,
   InvestmentSummary,
   InviteCreated,
   InvitePreview,
@@ -602,12 +603,16 @@ export const investmentApi = {
 
 /** Notícias de investimentos e o aviso diário (de cada pessoa, desligado no começo). */
 export const newsApi = {
-  list: (topic?: NewsTopic, page = 0, size = 20) =>
+  list: (topic?: NewsTopic, mine = false, page = 0, size = 20) =>
     http
       .get<Page<InvestmentNews>>('/investments/news', {
-        params: { topic, page, size },
+        params: { topic, mine, page, size },
       })
       .then((r) => r.data),
+  videos: () =>
+    http.get<InvestmentVideos>('/investments/news/videos').then((r) => r.data),
+  hideChannels: (channels: Array<string>) =>
+    http.put<void>('/investments/news/videos/hidden', { channels }),
   alerts: () =>
     http
       .get<{ enabled: boolean }>('/investments/news/alerts')

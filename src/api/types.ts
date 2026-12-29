@@ -631,6 +631,30 @@ export interface InvestmentNews {
   url: string
   topic: NewsTopic
   publishedAt: ISODateTime
+  /** O que a manchete cita da carteira da pessoa (ex.: HGLG11). Falta se a API for mais antiga que o site. */
+  cited?: Array<string>
+}
+
+export interface VideoChannel {
+  id: string
+  name: string
+  /** Canal que a pessoa escolheu não ver. */
+  hidden: boolean
+}
+
+export interface InvestmentVideo {
+  /** Id do vídeo no YouTube. */
+  id: string
+  channel: string
+  title: string
+  publishedAt: ISODateTime
+}
+
+export interface InvestmentVideos {
+  /** Falso enquanto a chave do YouTube não estiver configurada no servidor. */
+  available: boolean
+  channels: Array<VideoChannel>
+  videos: Array<InvestmentVideo>
 }
 
 // ---------- Notificações ----------
