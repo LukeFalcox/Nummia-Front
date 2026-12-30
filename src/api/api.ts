@@ -599,6 +599,8 @@ export const investmentApi = {
   },
   /** Remove os investimentos e proventos que vieram das planilhas da B3. */
   clearB3: () => http.delete<void>('/investments/import/b3'),
+  /** Remove só a Posição: os proventos e o preço médio ficam. */
+  clearB3Positions: () => http.delete<void>('/investments/import/b3/positions'),
 }
 
 /** Notícias de investimentos e o aviso diário (de cada pessoa, desligado no começo). */
@@ -636,9 +638,13 @@ export const openFinanceApi = {
     http
       .post<ConnectToken>('/open-finance/connect-token', { connectionId })
       .then((r) => r.data),
-  register: (itemId: string) =>
+  /** Com connectionId, troca o código de uma conexão do MeuPluggy. */
+  register: (itemId: string, connectionId?: UUID) =>
     http
-      .post<OpenFinanceConnection>('/open-finance/connections', { itemId })
+      .post<OpenFinanceConnection>('/open-finance/connections', {
+        itemId,
+        connectionId,
+      })
       .then((r) => r.data),
   sync: (id: UUID) =>
     http

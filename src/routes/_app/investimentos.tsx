@@ -83,6 +83,7 @@ import {
 import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { IncomeCard } from '#/features/investments/income-card'
 import { NewsTab } from '#/features/investments/news-tab'
+import { MeuPluggyDialog } from '#/features/investments/meu-pluggy-dialog'
 import { openPluggyConnect } from '#/features/investments/pluggy-connect'
 import {
   PORTFOLIO_PDF,
@@ -278,6 +279,7 @@ function ConnectionsCard({
   onReconnect,
   onSync,
   onRemove,
+  onImport,
 }: {
   availability: OpenFinanceAvailability
   connections: Array<OpenFinanceConnection>
@@ -286,17 +288,41 @@ function ConnectionsCard({
   onReconnect: (c: OpenFinanceConnection) => void
   onSync: (c: OpenFinanceConnection) => void
   onRemove: (c: OpenFinanceConnection) => void
+  onImport: () => void
 }) {
+  if (!availability.enabled)
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileUp className="size-4" /> Planilha da B3
+          </CardTitle>
+          <CardDescription>
+            Traz XP, Rico, Nu e outras corretoras de uma vez, de graça.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col items-start gap-3">
+          <p className="text-sm text-muted-foreground">
+            Importe a Posição para ver sua carteira e a Movimentação para ver
+            proventos e preço médio. O que não está na B3 você lança à mão.
+          </p>
+          <Button variant="outline" onClick={onImport}>
+            <FileUp /> Escolher planilha
+          </Button>
+        </CardContent>
+      </Card>
+    )
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Link2 className="size-4" /> Open Finance
+          <Link2 className="size-4" />{' '}
+          {availability.personal ? 'MeuPluggy' : 'Open Finance'}
         </CardTitle>
         <CardDescription>
           Traga os investimentos do seu banco ou corretora automaticamente.
         </CardDescription>
-        {availability.enabled && connections.length > 0 && (
+        {connections.length > 0 && (
           <CardAction>
             <Button
               size="sm"
@@ -310,20 +336,17 @@ function ConnectionsCard({
         )}
       </CardHeader>
       <CardContent className="space-y-3">
-        {!availability.enabled ? (
-          <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-            A conexão automática com bancos e corretoras pelo Open Finance está
-            chegando. Enquanto isso, importe a planilha da B3 (traz XP, Rico, Nu
-            e outras corretoras de uma vez) ou lance seus investimentos à mão.
-          </p>
-        ) : connections.length === 0 ? (
+        {connections.length === 0 ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">
               Conecte sua corretora ou banco e veja renda fixa, fundos, ações e
               previdência em um só lugar, atualizados todo dia.
             </p>
             <Button onClick={onConnect} disabled={busy !== null}>
-              <Building2 /> Conectar banco ou corretora
+              <Building2 />{' '}
+              {availability.personal
+                ? 'Conectar MeuPluggy'
+                : 'Conectar banco ou corretora'}
             </Button>
           </div>
         ) : (
@@ -381,7 +404,8 @@ function ConnectionsCard({
                         <RefreshCw /> Atualizar agora
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => onReconnect(c)}>
-                        <Link2 /> Reconectar
+                        <Link2 />{' '}
+                        {availability.personal ? 'Trocar código' : 'Reconectar'}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
@@ -397,14 +421,12 @@ function ConnectionsCard({
             })}
           </ul>
         )}
-        {availability.enabled && (
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-            Conexão pelo Open Finance Brasil, com o seu consentimento, feita
-            pela Pluggy. O Nummia só lê seus investimentos: não vê sua senha e
-            não movimenta dinheiro.
-          </p>
-        )}
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+          Conexão pelo Open Finance Brasil, com o seu consentimento, feita pela
+          Pluggy. O Nummia só lê seus investimentos: não vê sua senha e não
+          movimenta dinheiro.
+        </p>
       </CardContent>
     </Card>
   )
@@ -907,6 +929,10 @@ function InvestmentsPage() {
   const [form, setForm] = useState<{ open: boolean; investment?: Investment }>({
     open: false,
   })
+  const [meuPluggy, setMeuPluggy] = useState<{
+    open: boolean
+    connection?: OpenFinanceConnection
+  }>({ open: false })
   const [busy, setBusy] = useState<string | null>(null)
   const { importar, aba } = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -952,7 +978,19 @@ function InvestmentsPage() {
     }
   }
 
+  function connected(saved: OpenFinanceConnection) {
+    setNotice(
+      saved.status === 'UPDATING'
+        ? `Conexão com ${saved.institution} feita. A instituição ainda está enviando os dados: use "Atualizar agora" em alguns minutos.`
+        : `Conexão com ${saved.institution} feita: ${saved.investments} ${saved.investments === 1 ? 'investimento trazido' : 'investimentos trazidos'}.`,
+    )
+  }
+
   function connect(connection?: OpenFinanceConnection) {
+    if (availability?.personal) {
+      setMeuPluggy({ open: true, connection })
+      return
+    }
     void run(connection?.id ?? 'new', async () => {
       const token = await openFinanceApi.connectToken(connection?.id)
       const itemId = await openPluggyConnect(token)
@@ -960,16 +998,17 @@ function InvestmentsPage() {
       const saved = connection
         ? await openFinanceApi.sync(connection.id)
         : await openFinanceApi.register(itemId)
-      setNotice(
-        saved.status === 'UPDATING'
-          ? `Conexão com ${saved.institution} feita. A instituição ainda está enviando os dados: use "Atualizar agora" em alguns minutos.`
-          : `Conexão com ${saved.institution} feita: ${saved.investments} ${saved.investments === 1 ? 'investimento trazido' : 'investimentos trazidos'}.`,
-      )
+      connected(saved)
     })
   }
 
   const availability = data?.availability
   const canConnect = availability?.enabled && availability.canConnect
+  // A Posição da B3 e a conexão mostram os mesmos ativos: juntas, contam em dobro.
+  const duplicated =
+    !!availability?.personal &&
+    !!data?.investments.some((i) => i.source === 'B3') &&
+    data.investments.some((i) => i.source === 'OPEN_FINANCE')
 
   return (
     <>
@@ -980,7 +1019,9 @@ function InvestmentsPage() {
             ? 'As manchetes sobre FIIs, Tesouro Direto, renda fixa e ações, do InfoMoney e da Agência Brasil.'
             : aba
               ? 'Simule quanto seu dinheiro pode render em cada tipo de investimento.'
-              : 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'
+              : availability?.enabled
+                ? 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'
+                : 'Sua carteira em um só lugar: importe da B3 ou lance à mão.'
         }
         actions={
           aba ? undefined : (
@@ -1006,7 +1047,9 @@ function InvestmentsPage() {
                   ) : (
                     <Building2 />
                   )}
-                  Conectar banco ou corretora
+                  {availability.personal
+                    ? 'Conectar MeuPluggy'
+                    : 'Conectar banco ou corretora'}
                 </Button>
               )}
             </>
@@ -1060,6 +1103,31 @@ function InvestmentsPage() {
         </div>
       ) : data ? (
         <>
+          {duplicated && (
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-3 rounded-lg border border-expense/30 bg-expense/10 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+            >
+              <p>
+                Sua carteira veio do MeuPluggy e também da planilha da B3. O que
+                está nas duas é contado em dobro. Remover a Posição da B3 não
+                apaga os proventos nem o preço médio.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                disabled={busy !== null}
+                onClick={() =>
+                  void run('b3-positions', () =>
+                    investmentApi.clearB3Positions(),
+                  )
+                }
+              >
+                <Trash2 /> Ficar só com o MeuPluggy
+              </Button>
+            </div>
+          )}
           <SummaryCards summary={data.summary} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AllocationCard summary={data.summary} />
@@ -1067,13 +1135,16 @@ function InvestmentsPage() {
               availability={data.availability}
               connections={data.connections}
               busy={busy}
+              onImport={() => setB3Open(true)}
               onConnect={() => connect()}
               onReconnect={(c) => connect(c)}
               onSync={(c) => void run(c.id, () => openFinanceApi.sync(c.id))}
               onRemove={(c) => {
                 if (
                   window.confirm(
-                    `Desconectar ${c.institution}? O acesso pelo Open Finance é revogado e os investimentos trazidos dessa instituição saem da carteira.`,
+                    data.availability.personal
+                      ? `Desconectar ${c.institution}? Os investimentos trazidos por essa conexão saem da carteira. A autorização continua no MeuPluggy, onde você pode apagá-la.`
+                      : `Desconectar ${c.institution}? O acesso pelo Open Finance é revogado e os investimentos trazidos dessa instituição saem da carteira.`,
                   )
                 )
                   void run(c.id, () => openFinanceApi.remove(c.id))
@@ -1102,9 +1173,14 @@ function InvestmentsPage() {
               <CardHeader>
                 <CardTitle>Seus investimentos</CardTitle>
                 <CardDescription>
-                  Os marcados com <Link2 className="inline size-3.5" /> vêm do
-                  Open Finance e se atualizam sozinhos. Os marcados com B3 se
-                  atualizam quando você importa a planilha de novo.
+                  {data.availability.enabled && (
+                    <>
+                      Os marcados com <Link2 className="inline size-3.5" /> vêm
+                      do Open Finance e se atualizam sozinhos.{' '}
+                    </>
+                  )}
+                  Os marcados com B3 se atualizam quando você importa a planilha
+                  de novo.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -1160,6 +1236,16 @@ function InvestmentsPage() {
         onCleared={() => {
           setMessage(null)
           setNotice('Dados da B3 removidos.')
+          void reload()
+        }}
+      />
+      <MeuPluggyDialog
+        open={meuPluggy.open}
+        connection={meuPluggy.connection}
+        onOpenChange={(open) => setMeuPluggy((m) => ({ ...m, open }))}
+        onConnected={(saved) => {
+          setMessage(null)
+          connected(saved)
           void reload()
         }}
       />
