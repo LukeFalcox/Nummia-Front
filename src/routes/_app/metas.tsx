@@ -59,6 +59,7 @@ import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { GoalSimulatorDialog } from '#/features/goals/goal-simulator'
+import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { useAsync } from '#/hooks/use-async'
 import {
   amountToInput,
@@ -72,6 +73,11 @@ import {
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/metas')({
+  // A subaba fica no endereço: /metas?aba=calculadoras
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { aba?: 'calculadoras' } =>
+    search.aba === 'calculadoras' ? { aba: 'calculadoras' } : {},
   component: GoalsPage,
 })
 
@@ -749,6 +755,8 @@ function GoalCard({
 }
 
 function GoalsPage() {
+  const { aba } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [status, setStatus] = useState<GoalStatus>('ACTIVE')
   const [form, setForm] = useState<{ open: boolean; goal?: Goal }>({
     open: false,
@@ -780,22 +788,55 @@ function GoalsPage() {
     <>
       <PageHeader
         title="Metas financeiras"
-        description="Planeje seus objetivos e acompanhe o progresso."
+        description={
+          aba
+            ? 'Simulações do que ainda não aconteceu: quanto guardar, por quanto tempo e quanto pode render.'
+            : 'Planeje seus objetivos e acompanhe o progresso.'
+        }
         actions={
-          <Button onClick={() => setForm({ open: true })}>
-            <Plus /> Nova meta
-          </Button>
+          aba ? undefined : (
+            <Button onClick={() => setForm({ open: true })}>
+              <Plus /> Nova meta
+            </Button>
+          )
         }
       />
-      <Tabs value={status} onValueChange={(v) => setStatus(v as GoalStatus)}>
-        <TabsList>
-          <TabsTrigger value="ACTIVE">Ativas</TabsTrigger>
-          <TabsTrigger value="COMPLETED">Concluídas</TabsTrigger>
-          <TabsTrigger value="CANCELLED">Canceladas</TabsTrigger>
+      <Tabs
+        value={aba ?? 'metas'}
+        onValueChange={(v) =>
+          void navigate({
+            search: v === 'calculadoras' ? { aba: v } : {},
+            replace: true,
+          })
+        }
+      >
+        <TabsList aria-label="Partes de Metas">
+          <TabsTrigger value="metas">
+            <Target className="size-4 max-sm:hidden" /> Minhas metas
+          </TabsTrigger>
+          <TabsTrigger value="calculadoras">
+            <Calculator className="size-4 max-sm:hidden" /> Calculadoras
+          </TabsTrigger>
         </TabsList>
       </Tabs>
-      <FormError message={message} />
-      {error ? (
+      {!aba && (
+        <>
+          <Tabs
+            value={status}
+            onValueChange={(v) => setStatus(v as GoalStatus)}
+          >
+            <TabsList aria-label="Situação das metas">
+              <TabsTrigger value="ACTIVE">Ativas</TabsTrigger>
+              <TabsTrigger value="COMPLETED">Concluídas</TabsTrigger>
+              <TabsTrigger value="CANCELLED">Canceladas</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <FormError message={message} />
+        </>
+      )}
+      {aba ? (
+        <CalculatorsTab />
+      ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : isLoading && !data ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

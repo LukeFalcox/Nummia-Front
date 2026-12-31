@@ -113,7 +113,7 @@ function DashboardPage() {
     <>
       <PageHeader
         title={`Olá, ${firstName}!`}
-        description="Aqui está o resumo da sua vida financeira."
+        description="O dinheiro do dia a dia: o que entrou, o que saiu e o que está nas suas contas."
         actions={
           <>
             <MonthPicker value={month} onChange={setMonth} />
@@ -169,9 +169,9 @@ function DashboardPage() {
           {user && <PushInvite userId={user.id} />}
           <StatPanel
             featured={{
-              label: 'Saldo total',
+              label: 'Saldo disponível',
               value: formatCurrency(summary.totalBalance),
-              hint: 'Somando as contas ativas',
+              hint: 'Suas contas menos as faturas dos cartões',
             }}
             stats={[
               {
@@ -196,6 +196,15 @@ function DashboardPage() {
                 : undefined
             }
           />
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <span>Sua carteira de investimentos não entra nestes números.</span>
+            <Link
+              to="/investimentos"
+              className="font-medium text-primary hover:underline"
+            >
+              Ver investimentos
+            </Link>
+          </p>
 
           <div className="grid gap-4 xl:grid-cols-3">
             <Card className="xl:col-span-2">
