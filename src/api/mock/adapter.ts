@@ -1480,14 +1480,35 @@ route('get', '/dashboard', ({ params }) => {
 })
 // ---------- investimentos e Open Finance (simulado) ----------
 
+/** Cotações fictícias, só do modo demonstração. */
+const DEMO_CRYPTO_PRICES: Record<string, number | undefined> = {
+  BTC: 400_000,
+  ETH: 15_000,
+}
+
 function toInvestment(req: InvestmentRequest, base: Partial<Investment>) {
   const errors: Record<string, string> = {}
   if (!req.name || !String(req.name).trim())
     errors.name = 'não pode ficar em branco'
-  if (!(Number(req.balance) >= 0))
+  if (req.balance !== undefined && !(Number(req.balance) >= 0))
     errors.balance = 'deve ser maior ou igual a 0'
+  if (req.quantity !== undefined && !(Number(req.quantity) > 0))
+    errors.quantity = 'deve ser maior que 0'
   validate(errors)
-  const balance = round2(Number(req.balance))
+  const price =
+    req.type === 'CRYPTO' && req.quantity
+      ? DEMO_CRYPTO_PRICES[req.code?.trim().toUpperCase() ?? '']
+      : undefined
+  if (price === undefined && req.balance === undefined)
+    throw new HttpError(
+      422,
+      req.quantity
+        ? 'Não encontramos a cotação dessa moeda agora. Confira o código (ex.: BTC) ou informe o saldo em reais.'
+        : 'Informe o saldo atual.',
+    )
+  const balance = round2(
+    price === undefined ? Number(req.balance) : price * Number(req.quantity),
+  )
   const invested =
     req.investedAmount === undefined
       ? undefined
@@ -1501,6 +1522,7 @@ function toInvestment(req: InvestmentRequest, base: Partial<Investment>) {
     institution: req.institution,
     code: req.code,
     balance,
+    quantity: req.quantity,
     investedAmount: invested,
     profit: invested === undefined ? undefined : round2(balance - invested),
     annualRate: req.annualRate,

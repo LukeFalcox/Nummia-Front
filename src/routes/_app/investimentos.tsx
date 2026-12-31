@@ -102,6 +102,7 @@ import {
   formatCurrency,
   formatDate,
   formatPercent,
+  formatQuantity,
   parseAmount,
 } from '#/lib/utils'
 
@@ -489,7 +490,7 @@ function InvestmentRow({
           </p>
           {!!i.quantity && i.type !== 'FIXED_INCOME' && (
             <p className="text-xs text-muted-foreground tabular-nums">
-              {i.quantity.toLocaleString('pt-BR')} un. · preço{' '}
+              {formatQuantity(i.quantity)} un. · preço{' '}
               {formatCurrency(i.balance / i.quantity)}
               {i.investedAmount !== undefined &&
                 ` · médio ${formatCurrency(i.investedAmount / i.quantity)}`}
@@ -567,12 +568,18 @@ function InvestmentFormDialog({
   onSaved: () => void
 }) {
   const [type, setType] = useState<InvestmentType>('FIXED_INCOME')
+  const [quantity, setQuantity] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!open) return
     setType(investment?.type ?? 'FIXED_INCOME')
+    setQuantity(
+      investment?.quantity === undefined
+        ? ''
+        : formatQuantity(investment.quantity),
+    )
     setError(null)
     setFieldErrors({})
   }, [open, investment])
@@ -583,12 +590,24 @@ function InvestmentFormDialog({
     const balance = parseAmount(form.get('balance'))
     const invested = parseAmount(form.get('investedAmount'))
     const rate = parseAmount(form.get('annualRate'))
+    const code = String(form.get('code') ?? '').trim()
+    const units = quoted ? parseAmount(quantity) : undefined
+    if (units !== undefined && !(units > 0))
+      return setFieldErrors({ quantity: 'Digite um número maior que zero.' })
+    if (units !== undefined && !code)
+      return setFieldErrors({ code: 'Digite o código da moeda. Ex.: BTC' })
+    // Sem mudar a quantidade, o último valor serve se a cotação falhar.
+    const lastBalance =
+      units !== undefined && units === investment?.quantity
+        ? investment.balance
+        : undefined
     const body: InvestmentRequest = {
       name: String(form.get('name')).trim(),
       type,
       institution: String(form.get('institution') ?? '').trim() || undefined,
-      code: String(form.get('code') ?? '').trim() || undefined,
-      balance: Number.isNaN(balance) ? -1 : balance,
+      code: code || undefined,
+      balance: !Number.isNaN(balance) ? balance : quoted ? lastBalance : -1,
+      quantity: units,
       investedAmount: Number.isNaN(invested) ? undefined : invested,
       annualRate: Number.isNaN(rate) ? undefined : rate,
       rateType: String(form.get('rateType') ?? '') || undefined,
@@ -610,6 +629,9 @@ function InvestmentFormDialog({
   }
 
   const fixedIncome = type === 'FIXED_INCOME'
+  const crypto = type === 'CRYPTO'
+  /** Com a quantidade, o valor em reais vem da cotação. */
+  const quoted = crypto && quantity.trim() !== ''
   const listed = type === 'EQUITY' || type === 'ETF' || type === 'CRYPTO'
 
   return (
@@ -665,7 +687,7 @@ function InvestmentFormDialog({
             </Field>
             {listed && (
               <Field
-                label="Código (opcional)"
+                label={quoted ? 'Código' : 'Código (opcional)'}
                 htmlFor="code"
                 error={fieldErrors.code}
               >
@@ -674,21 +696,42 @@ function InvestmentFormDialog({
                   name="code"
                   maxLength={40}
                   defaultValue={investment?.code}
-                  placeholder="Ex.: PETR4, BTC"
+                  placeholder={crypto ? 'Ex.: BTC' : 'Ex.: PETR4'}
+                />
+              </Field>
+            )}
+            {crypto && (
+              <Field
+                label="Quantidade (opcional)"
+                htmlFor="quantity"
+                error={fieldErrors.quantity}
+                hint="Com ela, o Nummia atualiza o valor pela cotação."
+              >
+                <Input
+                  id="quantity"
+                  inputMode="decimal"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="Ex.: 0,0015"
                 />
               </Field>
             )}
             <Field
-              label="Saldo atual (R$)"
+              label={quoted ? 'Saldo atual (R$, opcional)' : 'Saldo atual (R$)'}
               htmlFor="balance"
               error={fieldErrors.balance}
+              hint={
+                quoted ? 'Só é usado se a cotação não responder.' : undefined
+              }
             >
               <Input
+                key={quoted ? 'quoted' : 'typed'}
                 id="balance"
                 name="balance"
                 inputMode="decimal"
-                required
-                defaultValue={amountToInput(investment?.balance)}
+                required={!quoted}
+                placeholder={quoted ? 'Calculado pela cotação' : undefined}
+                defaultValue={quoted ? '' : amountToInput(investment?.balance)}
               />
             </Field>
             <Field
