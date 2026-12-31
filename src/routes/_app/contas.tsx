@@ -66,6 +66,7 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
+import { BankFeedsCard } from '#/features/accounts/bank-feeds'
 import { InvoiceDialog } from '#/features/accounts/invoice-dialog'
 import { personLabel, usePersonFilter } from '#/features/household/people'
 import { PersonField, personFrom } from '#/features/household/person-field'
@@ -582,6 +583,7 @@ function AccountsPage() {
       />
       <PersonFilter />
       {message && <FormError message={message} />}
+      <BankFeedsCard accounts={data ?? []} onChanged={() => void reload()} />
       {error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : isLoading && !data ? (

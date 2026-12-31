@@ -1757,6 +1757,8 @@ route('get', '/open-finance/status', () => ({
   canConnect: true,
 }))
 route('get', '/open-finance/connections', () => db.openFinanceConnections)
+// Extrato automático é só da conta de uso pessoal: fora da demonstração.
+route('get', '/open-finance/feeds', () => [])
 route('post', '/open-finance/connect-token', ({ body }) => {
   const id = body.connectionId as string | undefined
   return compact({
