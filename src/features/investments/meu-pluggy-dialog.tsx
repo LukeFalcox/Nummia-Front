@@ -84,6 +84,7 @@ export function MeuPluggyDialog({
               Em <strong>Acesso via API</strong>, marque a conexão da corretora
               e copie o código dela (itemId).
             </li>
+            {!connection && <li>Repita aqui para cada banco ou corretora.</li>}
           </ol>
           <Field label="Código da conexão" htmlFor="meupluggy-code">
             <Input
