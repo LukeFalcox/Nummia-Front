@@ -433,7 +433,8 @@ function ConnectionsCard({
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
           Conexão pelo Open Finance Brasil, com o seu consentimento, feita pela
-          Pluggy. O Nummia só lê seus investimentos: não vê sua senha e não
+          Pluggy. O Nummia só lê seus investimentos
+          {availability.personal && ' e extratos'}: não vê sua senha e não
           movimenta dinheiro.
         </p>
       </CardContent>
@@ -1238,7 +1239,7 @@ function InvestmentsPage() {
                 if (
                   window.confirm(
                     data.availability.personal
-                      ? `Desconectar ${c.institution}? Os investimentos trazidos por essa conexão saem da carteira. A autorização continua no MeuPluggy, onde você pode apagá-la.`
+                      ? `Desconectar ${c.institution}? Os investimentos trazidos por essa conexão saem da carteira e o extrato automático dela para (os lançamentos ficam). A autorização continua no MeuPluggy, onde você pode apagá-la.`
                       : `Desconectar ${c.institution}? O acesso pelo Open Finance é revogado e os investimentos trazidos dessa instituição saem da carteira.`,
                   )
                 )

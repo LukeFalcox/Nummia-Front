@@ -973,6 +973,44 @@ export interface OpenFinanceConnection {
   investments: number
 }
 
+/** Conta ou cartão de uma conexão do MeuPluggy, para o extrato automático. */
+export interface BankFeed {
+  id: UUID
+  connectionId: UUID
+  institution: string
+  name: string
+  number?: string
+  kind: 'BANK' | 'CREDIT'
+  /** Saldo informado pelo banco; no cartão, o limite usado. */
+  balance?: number
+  /** Conta do Nummia que recebe os lançamentos. Ausente = desligado. */
+  accountId?: UUID
+  accountName?: string
+  startDate?: ISODate
+  lastSyncedAt?: string
+  /** Só nas desligadas. */
+  suggestion?: {
+    enable: boolean
+    /** Ausente = criar uma conta com `newName`. */
+    accountId?: UUID
+    newName: string
+    newType: AccountType
+    startDate: ISODate
+  }
+}
+
+export interface BankFeedChoice {
+  feedId: UUID
+  accountId?: UUID
+  startDate?: ISODate
+}
+
+export interface BankFeedSyncResult {
+  created: number
+  matched: number
+  converted: number
+}
+
 export interface OpenFinanceAvailability {
   /** Esta conta pode conectar. */
   enabled: boolean

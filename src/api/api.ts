@@ -24,6 +24,9 @@ import type {
   ApiError,
   AssistantMessage,
   AuthResponse,
+  BankFeed,
+  BankFeedChoice,
+  BankFeedSyncResult,
   Bill,
   BillList,
   BillRequest,
@@ -655,6 +658,33 @@ export const openFinanceApi = {
       .post<OpenFinanceConnection>(`/open-finance/connections/${id}/sync`)
       .then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/open-finance/connections/${id}`),
+}
+
+/** Extrato automático das contas conectadas pelo MeuPluggy. */
+/** A primeira vez traz até 12 meses de lançamentos, o que passa do limite normal de espera. */
+const BANK_FEED_TIMEOUT = 120_000
+
+export const bankFeedApi = {
+  list: () =>
+    http.get<Array<BankFeed>>('/open-finance/feeds').then((r) => r.data),
+  activate: (feeds: Array<BankFeedChoice>) =>
+    http
+      .post<BankFeedSyncResult>(
+        '/open-finance/feeds/activate',
+        { feeds },
+        { timeout: BANK_FEED_TIMEOUT },
+      )
+      .then((r) => r.data),
+  sync: () =>
+    http
+      .post<BankFeedSyncResult>('/open-finance/feeds/sync', undefined, {
+        timeout: BANK_FEED_TIMEOUT,
+      })
+      .then((r) => r.data),
+  turnOff: (id: UUID, removeTransactions: boolean) =>
+    http.delete<void>(`/open-finance/feeds/${id}`, {
+      params: { removeTransactions },
+    }),
 }
 
 export const dashboardApi = {
