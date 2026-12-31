@@ -10,18 +10,18 @@ React 19 · TypeScript · Vite · TanStack Router (rotas por arquivo) · Tailwin
 
 ## Telas
 
-| Rota                  | Tela                                                                                                                                 | Endpoints principais                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `/login`, `/cadastro` | Login e cadastro                                                                                                                     | `/auth/*`                                                 |
-| `/dashboard`          | Indicadores, receitas × despesas, gastos por categoria, recomendações, orçamentos e metas                                            | `/dashboard`, `/analysis/recommendations`                 |
-| `/movimentacoes`      | Receitas, despesas e transferências, com filtros, busca, paginação e edição                                                          | `/transactions`, `/analysis/summary`                      |
-| `/contas`             | Contas e cartões (arquivar quando houver movimentações) e contas a pagar e a receber (`?aba=a-pagar`)                                | `/accounts`, `/bills`                                     |
-| `/categorias`         | Categorias, orçamentos do mês, sugestões de limite e cópia do mês anterior                                                           | `/categories`, `/budgets`, `/analysis/budget-suggestions` |
-| `/metas`              | Metas, aportes, resgates e histórico; calculadoras (`?aba=calculadoras`: juros compostos, Tesouro Direto, CDB x LCI/LCA e proventos) | `/goals`; as calculadoras rodam no navegador              |
-| `/investimentos`      | Carteira, proventos e notícias                                                                                                       | `/investments`                                            |
-| `/assistente`         | Chat com o assistente de IA                                                                                                          | `/assistant/*`                                            |
-| `/configuracoes`      | Perfil, preferências, troca de senha e exclusão da conta (LGPD)                                                                      | `/users/me`                                               |
-| (cabeçalho)           | Sino de notificações com contador                                                                                                    | `/notifications`                                          |
+| Rota                  | Tela                                                                                                                                                | Endpoints principais                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `/login`, `/cadastro` | Login e cadastro                                                                                                                                    | `/auth/*`                                                 |
+| `/dashboard`          | Indicadores, receitas × despesas, gastos por categoria, recomendações, orçamentos e metas                                                           | `/dashboard`, `/analysis/recommendations`                 |
+| `/movimentacoes`      | Receitas, despesas e transferências, com filtros, busca, paginação e edição                                                                         | `/transactions`, `/analysis/summary`                      |
+| `/contas`             | Financeiro: contas e cartões (arquivar quando houver movimentações) e contas a pagar e a receber (`?aba=a-pagar`)                                   | `/accounts`, `/bills`                                     |
+| `/categorias`         | Categorias, orçamentos do mês, sugestões de limite e cópia do mês anterior                                                                          | `/categories`, `/budgets`, `/analysis/budget-suggestions` |
+| `/metas`              | Metas, aportes, resgates e histórico; o Simular (`?simular=true`) traz as calculadoras (juros compostos, Tesouro Direto, CDB x LCI/LCA e proventos) | `/goals`; as calculadoras rodam no navegador              |
+| `/investimentos`      | Carteira, proventos e notícias                                                                                                                      | `/investments`                                            |
+| `/assistente`         | Chat com o assistente de IA                                                                                                                         | `/assistant/*`                                            |
+| `/configuracoes`      | Perfil, preferências, troca de senha e exclusão da conta (LGPD)                                                                                     | `/users/me`                                               |
+| (cabeçalho)           | Sino de notificações com contador                                                                                                                   | `/notifications`                                          |
 
 ## Estrutura
 

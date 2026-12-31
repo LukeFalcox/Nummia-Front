@@ -32,7 +32,7 @@ export const mainNav: Array<NavItem> = [
   { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
   { to: '/movimentacoes', label: 'Movimentações', icon: ArrowLeftRight },
   { to: '/relatorios', label: 'Relatórios', icon: ChartColumn },
-  { to: '/contas', label: 'Contas', icon: Wallet },
+  { to: '/contas', label: 'Financeiro', icon: Wallet },
   { to: '/categorias', label: 'Categorias e limites', icon: PieChart },
   { to: '/metas', label: 'Metas', icon: Target },
   { to: '/investimentos', label: 'Investimentos', icon: TrendingUp },

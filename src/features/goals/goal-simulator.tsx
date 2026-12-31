@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
+import { CalculatorsPanel } from '#/features/investments/calculators-panel'
 import {
   MAX_RATE,
   balanceForIncome,
@@ -225,23 +226,36 @@ function Simulator({ goal }: { goal: Goal }) {
   )
 }
 
+/** Simular: a conta da meta (se ela segue os investimentos) e as calculadoras. */
 export function GoalSimulatorDialog({
+  open,
   goal,
   onClose,
 }: {
+  open: boolean
+  /** Ausente quando a simulação não parte de uma meta. */
   goal?: Goal
   onClose: () => void
 }) {
   return (
-    <Dialog open={!!goal} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      {/* No celular ocupa a tela toda: os campos e o gráfico precisam da largura. */}
+      <DialogContent className="grid-cols-1 content-start max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:p-4 sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>Quando eu chego lá?</DialogTitle>
+          <DialogTitle>Simular</DialogTitle>
           <DialogDescription>
-            {goal?.name} · hoje: {formatCurrency(goal?.currentAmount ?? 0)}
+            {goal
+              ? `${goal.name} · hoje: ${formatCurrency(goal.currentAmount)} de ${formatCurrency(goal.targetAmount)}`
+              : 'Quanto guardar, por quanto tempo e quanto pode render.'}
           </DialogDescription>
         </DialogHeader>
-        {goal && <Simulator key={goal.id} goal={goal} />}
+        <CalculatorsPanel
+          key={goal?.id}
+          goal={goal}
+          goalView={
+            goal?.linkedToInvestments ? <Simulator goal={goal} /> : undefined
+          }
+        />
       </DialogContent>
     </Dialog>
   )

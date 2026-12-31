@@ -518,7 +518,7 @@ function AccountsPage() {
   return (
     <>
       <PageHeader
-        title="Contas"
+        title="Financeiro"
         description={
           aba
             ? 'O que vai vencer: boletos, mensalidades e valores a receber.'
@@ -560,7 +560,7 @@ function AccountsPage() {
           })
         }
       >
-        <TabsList aria-label="Partes de Contas">
+        <TabsList aria-label="Partes do Financeiro">
           <TabsTrigger value="contas">
             <Wallet className="size-4 max-sm:hidden" /> Contas e cartões
           </TabsTrigger>
