@@ -810,8 +810,10 @@ export interface InvestmentRequest {
   subtype?: string
   institution?: string
   code?: string
-  /** Saldo atual. */
-  balance: number
+  /** Saldo atual (em criptomoeda com código e quantidade, a API calcula pela cotação). */
+  balance?: number
+  /** Unidades (ex.: 0,015 BTC). */
+  quantity?: number
   /** Quanto foi aplicado (para calcular o rendimento). */
   investedAmount?: number
   /** Ex.: 110 (110% do CDI) ou 12,5 (12,5% a.a.). */
@@ -828,7 +830,7 @@ export interface Investment extends InvestmentRequest {
   connectionId?: UUID
   /** Saldo menos o aplicado (ausente se o aplicado não é conhecido). */
   profit?: number
-  quantity?: number
+  balance: number
   updatedAt: string
 }
 

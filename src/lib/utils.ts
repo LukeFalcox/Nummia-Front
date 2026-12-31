@@ -146,6 +146,11 @@ export function amountToInput(value?: number) {
   return value === undefined ? '' : String(value).replace('.', ',')
 }
 
+/** Quantidade com até 8 casas: criptomoeda vem em frações (0,00012345). */
+export function formatQuantity(value: number) {
+  return value.toLocaleString('pt-BR', { maximumFractionDigits: 8 })
+}
+
 export function generateId() {
   return crypto.randomUUID()
 }
