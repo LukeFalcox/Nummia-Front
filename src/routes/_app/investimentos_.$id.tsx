@@ -34,6 +34,9 @@ import { Skeleton } from '#/components/ui/skeleton'
 import {
   formatRatio,
   fullDate,
+  fundInvestors,
+  fundKind,
+  fundVacancy,
   indicators,
 } from '#/features/investments/asset-indicators'
 import {
@@ -207,11 +210,11 @@ function UnitValueCard({ history }: { history: FundData['unitValueHistory'] }) {
   )
 }
 
-function FundSection({ fund }: { fund: FundData }) {
+function FundSection({ fund, quoted }: { fund: FundData; quoted: boolean }) {
   const { properties } = fund
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {fund.unitValueHistory.length > 1 && (
           <UnitValueCard history={fund.unitValueHistory} />
         )}
@@ -262,9 +265,29 @@ function FundSection({ fund }: { fund: FundData }) {
             <Facts
               items={[
                 ['Nome', fund.name],
+                ['CNPJ', fund.cnpj],
+                ['Tipo', fundKind(fund)],
                 ['Segmento', fund.segment],
+                ['Público-alvo', fundInvestors(fund)],
                 ['Gestão', fund.management],
+                [
+                  'Prazo',
+                  fund.termEnd ? `Até ${fullDate(fund.termEnd)}` : fund.term,
+                ],
+                [
+                  'Taxa de administração',
+                  fund.administrationFee12 !== undefined
+                    ? `${formatPercent(fund.administrationFee12, 2)} em 12 meses`
+                    : undefined,
+                ],
+                ['Vacância', fundVacancy(fund)],
                 ['Administrador', fund.administrator],
+                [
+                  'Valor patrimonial da cota',
+                  fund.unitValue !== undefined
+                    ? formatCurrency(fund.unitValue)
+                    : undefined,
+                ],
                 [
                   'Patrimônio líquido',
                   fund.netAssets !== undefined
@@ -294,12 +317,19 @@ function FundSection({ fund }: { fund: FundData }) {
       </div>
       <Source
         text={`Informe de ${formatMonth(fund.referenceDate.slice(0, 7))} entregue pelo fundo à CVM.`}
+        quoted={quoted}
       />
     </>
   )
 }
 
-function CompanySection({ company: c }: { company: CompanyData }) {
+function CompanySection({
+  company: c,
+  quoted,
+}: {
+  company: CompanyData
+  quoted: boolean
+}) {
   const perShare = c.sharesPerUnit > 1 ? 'unit' : 'ação'
   const money = (value?: number) =>
     value === undefined ? undefined : formatCompactCurrency(value)
@@ -328,6 +358,12 @@ function CompanySection({ company: c }: { company: CompanyData }) {
               ],
               ['Patrimônio líquido', money(c.equity)],
               [
+                'ROE (lucro sobre o patrimônio)',
+                c.returnOnEquity === undefined
+                  ? undefined
+                  : formatPercent(c.returnOnEquity, 1),
+              ],
+              [
                 `Lucro por ${perShare}`,
                 c.earningsPerShare === undefined
                   ? undefined
@@ -345,12 +381,13 @@ function CompanySection({ company: c }: { company: CompanyData }) {
       </Card>
       <Source
         text={`Balanço de ${fullDate(c.referenceDate)} entregue pela empresa à CVM.`}
+        quoted={quoted}
       />
     </>
   )
 }
 
-function Source({ text }: { text: string }) {
+function Source({ text, quoted }: { text: string; quoted: boolean }) {
   return (
     <p className="text-xs text-muted-foreground">
       {text} Fonte:{' '}
@@ -362,7 +399,10 @@ function Source({ text }: { text: string }) {
       >
         Dados Abertos da CVM
       </a>
-      , com contas do Nummia. O preço é o da sua carteira na última atualização.
+      , com contas do Nummia.{' '}
+      {quoted
+        ? 'Cotação da brapi, com atraso de até 45 minutos.'
+        : 'O preço é o da sua carteira na última atualização.'}{' '}
       Não é recomendação de compra ou venda.
     </p>
   )
@@ -430,8 +470,8 @@ function Details({ data }: { data: AssetDetails }) {
       />
       <StatPanel stats={position(data)} />
       {stats.length > 0 && <StatPanel stats={stats} />}
-      {fund && <FundSection fund={fund} />}
-      {company && <CompanySection company={company} />}
+      {fund && <FundSection fund={fund} quoted={!!data.quote} />}
+      {company && <CompanySection company={company} quoted={!!data.quote} />}
       {!data.ticker && (i.dueDate || i.note || i.annualRate !== undefined) && (
         <Card>
           <CardHeader>
@@ -450,9 +490,9 @@ function Details({ data }: { data: AssetDetails }) {
       )}
       {data.ticker && !fund && !company && (
         <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-          Ainda não temos dados públicos de {data.ticker}. Hoje a tela cobre os
-          fundos imobiliários e as empresas brasileiras da bolsa; ETFs, BDRs e
-          Fiagros ficam de fora.
+          {data.dataPending
+            ? 'O Nummia ainda está baixando os dados públicos dos fundos e das empresas. P/VP, dividend yield e os outros números aparecem aqui quando terminar: volte daqui a alguns minutos.'
+            : `Não temos dados públicos de ${data.ticker}. Hoje a tela cobre os fundos imobiliários e as empresas brasileiras da bolsa; ETFs, BDRs e Fiagros ficam de fora.`}
         </p>
       )}
       {data.ticker && (

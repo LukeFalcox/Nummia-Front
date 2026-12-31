@@ -1622,6 +1622,11 @@ const mockFund = (): FundData => ({
       { name: 'Centro Logístico Exemplo Betim', revenuePercent: 12.7 },
     ],
   },
+  cnpj: '00.000.000/0000-00',
+  investors: 'INVESTIDORES EM GERAL',
+  term: 'Indeterminado',
+  administrationFee12: 0.9,
+  lastIncome: { month: monthsAgo(1), value: 0.72 },
 })
 const mockCompany = (): CompanyData => ({
   name: 'Empresa de exemplo, com números fictícios',
@@ -1665,6 +1670,11 @@ route('get', '/investments/:id/details', ({ match }) => {
         ? { percent: round2((0.72 * 1200) / price), source: 'MOVEMENTS' }
         : undefined,
     eventAfterReport: false,
+    dataPending: false,
+    quote:
+      i.code && price
+        ? { price, at: new Date(Date.now() - 1_800_000).toISOString() }
+        : undefined,
     fund,
     company,
     payments,

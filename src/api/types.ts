@@ -914,6 +914,15 @@ export interface FundData {
     vacancy?: number
     largest: Array<{ name: string; revenuePercent: number }>
   }
+  cnpj?: string
+  /** Público-alvo, como o fundo informa. */
+  investors?: string
+  term?: string
+  termEnd?: ISODate
+  /** Paga em 12 meses, em % do patrimônio. */
+  administrationFee12?: number
+  /** Rendimento por cota do último informe. */
+  lastIncome?: MonthValue
 }
 
 /** Empresa listada, pelos balanços da CVM. "12" = soma dos últimos 12 meses. */
@@ -948,14 +957,18 @@ export interface AssetDetails {
   price?: number
   priceToBook?: number
   priceToEarnings?: number
-  /** MOVEMENTS = o que pagou à pessoa; CVM = informado pelo fundo. */
-  dividendYield?: { percent: number; source: 'MOVEMENTS' | 'CVM' }
+  /** MOVEMENTS = o que pagou à pessoa; CVM = informado pelo fundo; COMPANY = fluxo de caixa da empresa. */
+  dividendYield?: { percent: number; source: 'MOVEMENTS' | 'CVM' | 'COMPANY' }
   /** Desdobro, grupamento ou bonificação depois do informe: P/VP e P/L ficam de fora. */
   eventAfterReport: boolean
   fund?: FundData
   company?: CompanyData
   payments: Array<AssetPayment>
   receivedLast12Months?: number
+  /** Última cotação da bolsa, com atraso. Sem ela, as contas usam `price`. */
+  quote?: { price: number; at: string }
+  /** Os dados públicos ainda estão sendo baixados pela primeira vez. */
+  dataPending: boolean
 }
 
 /** Status do item na Pluggy. */
