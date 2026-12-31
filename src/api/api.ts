@@ -50,6 +50,7 @@ import type {
   ImportPreview,
   ImportRequest,
   Invoice,
+  AssetDetails,
   Investment,
   InvestmentRequest,
   InvestmentIncome,
@@ -578,6 +579,9 @@ export const investmentApi = {
   /** Proventos por mês e por ativo, com o preço médio. */
   income: () =>
     http.get<InvestmentIncome>('/investments/income').then((r) => r.data),
+  /** Um ativo com P/VP, P/L, rendimento e os dados do fundo ou da empresa. */
+  details: (id: UUID) =>
+    http.get<AssetDetails>(`/investments/${id}/details`).then((r) => r.data),
   create: (body: InvestmentRequest) =>
     http.post<Investment>('/investments', body).then((r) => r.data),
   update: (id: UUID, body: InvestmentRequest) =>

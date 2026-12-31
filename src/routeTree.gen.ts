@@ -33,6 +33,7 @@ import { Route as AuthEsqueciSenhaRouteImport } from './routes/_auth/esqueci-sen
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRedefinirSenhaRouteImport } from './routes/_auth/redefinir-senha'
 import { Route as AppConviteTokenRouteImport } from './routes/_app/convite.$token'
+import { Route as AppInvestimentosIdRouteImport } from './routes/_app/investimentos_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -152,6 +153,11 @@ const AppConviteTokenRoute = AppConviteTokenRouteImport.update({
   path: '/convite/$token',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInvestimentosIdRoute = AppInvestimentosIdRouteImport.update({
+  id: '/investimentos_/$id',
+  path: '/investimentos/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/redefinir-senha': typeof AuthRedefinirSenhaRoute
   '/convite/$token': typeof AppConviteTokenRoute
+  '/investimentos/$id': typeof AppInvestimentosIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/login': typeof AuthLoginRoute
   '/redefinir-senha': typeof AuthRedefinirSenhaRoute
   '/convite/$token': typeof AppConviteTokenRoute
+  '/investimentos/$id': typeof AppInvestimentosIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/redefinir-senha': typeof AuthRedefinirSenhaRoute
   '/_app/convite/$token': typeof AppConviteTokenRoute
+  '/_app/investimentos_/$id': typeof AppInvestimentosIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/redefinir-senha'
     | '/convite/$token'
+    | '/investimentos/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/redefinir-senha'
     | '/convite/$token'
+    | '/investimentos/$id'
   id:
     | '__root__'
     | '/'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_auth/login'
     | '/_auth/redefinir-senha'
     | '/_app/convite/$token'
+    | '/_app/investimentos_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -486,6 +498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConviteTokenRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/investimentos_/$id': {
+      id: '/_app/investimentos_/$id'
+      path: '/investimentos/$id'
+      fullPath: '/investimentos/$id'
+      preLoaderRoute: typeof AppInvestimentosIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -502,6 +521,7 @@ interface AppRouteChildren {
   AppPlanosRoute: typeof AppPlanosRoute
   AppRelatoriosRoute: typeof AppRelatoriosRoute
   AppConviteTokenRoute: typeof AppConviteTokenRoute
+  AppInvestimentosIdRoute: typeof AppInvestimentosIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -517,6 +537,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPlanosRoute: AppPlanosRoute,
   AppRelatoriosRoute: AppRelatoriosRoute,
   AppConviteTokenRoute: AppConviteTokenRoute,
+  AppInvestimentosIdRoute: AppInvestimentosIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

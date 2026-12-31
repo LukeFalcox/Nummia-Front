@@ -65,4 +65,19 @@ test('valores altos e nomes longos cabem em todas as telas', async ({
     await expect(page.locator('main .animate-pulse')).toHaveCount(0)
     expect(await overflows(page), path).toEqual([])
   }
+
+  // A tela de um investimento, aberta pela lista.
+  await page.goto('/investimentos')
+  await page
+    .getByRole('button', { name: 'Lançar investimento' })
+    .first()
+    .click()
+  await dialog.getByLabel('Nome').fill('CDB Banco de Nome Muito Comprido S.A.')
+  await dialog.getByLabel('Saldo atual (R$)').fill('123.456.789,01')
+  await dialog.getByLabel('Valor aplicado (R$, opcional)').fill('98.765.432,10')
+  await dialog.getByRole('button', { name: 'Lançar' }).click()
+  await expect(dialog).toBeHidden()
+  await page.getByRole('link', { name: /^CDB Banco de Nome/ }).click()
+  await expect(page.getByText('Você tem')).toBeVisible()
+  expect(await overflows(page), 'investimento').toEqual([])
 })
