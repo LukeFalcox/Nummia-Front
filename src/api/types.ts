@@ -898,13 +898,15 @@ export interface OpenFinanceConnection {
 }
 
 export interface OpenFinanceAvailability {
-  /** O servidor tem credenciais da Pluggy. */
+  /** Esta conta pode conectar. */
   enabled: boolean
   includeSandbox: boolean
   /** O plano permite mais uma conexão. */
   canConnect: boolean
   /** Ausente = ilimitado. */
   maxConnections?: number
+  /** Conecta colando o código do MeuPluggy, sem o widget. */
+  personal?: boolean
 }
 
 export interface ConnectToken {
