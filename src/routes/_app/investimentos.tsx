@@ -919,6 +919,23 @@ function B3ImportDialog({
 
 // ---------- Página ----------
 
+/** Investimento criado pela importação de extrato ("RDB Nubank", "Caixinha Nu"). */
+const isFromStatement = (i: Investment) =>
+  i.source === 'MANUAL' &&
+  i.note === 'Criado pela importação de extrato' &&
+  /^(RDB|CDB|LCI|LCA|Caixinha) /.test(i.name)
+
+function sameBank(manual: Investment, connected: Investment) {
+  const a = manual.institution?.toLowerCase()
+  const b = connected.institution?.toLowerCase()
+  return (
+    connected.type === 'FIXED_INCOME' &&
+    !!a &&
+    !!b &&
+    (a.includes(b) || b.includes(a))
+  )
+}
+
 function InvestmentsPage() {
   const { data, error, isLoading, reload } = useAsync(
     loadPage,
@@ -1004,11 +1021,16 @@ function InvestmentsPage() {
 
   const availability = data?.availability
   const canConnect = availability?.enabled && availability.canConnect
-  // A Posição da B3 e a conexão mostram os mesmos ativos: juntas, contam em dobro.
-  const duplicated =
-    !!availability?.personal &&
-    !!data?.investments.some((i) => i.source === 'B3') &&
-    data.investments.some((i) => i.source === 'OPEN_FINANCE')
+  // A Posição da B3 e o RDB criado pelo extrato repetem o que a conexão já traz.
+  const synced =
+    (availability?.personal &&
+      data?.investments.filter((i) => i.source === 'OPEN_FINANCE')) ||
+    []
+  const hasB3 = !!data?.investments.some((i) => i.source === 'B3')
+  const fromStatement = (data?.investments ?? []).filter(
+    (i) => isFromStatement(i) && synced.some((c) => sameBank(i, c)),
+  )
+  const duplicated = synced.length > 0 && (hasB3 || fromStatement.length > 0)
 
   return (
     <>
@@ -1108,20 +1130,35 @@ function InvestmentsPage() {
               role="alert"
               className="flex flex-col items-start gap-3 rounded-lg border border-expense/30 bg-expense/10 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
             >
-              <p>
-                Sua carteira veio do MeuPluggy e também da planilha da B3. O que
-                está nas duas é contado em dobro. Remover a Posição da B3 não
-                apaga os proventos nem o preço médio.
-              </p>
+              <div className="space-y-1">
+                <p>
+                  O MeuPluggy já traz parte do que está na sua carteira, e isso
+                  conta em dobro. Conecte todas as suas corretoras antes de
+                  remover.
+                </p>
+                {hasB3 && (
+                  <p>
+                    Sai a Posição da B3. Os proventos e o preço médio ficam.
+                  </p>
+                )}
+                {fromStatement.length > 0 && (
+                  <p>
+                    Sai o que o extrato criou:{' '}
+                    {fromStatement.map((i) => i.name).join(', ')}.
+                  </p>
+                )}
+              </div>
               <Button
                 size="sm"
                 variant="outline"
                 className="shrink-0"
                 disabled={busy !== null}
                 onClick={() =>
-                  void run('b3-positions', () =>
-                    investmentApi.clearB3Positions(),
-                  )
+                  void run('duplicates', async () => {
+                    if (hasB3) await investmentApi.clearB3Positions()
+                    for (const i of fromStatement)
+                      await investmentApi.remove(i.id)
+                  })
                 }
               >
                 <Trash2 /> Ficar só com o MeuPluggy
