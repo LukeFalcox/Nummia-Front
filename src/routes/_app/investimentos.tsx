@@ -76,10 +76,15 @@ import {
   INVESTMENT_TYPES,
   connectionStatus,
   investmentSubtypeLabel,
-  investmentTypeColor,
   investmentTypeLabel,
   rateLabel,
 } from '#/features/investments/investment-labels'
+import {
+  allocation,
+  investmentKind,
+  kindColor,
+} from '#/features/investments/fiis'
+import type { InvestmentKind } from '#/features/investments/fiis'
 import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { IncomeCard } from '#/features/investments/income-card'
 import { NewsTab } from '#/features/investments/news-tab'
@@ -171,11 +176,13 @@ function SummaryCards({ summary }: { summary: InvestmentSummary }) {
   return <StatPanel stats={items} />
 }
 
-function AllocationCard({ summary }: { summary: InvestmentSummary }) {
-  const data = summary.byType.map((s) => ({
+function AllocationCard({ investments }: { investments: Array<Investment> }) {
+  const slices = allocation(investments)
+  const total = slices.reduce((sum, s) => sum + s.balance, 0)
+  const data = slices.map((s) => ({
     ...s,
-    name: investmentTypeLabel(s.type),
-    fill: investmentTypeColor(s.type),
+    percent: (s.balance / total) * 100,
+    fill: kindColor(s.kind),
   }))
   return (
     <Card>
@@ -198,7 +205,7 @@ function AllocationCard({ summary }: { summary: InvestmentSummary }) {
                   <Pie
                     data={data}
                     dataKey="balance"
-                    nameKey="name"
+                    nameKey="label"
                     innerRadius="68%"
                     outerRadius="100%"
                     paddingAngle={2}
@@ -209,7 +216,7 @@ function AllocationCard({ summary }: { summary: InvestmentSummary }) {
                     stroke="none"
                   >
                     {data.map((entry) => (
-                      <Cell key={entry.type} fill={entry.fill} />
+                      <Cell key={entry.kind} fill={entry.fill} />
                     ))}
                   </Pie>
                   <Tooltip
@@ -227,12 +234,12 @@ function AllocationCard({ summary }: { summary: InvestmentSummary }) {
             </div>
             <ul className="w-full space-y-2 text-sm">
               {data.map((item) => (
-                <li key={item.type} className="flex items-center gap-2">
+                <li key={item.kind} className="flex items-center gap-2">
                   <span
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: item.fill }}
                   />
-                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   <span className="text-muted-foreground tabular-nums">
                     {formatPercent(item.percent, 1)}
                   </span>
@@ -454,13 +461,13 @@ function InvestmentRow({
     <li className="flex items-center gap-3 py-3">
       <span
         className="h-9 w-1 shrink-0 rounded-full"
-        style={{ backgroundColor: investmentTypeColor(i.type) }}
+        style={{ backgroundColor: kindColor(investmentKind(i)) }}
       />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
         <div className="min-w-0 flex-1 basis-40">
           <p className="flex items-center gap-2 text-sm font-medium">
             <span className="truncate">{i.name}</span>
-            {i.code && (
+            {i.code && i.code !== i.name && (
               <span className="shrink-0 text-xs text-muted-foreground">
                 {i.code}
               </span>
@@ -942,7 +949,7 @@ function InvestmentsPage() {
     [],
     'investimentos',
   )
-  const [filter, setFilter] = useState<InvestmentType | 'ALL'>('ALL')
+  const [filter, setFilter] = useState<InvestmentKind | 'ALL'>('ALL')
   const [form, setForm] = useState<{ open: boolean; investment?: Investment }>({
     open: false,
   })
@@ -969,14 +976,11 @@ function InvestmentsPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const types = useMemo(
-    () => data?.summary.byType.map((t) => t.type) ?? [],
-    [data],
-  )
+  const kinds = useMemo(() => allocation(data?.investments ?? []), [data])
   const visible = useMemo(
     () =>
       (data?.investments ?? []).filter(
-        (i) => filter === 'ALL' || i.type === filter,
+        (i) => filter === 'ALL' || investmentKind(i) === filter,
       ),
     [data, filter],
   )
@@ -1167,7 +1171,7 @@ function InvestmentsPage() {
           )}
           <SummaryCards summary={data.summary} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <AllocationCard summary={data.summary} />
+            <AllocationCard investments={data.investments} />
             <ConnectionsCard
               availability={data.availability}
               connections={data.connections}
@@ -1221,18 +1225,18 @@ function InvestmentsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
-                {types.length > 1 && (
+                {kinds.length > 1 && (
                   <Tabs
                     value={filter}
                     onValueChange={(v) =>
-                      setFilter(v as InvestmentType | 'ALL')
+                      setFilter(v as InvestmentKind | 'ALL')
                     }
                   >
                     <TabsList className="h-auto max-w-full flex-wrap justify-start">
                       <TabsTrigger value="ALL">Todos</TabsTrigger>
-                      {types.map((t) => (
-                        <TabsTrigger key={t} value={t}>
-                          {investmentTypeLabel(t)}
+                      {kinds.map((k) => (
+                        <TabsTrigger key={k.kind} value={k.kind}>
+                          {k.kind === 'FII' ? 'FIIs' : k.label}
                         </TabsTrigger>
                       ))}
                     </TabsList>

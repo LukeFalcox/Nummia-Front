@@ -1,5 +1,8 @@
 import type { Investment, InvestmentType } from '#/api/types'
-import { investmentTypeLabel } from '#/features/investments/investment-labels'
+import {
+  investmentTypeColor,
+  investmentTypeLabel,
+} from '#/features/investments/investment-labels'
 import { FII_TYPES } from '#/features/investments/fii-types'
 
 /** Divisão da carteira com os fundos imobiliários abertos por tipo. */
@@ -46,8 +49,17 @@ export function fiiType(i: Investment): FiiType | undefined {
   return isFii ? 'unknown' : undefined
 }
 
+/** Classe como a pessoa vê: os FIIs ficam fora das ações e dos fundos. */
+export type InvestmentKind = InvestmentType | 'FII'
+
+export const investmentKind = (i: Investment): InvestmentKind =>
+  fiiType(i) ? 'FII' : i.type
+
+export const kindColor = (kind: InvestmentKind) =>
+  kind === 'FII' ? 'var(--chart-2)' : investmentTypeColor(kind)
+
 export interface AllocationSlice {
-  kind: InvestmentType | 'FII'
+  kind: InvestmentKind
   label: string
   balance: number
   /** Só nos fundos imobiliários, do maior para o menor. */
