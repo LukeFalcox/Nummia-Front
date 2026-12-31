@@ -27,6 +27,8 @@ import type {
   FinancialSummary,
   Goal,
   GoalRequest,
+  CompanyData,
+  FundData,
   Investment,
   InvestmentIncome,
   InvestmentRequest,
@@ -1560,6 +1562,95 @@ route('get', '/investments/income', (): InvestmentIncome => ({
   assets: [],
   forecast: [],
 }))
+/** O mês de `back` meses atrás, em "AAAA-MM". */
+const monthsAgo = (back: number) => {
+  const now = new Date()
+  return toISODate(new Date(now.getFullYear(), now.getMonth() - back, 1)).slice(
+    0,
+    7,
+  )
+}
+const mockFund = (): FundData => ({
+  name: 'Fundo de exemplo, com números fictícios',
+  segment: 'Logística',
+  management: 'Ativa',
+  administrator: 'Administradora de Exemplo',
+  startDate: '2015-03-02',
+  referenceDate: `${monthsAgo(1)}-28`,
+  netAssets: 1_250_000_000,
+  units: 12_500_000,
+  unitValue: 100,
+  holders: 84_210,
+  unitValueHistory: [97.2, 97.9, 98.1, 97.6, 98.4, 99, 98.8, 99.3, 99.1, 99.6]
+    .concat(99.8, 100)
+    .map((value, i) => ({ month: monthsAgo(12 - i), value })),
+  composition: [
+    { kind: 'PROPERTIES', percent: 82.4 },
+    { kind: 'CREDIT', percent: 9.1 },
+    { kind: 'CASH', percent: 5.3 },
+    { kind: 'FUNDS', percent: 3.2 },
+  ],
+  properties: {
+    referenceDate: `${monthsAgo(3)}-28`,
+    count: 9,
+    vacancy: 4.2,
+    largest: [
+      { name: 'Galpão Exemplo Extrema', revenuePercent: 24.5 },
+      { name: 'Galpão Exemplo Cajamar', revenuePercent: 18.1 },
+      { name: 'Centro Logístico Exemplo Betim', revenuePercent: 12.7 },
+    ],
+  },
+})
+const mockCompany = (): CompanyData => ({
+  name: 'Empresa de exemplo, com números fictícios',
+  sector: 'Energia Elétrica',
+  referenceDate: `${monthsAgo(3)}-28`,
+  netIncome12: 1_800_000_000,
+  revenue12: 12_000_000_000,
+  equity: 9_000_000_000,
+  returnOnEquity: 20,
+  netMargin: 15,
+  earningsPerShare: 1.2,
+  bookValuePerShare: 6,
+  sharesPerUnit: 1,
+})
+route('get', '/investments/:id/details', ({ match }) => {
+  const i = db.investments.find((x) => x.id === match[1])
+  if (!i) throw new HttpError(404, 'Investimento não encontrado(a).')
+  const price = i.quantity ? round2(i.balance / i.quantity) : undefined
+  const fund = i.code?.endsWith('11') ? mockFund() : undefined
+  const company = i.code && !fund ? mockCompany() : undefined
+  const value = fund?.unitValue ?? company?.bookValuePerShare
+  const payments = fund
+    ? Array.from({ length: 12 }, (_, n) => ({
+        date: `${monthsAgo(n + 1)}-15`,
+        kind: 'rendimento',
+        perUnit: 0.72,
+        amount: round2(0.72 * (i.quantity ?? 0)),
+      }))
+    : []
+  return compact({
+    investment: i,
+    ticker: i.code,
+    price,
+    priceToBook: price && value ? round2(price / value) : undefined,
+    priceToEarnings:
+      price && company?.earningsPerShare
+        ? round2(price / company.earningsPerShare)
+        : undefined,
+    dividendYield:
+      fund && price
+        ? { percent: round2((0.72 * 1200) / price), source: 'MOVEMENTS' }
+        : undefined,
+    eventAfterReport: false,
+    fund,
+    company,
+    payments,
+    receivedLast12Months: fund
+      ? round2(payments.reduce((t, p) => t + p.amount, 0))
+      : undefined,
+  })
+})
 // Manchetes fictícias, marcadas como exemplo: nada de notícia inventada em nome de um veículo.
 const mockNews = (
   [

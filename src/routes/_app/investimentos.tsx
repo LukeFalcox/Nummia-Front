@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   Building2,
   Calculator,
+  ChevronRight,
   FileUp,
   Landmark,
   Link2,
@@ -458,7 +459,8 @@ function InvestmentRow({
       `vence ${formatDate(i.dueDate, { day: '2-digit', month: 'short', year: 'numeric' })}`,
   ].filter(Boolean)
   return (
-    <li className="flex items-center gap-3 py-3">
+    // O link do nome cobre a linha toda; o menu fica por cima dele.
+    <li className="relative flex items-center gap-3 rounded-md py-3 hover:bg-muted/50">
       <span
         className="h-9 w-1 shrink-0 rounded-full"
         style={{ backgroundColor: kindColor(investmentKind(i)) }}
@@ -466,7 +468,13 @@ function InvestmentRow({
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
         <div className="min-w-0 flex-1 basis-40">
           <p className="flex items-center gap-2 text-sm font-medium">
-            <span className="truncate">{i.name}</span>
+            <Link
+              to="/investimentos/$id"
+              params={{ id: i.id }}
+              className="truncate outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {i.name}
+            </Link>
             {i.code && i.code !== i.name && (
               <span className="shrink-0 text-xs text-muted-foreground">
                 {i.code}
@@ -524,6 +532,7 @@ function InvestmentRow({
             <Button
               variant="ghost"
               size="icon"
+              className="relative"
               aria-label={`Ações de ${i.name}`}
             >
               <MoreHorizontal />
@@ -540,7 +549,9 @@ function InvestmentRow({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
-        <span className="size-9" />
+        <span className="flex size-9 items-center justify-center">
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </span>
       )}
     </li>
   )

@@ -882,6 +882,80 @@ export interface IncomeForecast {
   assets: Array<{ ticker: string; amount: number }>
 }
 
+/** Mês "AAAA-MM" e valor. */
+export interface MonthValue {
+  month: string
+  value: number
+}
+
+export type FundAssetKind = 'PROPERTIES' | 'CREDIT' | 'FUNDS' | 'CASH' | 'OTHER'
+
+/** FII, pelos informes da CVM. Percentuais de 0 a 100; ausente = não informado ou não confiável. */
+export interface FundData {
+  name: string
+  segment?: string
+  management?: string
+  administrator?: string
+  startDate?: ISODate
+  referenceDate: ISODate
+  netAssets?: number
+  units?: number
+  unitValue?: number
+  holders?: number
+  dividendYield12?: number
+  unitValueHistory: Array<MonthValue>
+  composition: Array<{ kind: FundAssetKind; percent: number }>
+  /** Ausente se o fundo não tem imóveis próprios para alugar. */
+  properties?: {
+    referenceDate: ISODate
+    count: number
+    vacancy?: number
+    largest: Array<{ name: string; revenuePercent: number }>
+  }
+}
+
+/** Empresa listada, pelos balanços da CVM. "12" = soma dos últimos 12 meses. */
+export interface CompanyData {
+  name: string
+  sector?: string
+  referenceDate: ISODate
+  netIncome12?: number
+  revenue12?: number
+  equity?: number
+  returnOnEquity?: number
+  netMargin?: number
+  earningsPerShare?: number
+  bookValuePerShare?: number
+  /** 1 em ação comum. */
+  sharesPerUnit: number
+}
+
+export interface AssetPayment {
+  date: ISODate
+  /** Como a B3 chama, sem acento: rendimento, dividendo... */
+  kind: string
+  perUnit?: number
+  amount: number
+}
+
+/** Um investimento com os dados públicos do ativo. */
+export interface AssetDetails {
+  investment: Investment
+  /** Ausente em renda fixa, Tesouro e outros sem código. */
+  ticker?: string
+  price?: number
+  priceToBook?: number
+  priceToEarnings?: number
+  /** MOVEMENTS = o que pagou à pessoa; CVM = informado pelo fundo. */
+  dividendYield?: { percent: number; source: 'MOVEMENTS' | 'CVM' }
+  /** Desdobro, grupamento ou bonificação depois do informe: P/VP e P/L ficam de fora. */
+  eventAfterReport: boolean
+  fund?: FundData
+  company?: CompanyData
+  payments: Array<AssetPayment>
+  receivedLast12Months?: number
+}
+
 /** Status do item na Pluggy. */
 export type OpenFinanceStatus =
   'UPDATED' | 'UPDATING' | 'LOGIN_ERROR' | 'OUTDATED' | 'WAITING_USER_INPUT'

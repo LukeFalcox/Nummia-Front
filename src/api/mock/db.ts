@@ -455,6 +455,20 @@ function seed() {
       dueDate: '2035-05-15',
       updatedAt: new Date().toISOString(),
     },
+    {
+      id: uuid(),
+      source: 'B3',
+      name: 'EXMP11 - FII Exemplo Logística',
+      code: 'EXMP11',
+      type: 'EQUITY',
+      subtype: 'REAL_ESTATE_FUND',
+      institution: 'Corretora Demonstração',
+      balance: 1860,
+      investedAmount: 1900,
+      profit: -40,
+      quantity: 20,
+      updatedAt: new Date().toISOString(),
+    },
   ]
 
   return {
