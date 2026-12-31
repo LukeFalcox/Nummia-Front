@@ -143,14 +143,14 @@ async function signUp(page: Page) {
   await expect(page).toHaveURL(/\/dashboard$/)
 }
 
-test('subaba Calculadoras: calcula, valida e cabe no celular', async ({
+test('calculadoras no Simular das metas: calcula, valida e cabe no celular', async ({
   page,
 }) => {
   await signUp(page)
   await page.goto('/metas')
-  await page.getByRole('tab', { name: 'Calculadoras' }).click()
-  await expect(page).toHaveURL(/aba=calculadoras/)
-  const main = page.locator('main')
+  await page.getByRole('button', { name: 'Simular', exact: true }).click()
+  await expect(page).toHaveURL(/simular=true/)
+  const main = page.getByRole('dialog')
 
   // 9% ao ano por 10 anos, sem aportes: 1.000 × 1,09^10
   await page.getByLabel('Aporte por mês (R$)').fill('')
@@ -176,9 +176,11 @@ test('subaba Calculadoras: calcula, valida e cabe no celular', async ({
       await page.locator('summary').click()
       const wide = await page.evaluate(() => {
         document.getElementById('app')!.style.overflowX = 'visible'
+        const dialog = document.querySelector('[role="dialog"]')!
         const cards = [...document.querySelectorAll('[data-slot="card"]')]
         return (
           document.documentElement.scrollWidth > window.innerWidth ||
+          dialog.scrollWidth > dialog.clientWidth ||
           cards.some((c) => c.scrollWidth > c.clientWidth + 1)
         )
       })
@@ -190,7 +192,8 @@ test('subaba Calculadoras: calcula, valida e cabe no celular', async ({
   await expect(page.getByLabel('Valor inicial (R$)')).toHaveValue(
     '999.999.999,99',
   )
-  await page.getByRole('tab', { name: 'Minhas metas' }).click()
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await expect(main).toBeHidden()
   await expect(page).toHaveURL(/\/metas$/)
 })
 
@@ -198,11 +201,11 @@ test('meta x prazo: mostra quanto da meta de renda é alcançado', async ({
   page,
 }) => {
   await signUp(page)
-  // O endereço antigo leva até as calculadoras em Metas.
+  // O endereço antigo abre o Simular das metas.
   await page.goto('/investimentos?aba=calculadoras')
-  await expect(page).toHaveURL(/\/metas\?aba=calculadoras$/)
+  await expect(page).toHaveURL(/\/metas\?simular=true$/)
   await page.getByRole('button', { name: /^Proventos/ }).click()
-  const main = page.locator('main')
+  const main = page.getByRole('dialog')
 
   // Sem aporte nem reinvestimento: R$ 326.400 a 10% ao ano pagam R$ 2.720 por mês.
   await page.getByLabel('Meta de renda por mês (R$)').fill('4.000')
@@ -222,4 +225,22 @@ test('meta x prazo: mostra quanto da meta de renda é alcançado', async ({
   await expect(
     page.getByRole('img', { name: '100% da meta em 10 anos' }),
   ).toBeVisible()
+})
+
+test('simular a partir de uma meta começa com os números dela', async ({
+  page,
+}) => {
+  await signUp(page)
+  await page.goto('/metas')
+  await page.getByRole('button', { name: 'Nova meta' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nome da meta').fill('Viagem')
+  await dialog.getByLabel('Valor alvo (R$)').fill('9000')
+  await dialog.getByLabel('Já guardado (R$)').fill('1500')
+  await dialog.getByRole('button', { name: 'Criar meta' }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.getByRole('button', { name: 'Simular Viagem' }).click()
+  await expect(dialog).toContainText('hoje: R$ 1.500,00 de R$ 9.000,00')
+  await expect(dialog.getByLabel('Valor inicial (R$)')).toHaveValue('1500')
 })

@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Coins, Landmark, Scale, TrendingUp, Trophy } from 'lucide-react'
+import {
+  Coins,
+  Landmark,
+  Scale,
+  Target,
+  TrendingUp,
+  Trophy,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Bar,
@@ -27,6 +34,7 @@ import {
 import { Input } from '#/components/ui/input'
 import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
+import type { Goal } from '#/api/types'
 import { duration } from '#/features/goals/simulate'
 import {
   MARKET,
@@ -54,6 +62,7 @@ import {
   formatCurrency,
   formatPercent,
   parseAmount,
+  parseISODate,
 } from '#/lib/utils'
 
 // Selic, CDI e inflação ficam em MARKET (calculators.ts).
@@ -119,7 +128,36 @@ const CALCULATORS = [
   icon: LucideIcon
   description: string
 }>
+const GOAL_VIEW = {
+  id: 'goal',
+  label: 'Minha meta',
+  icon: Target,
+  description: 'Quando você chega lá com o que já tem investido.',
+} as const
 type CalculatorId = (typeof CALCULATORS)[number]['id']
+
+/** Com uma meta escolhida, os campos já começam com os números dela. */
+function startValues(goal?: Goal): Values {
+  if (!goal) return DEFAULTS
+  const monthly = goal.autoAmount ?? goal.monthlyAmountNeeded
+  // Conta os meses do calendário, como o "Guarde … por mês" do cartão da meta.
+  const now = new Date()
+  const end = goal.deadline ? parseISODate(goal.deadline) : now
+  const months =
+    (end.getFullYear() - now.getFullYear()) * 12 +
+    end.getMonth() -
+    now.getMonth()
+  return {
+    ...DEFAULTS,
+    initial: goal.currentAmount > 0 ? amountToInput(goal.currentAmount) : '',
+    ...(monthly !== undefined && { monthly: amountToInput(monthly) }),
+    ...(months >= 1 &&
+      months <= MAX_MONTHS && { term: String(months), termUnit: 'months' }),
+    ...(goal.passiveIncomeTarget && {
+      target: amountToInput(goal.passiveIncomeTarget),
+    }),
+  }
+}
 
 const MAX_AMOUNT = 1_000_000_000
 
@@ -1083,11 +1121,22 @@ function DividendCalculator({
   )
 }
 
-/** Subaba "Calculadoras" de Investimentos. Roda toda no navegador e não salva nada. */
-export function CalculatorsTab() {
-  const [selected, setSelected] = useState<CalculatorId>('compound')
+/**
+ * As calculadoras, dentro do Simular das metas. Rodam no navegador e não salvam nada.
+ * `goalView` é a conta da própria meta e, quando existe, vem primeiro.
+ */
+export function CalculatorsPanel({
+  goal,
+  goalView,
+}: {
+  goal?: Goal
+  goalView?: ReactNode
+}) {
+  const [selected, setSelected] = useState<CalculatorId | 'goal'>(
+    goalView ? 'goal' : 'compound',
+  )
   // Os campos em comum continuam preenchidos ao trocar de calculadora.
-  const [values, setValues] = useState<Values>(DEFAULTS)
+  const [values, setValues] = useState<Values>(() => startValues(goal))
   const [reinvest, setReinvest] = useState(true)
   const form: FormContext = {
     values,
@@ -1101,9 +1150,14 @@ export function CalculatorsTab() {
       <div
         role="group"
         aria-label="Escolha a calculadora"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        className={cn(
+          'grid grid-cols-2 gap-3',
+          goalView
+            ? 'max-lg:*:first:col-span-2 lg:grid-cols-5'
+            : 'lg:grid-cols-4',
+        )}
       >
-        {CALCULATORS.map((c) => (
+        {[...(goalView ? [GOAL_VIEW] : []), ...CALCULATORS].map((c) => (
           <button
             key={c.id}
             type="button"
@@ -1122,6 +1176,7 @@ export function CalculatorsTab() {
           </button>
         ))}
       </div>
+      {selected === 'goal' && goalView}
       {selected === 'compound' && <CompoundCalculator form={form} />}
       {selected === 'treasury' && <TreasuryCalculator form={form} />}
       {selected === 'cdb' && <CdbCalculator form={form} />}

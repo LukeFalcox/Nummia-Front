@@ -108,7 +108,7 @@ export function ProductMockup() {
               </span>
               {[
                 { icon: LayoutDashboard, label: 'Home', active: true },
-                { icon: Wallet, label: 'Contas' },
+                { icon: Wallet, label: 'Financeiro' },
                 { icon: PieChart, label: 'Categorias' },
                 { icon: Target, label: 'Metas' },
                 { icon: Bot, label: 'Assistente' },

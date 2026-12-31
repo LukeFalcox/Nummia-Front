@@ -14,7 +14,6 @@ const PAGES = [
   '/categorias',
   '/metas',
   '/investimentos',
-  '/metas?aba=calculadoras',
   '/investimentos?aba=noticias',
   '/planos',
   '/configuracoes',

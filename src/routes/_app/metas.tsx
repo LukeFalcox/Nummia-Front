@@ -59,7 +59,6 @@ import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { GoalSimulatorDialog } from '#/features/goals/goal-simulator'
-import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { useAsync } from '#/hooks/use-async'
 import {
   amountToInput,
@@ -73,11 +72,11 @@ import {
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/metas')({
-  // A subaba fica no endereço: /metas?aba=calculadoras
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { aba?: 'calculadoras' } =>
-    search.aba === 'calculadoras' ? { aba: 'calculadoras' } : {},
+  // /metas?simular=true abre o Simular; ?aba=calculadoras é o endereço antigo.
+  validateSearch: (search: Record<string, unknown>): { simular?: true } =>
+    search.simular === true || search.aba === 'calculadoras'
+      ? { simular: true }
+      : {},
   component: GoalsPage,
 })
 
@@ -732,22 +731,26 @@ function GoalCard({
       </CardContent>
       {goal.status === 'ACTIVE' && (
         <CardFooter>
-          {goal.linkedToInvestments ? (
-            <div className="grid w-full gap-2 sm:grid-cols-2">
-              <Button onClick={onSimulate}>
-                <Calculator /> Simular
-              </Button>
+          <div className="flex w-full flex-wrap gap-2 *:flex-auto">
+            {goal.linkedToInvestments ? (
               <Button variant="outline" asChild>
                 <Link to="/investimentos">
                   <TrendingUp /> Ver investimentos
                 </Link>
               </Button>
-            </div>
-          ) : (
-            <Button variant="outline" className="w-full" onClick={onDeposit}>
-              <Plus /> Guardar dinheiro
+            ) : (
+              <Button variant="outline" onClick={onDeposit}>
+                <Plus /> Guardar dinheiro
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              aria-label={`Simular ${goal.name}`}
+              onClick={onSimulate}
+            >
+              <Calculator /> Simular
             </Button>
-          )}
+          </div>
         </CardFooter>
       )}
     </Card>
@@ -755,7 +758,7 @@ function GoalCard({
 }
 
 function GoalsPage() {
-  const { aba } = Route.useSearch()
+  const { simular } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [status, setStatus] = useState<GoalStatus>('ACTIVE')
   const [form, setForm] = useState<{ open: boolean; goal?: Goal }>({
@@ -788,55 +791,30 @@ function GoalsPage() {
     <>
       <PageHeader
         title="Metas financeiras"
-        description={
-          aba
-            ? 'Simulações do que ainda não aconteceu: quanto guardar, por quanto tempo e quanto pode render.'
-            : 'Planeje seus objetivos e acompanhe o progresso.'
-        }
+        description="Planeje seus objetivos e acompanhe o progresso."
         actions={
-          aba ? undefined : (
+          <>
+            <Button
+              variant="outline"
+              onClick={() => void navigate({ search: { simular: true } })}
+            >
+              <Calculator /> Simular
+            </Button>
             <Button onClick={() => setForm({ open: true })}>
               <Plus /> Nova meta
             </Button>
-          )
+          </>
         }
       />
-      <Tabs
-        value={aba ?? 'metas'}
-        onValueChange={(v) =>
-          void navigate({
-            search: v === 'calculadoras' ? { aba: v } : {},
-            replace: true,
-          })
-        }
-      >
-        <TabsList aria-label="Partes de Metas">
-          <TabsTrigger value="metas">
-            <Target className="size-4 max-sm:hidden" /> Minhas metas
-          </TabsTrigger>
-          <TabsTrigger value="calculadoras">
-            <Calculator className="size-4 max-sm:hidden" /> Calculadoras
-          </TabsTrigger>
+      <Tabs value={status} onValueChange={(v) => setStatus(v as GoalStatus)}>
+        <TabsList aria-label="Situação das metas">
+          <TabsTrigger value="ACTIVE">Ativas</TabsTrigger>
+          <TabsTrigger value="COMPLETED">Concluídas</TabsTrigger>
+          <TabsTrigger value="CANCELLED">Canceladas</TabsTrigger>
         </TabsList>
       </Tabs>
-      {!aba && (
-        <>
-          <Tabs
-            value={status}
-            onValueChange={(v) => setStatus(v as GoalStatus)}
-          >
-            <TabsList aria-label="Situação das metas">
-              <TabsTrigger value="ACTIVE">Ativas</TabsTrigger>
-              <TabsTrigger value="COMPLETED">Concluídas</TabsTrigger>
-              <TabsTrigger value="CANCELLED">Canceladas</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <FormError message={message} />
-        </>
-      )}
-      {aba ? (
-        <CalculatorsTab />
-      ) : error ? (
+      <FormError message={message} />
+      {error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : isLoading && !data ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -902,8 +880,12 @@ function GoalsPage() {
         onSaved={reload}
       />
       <GoalSimulatorDialog
+        open={!!simulated || !!simular}
         goal={simulated}
-        onClose={() => setSimulated(undefined)}
+        onClose={() => {
+          setSimulated(undefined)
+          if (simular) void navigate({ search: {}, replace: true })
+        }}
       />
       <HistoryDialog goal={history} onClose={() => setHistory(undefined)} />
     </>

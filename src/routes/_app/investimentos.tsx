@@ -116,12 +116,12 @@ export const Route = createFileRoute('/_app/investimentos')({
       : search.aba === 'calculadoras' || search.aba === 'noticias'
         ? { aba: search.aba }
         : {},
-  // As calculadoras agora ficam em Metas; o endereço antigo leva até elas.
+  // As calculadoras agora ficam no Simular das Metas; o endereço antigo leva até elas.
   beforeLoad: ({ search }) => {
     if (search.aba === 'calculadoras')
       throw redirect({
         to: '/metas',
-        search: { aba: 'calculadoras' },
+        search: { simular: true },
         replace: true,
       })
   },
