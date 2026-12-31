@@ -6,7 +6,7 @@ export const INVESTMENT_TYPES: Array<{
   color: string
 }> = [
   { value: 'FIXED_INCOME', label: 'Renda fixa', color: 'var(--chart-1)' },
-  { value: 'MUTUAL_FUND', label: 'Fundos', color: 'var(--chart-2)' },
+  { value: 'MUTUAL_FUND', label: 'Fundos', color: 'oklch(0.52 0.13 268)' },
   { value: 'EQUITY', label: 'Ações', color: 'var(--chart-3)' },
   { value: 'ETF', label: 'ETFs', color: 'var(--chart-4)' },
   { value: 'SECURITY', label: 'Previdência', color: 'var(--chart-5)' },
