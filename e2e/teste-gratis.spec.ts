@@ -51,7 +51,7 @@ test('teste grátis: contagem no painel, tela Planos e fim do teste', async ({
   ).toBeLessThanOrEqual(360)
   await page.getByRole('button', { name: /Dispensar aviso do teste/ }).click()
   await page.reload()
-  await expect(page.getByText('Saldo total')).toBeVisible()
+  await expect(page.getByText('Saldo disponível')).toBeVisible()
   await expect(page.getByText(/Premium grátis:/)).toBeHidden()
 
   // nos últimos dias o aviso volta

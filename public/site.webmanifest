@@ -44,7 +44,7 @@
   },
   "shortcuts": [
     { "name": "Movimentações", "url": "/movimentacoes" },
-    { "name": "Contas a pagar", "url": "/contas-a-pagar" },
+    { "name": "Contas a pagar", "url": "/contas?aba=a-pagar" },
     { "name": "Metas", "url": "/metas" }
   ],
   "screenshots": [

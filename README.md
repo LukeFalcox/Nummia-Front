@@ -10,18 +10,18 @@ React 19 · TypeScript · Vite · TanStack Router (rotas por arquivo) · Tailwin
 
 ## Telas
 
-| Rota | Tela | Endpoints principais |
-| --- | --- | --- |
-| `/login`, `/cadastro` | Login e cadastro | `/auth/*` |
-| `/dashboard` | Indicadores, receitas × despesas, gastos por categoria, recomendações, orçamentos e metas | `/dashboard`, `/analysis/recommendations` |
-| `/movimentacoes` | Receitas, despesas e transferências, com filtros, busca, paginação e edição | `/transactions`, `/analysis/summary` |
-| `/contas` | Contas e cartões (arquivar quando houver movimentações) | `/accounts` |
-| `/categorias` | Categorias, orçamentos do mês, sugestões de limite e cópia do mês anterior | `/categories`, `/budgets`, `/analysis/budget-suggestions` |
-| `/metas` | Metas, aportes, resgates e histórico | `/goals` |
-| `/investimentos` | Carteira, proventos e calculadoras (juros compostos, Tesouro Direto, CDB x LCI/LCA e proventos) | `/investments`; as calculadoras rodam no navegador |
-| `/assistente` | Chat com o assistente de IA | `/assistant/*` |
-| `/configuracoes` | Perfil, preferências, troca de senha e exclusão da conta (LGPD) | `/users/me` |
-| (cabeçalho) | Sino de notificações com contador | `/notifications` |
+| Rota                  | Tela                                                                                                                                 | Endpoints principais                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `/login`, `/cadastro` | Login e cadastro                                                                                                                     | `/auth/*`                                                 |
+| `/dashboard`          | Indicadores, receitas × despesas, gastos por categoria, recomendações, orçamentos e metas                                            | `/dashboard`, `/analysis/recommendations`                 |
+| `/movimentacoes`      | Receitas, despesas e transferências, com filtros, busca, paginação e edição                                                          | `/transactions`, `/analysis/summary`                      |
+| `/contas`             | Contas e cartões (arquivar quando houver movimentações) e contas a pagar e a receber (`?aba=a-pagar`)                                | `/accounts`, `/bills`                                     |
+| `/categorias`         | Categorias, orçamentos do mês, sugestões de limite e cópia do mês anterior                                                           | `/categories`, `/budgets`, `/analysis/budget-suggestions` |
+| `/metas`              | Metas, aportes, resgates e histórico; calculadoras (`?aba=calculadoras`: juros compostos, Tesouro Direto, CDB x LCI/LCA e proventos) | `/goals`; as calculadoras rodam no navegador              |
+| `/investimentos`      | Carteira, proventos e notícias                                                                                                       | `/investments`                                            |
+| `/assistente`         | Chat com o assistente de IA                                                                                                          | `/assistant/*`                                            |
+| `/configuracoes`      | Perfil, preferências, troca de senha e exclusão da conta (LGPD)                                                                      | `/users/me`                                               |
+| (cabeçalho)           | Sino de notificações com contador                                                                                                    | `/notifications`                                          |
 
 ## Estrutura
 
@@ -47,6 +47,7 @@ src/
 3. O front roda em `http://localhost:5173`, a origem que o back-end libera no CORS por padrão. Em outra porta ou domínio (ex.: Codespaces), adicione a origem em `CORS_ALLOWED_ORIGINS` no `.env` do back-end.
 
 Detalhes da integração:
+
 - O `accessToken` (15 min) vai em `Authorization: Bearer`. Num 401, o `api.ts` chama `/auth/refresh` uma única vez (o refresh token é de uso único), salva os tokens novos e repete a requisição. Se o refresh falhar, a sessão é encerrada e o app volta para `/login`.
 - Erros 400 aparecem embaixo de cada campo; 409 e 422 mostram o `detail` da API. Excluir conta ou categoria em uso (409) oferece arquivar.
 - `PUT` substitui o registro inteiro, então os formulários de edição sempre enviam todos os campos.

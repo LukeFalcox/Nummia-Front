@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { Dispatch, FormEvent, SetStateAction } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import {
   Archive,
   ArchiveRestore,
+  CalendarClock,
   CircleEllipsis,
   CreditCard,
   Landmark,
@@ -22,6 +23,7 @@ import {
   apiErrorMessage,
   apiErrorStatus,
   apiFieldErrors,
+  billApi,
   isPlanLimitError,
 } from '#/api/api'
 import type {
@@ -35,6 +37,7 @@ import { StatPanel } from '#/components/stat-panel'
 import { PageHeader } from '#/components/layout/page-header'
 import { EmptyState, ErrorState } from '#/components/layout/states'
 import { FitValue } from '#/components/money'
+import { MonthPicker } from '#/components/month-picker'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
@@ -66,7 +69,10 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { BankFeedsCard } from '#/features/accounts/bank-feeds'
+import { BillsTab, billsKey } from '#/features/accounts/bills-tab'
+import type { BillDialogState } from '#/features/accounts/bills-tab'
 import { InvoiceDialog } from '#/features/accounts/invoice-dialog'
 import { personLabel, usePersonFilter } from '#/features/household/people'
 import { PersonField, personFrom } from '#/features/household/person-field'
@@ -80,9 +86,13 @@ import {
   formatDate,
   parseAmount,
   todayISO,
+  toYearMonth,
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/contas')({
+  // A subaba fica no endereço: /contas?aba=a-pagar
+  validateSearch: (search: Record<string, unknown>): { aba?: 'a-pagar' } =>
+    search.aba === 'a-pagar' ? { aba: 'a-pagar' } : {},
   component: AccountsPage,
 })
 
@@ -491,11 +501,100 @@ function AccountFormDialog({
   )
 }
 
+interface AccountDialogState {
+  open: boolean
+  account?: Account
+}
+
+/** Onde está o dinheiro e o que vai vencer, na mesma tela. */
 function AccountsPage() {
+  const { aba } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [showArchived, setShowArchived] = useState(false)
-  const [dialog, setDialog] = useState<{ open: boolean; account?: Account }>({
-    open: false,
-  })
+  const [dialog, setDialog] = useState<AccountDialogState>({ open: false })
+  const [month, setMonth] = useState(() => toYearMonth(new Date()))
+  const [billDialog, setBillDialog] = useState<BillDialogState>({ open: false })
+
+  return (
+    <>
+      <PageHeader
+        title="Contas"
+        description={
+          aba
+            ? 'O que vai vencer: boletos, mensalidades e valores a receber.'
+            : 'Onde está o seu dinheiro: bancos, carteiras e cartões de crédito.'
+        }
+        actions={
+          aba ? (
+            <>
+              <MonthPicker value={month} onChange={setMonth} allowFuture />
+              <Button onClick={() => setBillDialog({ open: true })}>
+                <Plus /> Novo vencimento
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-sm">
+                <Switch
+                  id="archived"
+                  checked={showArchived}
+                  onCheckedChange={setShowArchived}
+                />
+                <Label htmlFor="archived" className="font-normal">
+                  Mostrar arquivadas
+                </Label>
+              </div>
+              <Button onClick={() => setDialog({ open: true })}>
+                <Plus /> Nova conta ou cartão
+              </Button>
+            </>
+          )
+        }
+      />
+      <Tabs
+        value={aba ?? 'contas'}
+        onValueChange={(v) =>
+          void navigate({
+            search: v === 'a-pagar' ? { aba: v } : {},
+            replace: true,
+          })
+        }
+      >
+        <TabsList aria-label="Partes de Contas">
+          <TabsTrigger value="contas">
+            <Wallet className="size-4 max-sm:hidden" /> Contas e cartões
+          </TabsTrigger>
+          <TabsTrigger value="a-pagar">
+            <CalendarClock className="size-4 max-sm:hidden" /> Contas a pagar
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {aba ? (
+        <BillsTab
+          month={month}
+          editing={billDialog}
+          setEditing={setBillDialog}
+        />
+      ) : (
+        <AccountsTab
+          showArchived={showArchived}
+          dialog={dialog}
+          setDialog={setDialog}
+        />
+      )}
+    </>
+  )
+}
+
+function AccountsTab({
+  showArchived,
+  dialog,
+  setDialog,
+}: {
+  showArchived: boolean
+  dialog: AccountDialogState
+  setDialog: Dispatch<SetStateAction<AccountDialogState>>
+}) {
   const [message, setMessage] = useState<string | null>(null)
   const [invoiceFor, setInvoiceFor] = useState<Account | null>(null)
   const { people, person } = usePersonFilter()
@@ -504,6 +603,14 @@ function AccountsPage() {
     [showArchived, person],
     `contas|${showArchived}|${person ?? ''}`,
   )
+  // O que vence no mês aparece junto do saldo; se falhar, a tela segue sem ele.
+  const thisMonth = toYearMonth(new Date())
+  const bills = useAsync(
+    () => billApi.list(thisMonth, person),
+    [thisMonth, person],
+    billsKey(thisMonth, person),
+  )
+  const due = bills.data?.summary
 
   const active = (data ?? []).filter((a) => !a.archived)
   const total = active
@@ -560,27 +667,6 @@ function AccountsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Contas e cartões"
-        description="Gerencie suas contas bancárias, carteiras e cartões de crédito."
-        actions={
-          <>
-            <div className="flex items-center gap-2 text-sm">
-              <Switch
-                id="archived"
-                checked={showArchived}
-                onCheckedChange={setShowArchived}
-              />
-              <Label htmlFor="archived" className="font-normal">
-                Mostrar arquivadas
-              </Label>
-            </div>
-            <Button onClick={() => setDialog({ open: true })}>
-              <Plus /> Nova conta
-            </Button>
-          </>
-        }
-      />
       <PersonFilter />
       {message && <FormError message={message} />}
       <BankFeedsCard accounts={data ?? []} onChanged={() => void reload()} />
@@ -618,6 +704,20 @@ function AccountsPage() {
                 value: formatCurrency(invoices),
                 className: 'text-expense',
               },
+              ...(bills.error && !due
+                ? []
+                : [
+                    {
+                      label: 'Contas a pagar',
+                      value: due && formatCurrency(due.toPay),
+                      hint:
+                        due &&
+                        (due.overdueCount === 0
+                          ? 'Pendentes neste mês'
+                          : `${due.overdueCount} em atraso`),
+                      className: 'text-expense',
+                    },
+                  ]),
             ]}
           />
           {/* Separados: o cartão tem mais informação e esticaria as contas ao lado. */}

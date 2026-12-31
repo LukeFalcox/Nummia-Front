@@ -247,7 +247,7 @@ test('duas abas com o acesso vencido renovam sem derrubar a sessão', async () =
   await Promise.all([page.goto('/contas'), second.goto('/dashboard')])
   for (const tab of [page, second])
     await expect(tab.getByRole('heading', { level: 1 })).toHaveText(
-      /Contas e cartões|Olá/,
+      /Contas|Olá/,
     )
   await second.reload()
   await expect(second).toHaveURL(/\/dashboard$/)
@@ -266,7 +266,7 @@ async function createAccount(name: string, balance: string) {
 }
 
 test('contas: cria duas e bate no limite do plano Grátis na terceira', async () => {
-  await goTo('/contas', 'Contas e cartões')
+  await goTo('/contas', 'Contas')
   await createAccount('Carteira', '1000')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByText('Carteira', { exact: true })).toBeVisible()
@@ -361,7 +361,7 @@ test('lançamentos: receita, despesa, transferência, edição e exclusão', asy
   await expect(page.getByText('Reserva E2E')).toBeHidden()
 
   // saldos: Carteira 1000 + 3000 - 99,90 = 3900,10; Banco 500,50
-  await goTo('/contas', 'Contas e cartões')
+  await goTo('/contas', 'Contas')
   await expect(page.getByText(/3\.900,10/).first()).toBeVisible()
   await expect(page.getByText(/500,50/).first()).toBeVisible()
 
@@ -561,7 +561,7 @@ test('assinatura: checkout no Asaas, pagamento e liberação do Premium', async 
   await expect(page.getByText(/Premium mensal pago até/)).toBeVisible()
 
   // com o Premium, a terceira conta passa
-  await goTo('/contas', 'Contas e cartões')
+  await goTo('/contas', 'Contas')
   await createAccount('Poupança', '0')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByText('Poupança', { exact: true })).toBeVisible()
@@ -584,7 +584,7 @@ test('assinatura: cancelamento mantém o Premium até o fim do período', async 
 
 test('cartão: compra parcelada aparece nas próximas faturas e sai inteira', async () => {
   // o Premium segue ativo até o fim do período, então dá para criar a terceira conta
-  await goTo('/contas', 'Contas e cartões')
+  await goTo('/contas', 'Contas')
   await page.getByRole('button', { name: 'Nova conta' }).click()
   const form = page.getByRole('dialog')
   await form.getByLabel('Nome').fill('Cartão E2E')
@@ -610,7 +610,7 @@ test('cartão: compra parcelada aparece nas próximas faturas e sai inteira', as
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Notebook E2E (1/10)')).toBeVisible()
 
-  await goTo('/contas', 'Contas e cartões')
+  await goTo('/contas', 'Contas')
   await page.getByRole('button', { name: 'Faturas e parcelas' }).click()
   const invoices = page.getByRole('dialog')
   await expect(invoices.getByRole('tab')).toHaveCount(12)
@@ -674,7 +674,7 @@ test('importar fatura: o pagamento vira transferência e o cartão separa a fech
   await expect(page.getByText('3 lançamentos importados')).toBeVisible()
 
   // 500 da fechada - 200 pagos; 80 na aberta
-  await goTo('/contas', 'Contas e cartões')
+  await goTo('/contas', 'Contas')
   await expect(page.getByText('Fatura fechada a pagar')).toBeVisible()
   await expect(page.getByText(/R\$\s?300,00/).first()).toBeVisible()
   await expect(page.getByText(/R\$\s?80,00/).first()).toBeVisible()
@@ -682,8 +682,11 @@ test('importar fatura: o pagamento vira transferência e o cartão separa a fech
 })
 
 test('contas a pagar: cadastra, paga e agenda a do próximo mês', async () => {
-  await goTo('/contas-a-pagar', 'Contas a pagar e receber')
-  await page.getByRole('button', { name: 'Nova conta' }).click()
+  // O endereço antigo, usado pelas notificações, abre a subaba.
+  await page.goto('/contas-a-pagar')
+  await expect(page).toHaveURL(/\/contas\?aba=a-pagar$/)
+  await goTo('/contas?aba=a-pagar', 'Contas')
+  await page.getByRole('button', { name: 'Novo vencimento' }).click()
   const form = page.getByRole('dialog')
   await form.getByLabel('Descrição').fill('Internet E2E')
   await form.getByLabel('Valor (R$)').fill('99,90')
@@ -849,8 +852,8 @@ test('conta família: convite por link, quem lança aparece e a pessoa sai', asy
   expect(readFileSync(await (await pdf).path(), 'latin1')).toContain('%PDF')
 
   // contas a pagar: a da casa aparece só no filtro da casa
-  await goTo('/contas-a-pagar', 'Contas a pagar e receber')
-  await page.getByRole('button', { name: 'Nova conta' }).click()
+  await goTo('/contas?aba=a-pagar', 'Contas')
+  await page.getByRole('button', { name: 'Novo vencimento' }).click()
   const billForm = page.getByRole('dialog')
   await billForm.getByLabel('Descrição').fill('Aluguel E2E')
   await billForm.getByLabel('Valor (R$)').fill('900')
@@ -863,7 +866,7 @@ test('conta família: convite por link, quem lança aparece e a pessoa sai', asy
 
   // cartões: o cartão passa a ser da outra pessoa
   await page.getByRole('tab', { name: 'Todos' }).click()
-  await goTo('/contas', 'Contas e cartões')
+  await goTo('/contas', 'Contas')
   await page.getByRole('button', { name: 'Ações de Carteira' }).click()
   await page.getByRole('menuitem', { name: 'Editar' }).click()
   await page

@@ -12,7 +12,7 @@ import {
   simulateDividends,
 } from '../src/features/investments/calculators'
 
-/** Calculadoras de Investimentos: as contas e a tela. */
+/** Calculadoras de Metas: as contas e a tela. */
 
 test.describe('contas', () => {
   test('juros compostos batem com a fórmula', () => {
@@ -147,7 +147,7 @@ test('subaba Calculadoras: calcula, valida e cabe no celular', async ({
   page,
 }) => {
   await signUp(page)
-  await page.goto('/investimentos')
+  await page.goto('/metas')
   await page.getByRole('tab', { name: 'Calculadoras' }).click()
   await expect(page).toHaveURL(/aba=calculadoras/)
   const main = page.locator('main')
@@ -190,15 +190,17 @@ test('subaba Calculadoras: calcula, valida e cabe no celular', async ({
   await expect(page.getByLabel('Valor inicial (R$)')).toHaveValue(
     '999.999.999,99',
   )
-  await page.getByRole('tab', { name: 'Minha carteira' }).click()
-  await expect(page).toHaveURL(/\/investimentos$/)
+  await page.getByRole('tab', { name: 'Minhas metas' }).click()
+  await expect(page).toHaveURL(/\/metas$/)
 })
 
 test('meta x prazo: mostra quanto da meta de renda é alcançado', async ({
   page,
 }) => {
   await signUp(page)
+  // O endereço antigo leva até as calculadoras em Metas.
   await page.goto('/investimentos?aba=calculadoras')
+  await expect(page).toHaveURL(/\/metas\?aba=calculadoras$/)
   await page.getByRole('button', { name: /^Proventos/ }).click()
   const main = page.locator('main')
 

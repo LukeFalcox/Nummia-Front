@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import {
   Building2,
-  Calculator,
   ChevronRight,
   FileUp,
   Landmark,
@@ -86,7 +85,6 @@ import {
   kindColor,
 } from '#/features/investments/fiis'
 import type { InvestmentKind } from '#/features/investments/fiis'
-import { CalculatorsTab } from '#/features/investments/calculators-tab'
 import { IncomeCard } from '#/features/investments/income-card'
 import { NewsTab } from '#/features/investments/news-tab'
 import { MeuPluggyDialog } from '#/features/investments/meu-pluggy-dialog'
@@ -118,6 +116,15 @@ export const Route = createFileRoute('/_app/investimentos')({
       : search.aba === 'calculadoras' || search.aba === 'noticias'
         ? { aba: search.aba }
         : {},
+  // As calculadoras agora ficam em Metas; o endereço antigo leva até elas.
+  beforeLoad: ({ search }) => {
+    if (search.aba === 'calculadoras')
+      throw redirect({
+        to: '/metas',
+        search: { aba: 'calculadoras' },
+        replace: true,
+      })
+  },
   component: InvestmentsPage,
 })
 
@@ -1098,11 +1105,9 @@ function InvestmentsPage() {
         description={
           aba === 'noticias'
             ? 'As manchetes sobre FIIs, Tesouro Direto, renda fixa e ações, do InfoMoney e da Agência Brasil.'
-            : aba
-              ? 'Simule quanto seu dinheiro pode render em cada tipo de investimento.'
-              : availability?.enabled
-                ? 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'
-                : 'Sua carteira em um só lugar: importe da B3 ou lance à mão.'
+            : availability?.enabled
+              ? 'Sua carteira em um só lugar: importe da B3, conecte pelo Open Finance ou lance à mão.'
+              : 'Sua carteira em um só lugar: importe da B3 ou lance à mão.'
         }
         actions={
           aba ? undefined : (
@@ -1141,7 +1146,7 @@ function InvestmentsPage() {
         value={aba ?? 'carteira'}
         onValueChange={(v) =>
           void navigate({
-            search: v === 'calculadoras' || v === 'noticias' ? { aba: v } : {},
+            search: v === 'noticias' ? { aba: v } : {},
             replace: true,
           })
         }
@@ -1149,9 +1154,6 @@ function InvestmentsPage() {
         <TabsList className="max-w-full">
           <TabsTrigger value="carteira">
             <Wallet className="size-4 max-sm:hidden" /> Minha carteira
-          </TabsTrigger>
-          <TabsTrigger value="calculadoras">
-            <Calculator className="size-4 max-sm:hidden" /> Calculadoras
           </TabsTrigger>
           <TabsTrigger value="noticias">
             <Newspaper className="size-4 max-sm:hidden" /> Notícias
@@ -1169,8 +1171,6 @@ function InvestmentsPage() {
       )}
       {aba === 'noticias' ? (
         <NewsTab />
-      ) : aba ? (
-        <CalculatorsTab />
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : isLoading && !data ? (
