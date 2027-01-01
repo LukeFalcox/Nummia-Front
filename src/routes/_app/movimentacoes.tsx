@@ -69,6 +69,7 @@ function TransactionsPage() {
   const [accountId, setAccountId] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
+  const [showHidden, setShowHidden] = useState(false)
   const [editing, setEditing] = useState<Transaction | undefined>()
   const [actionError, setActionError] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
@@ -99,24 +100,57 @@ function TransactionsPage() {
     'movimentacoes|filtros',
   )
 
+  // Investimentos ficam na aba deles: aqui só aparecem se a pessoa pedir.
+  const askedForInvestments =
+    lookups.data?.accounts.find((a) => a.id === accountId)?.type ===
+      'INVESTMENT' ||
+    lookups.data?.categories
+      .find((c) => c.id === categoryId)
+      ?.name.toLowerCase() === 'investimentos'
+  const daily = !showHidden && !askedForInvestments
+  const filters = {
+    ...monthRange(month),
+    type: type === 'ALL' ? undefined : type,
+    categoryId: categoryId || undefined,
+    accountId: accountId || undefined,
+    search: debouncedSearch.trim() || undefined,
+    person,
+  }
+
   const list = useAsync(
     () =>
       transactionApi.list({
-        ...monthRange(month),
-        type: type === 'ALL' ? undefined : type,
-        categoryId: categoryId || undefined,
-        accountId: accountId || undefined,
-        search: debouncedSearch.trim() || undefined,
-        person,
+        ...filters,
+        daily: daily || undefined,
         page,
         size: PAGE_SIZE,
       }),
-    [month, type, categoryId, accountId, debouncedSearch, person, page],
+    [month, type, categoryId, accountId, debouncedSearch, person, daily, page],
     // Buscas digitadas não ficam guardadas.
     debouncedSearch.trim()
       ? undefined
-      : `movimentacoes|${[month, type, categoryId, accountId, person, page].join('|')}`,
+      : `movimentacoes|${[month, type, categoryId, accountId, person, daily, page].join('|')}`,
   )
+  // Quantos lançamentos do banco ficaram fora da lista, para o saldo não parecer errado.
+  const everything = useAsync(
+    () =>
+      askedForInvestments
+        ? Promise.resolve(0)
+        : Promise.all([
+            transactionApi.list({ ...filters, size: 1 }),
+            transactionApi.list({ ...filters, daily: true, size: 1 }),
+          ]).then(([all, shown]) => all.totalElements - shown.totalElements),
+    [
+      month,
+      type,
+      categoryId,
+      accountId,
+      debouncedSearch,
+      person,
+      askedForInvestments,
+    ],
+  )
+  const hidden = everything.data ?? 0
   const totals = useAsync(
     () => analysisApi.summary(month, person),
     [month, person],
@@ -140,6 +174,7 @@ function TransactionsPage() {
 
   function reloadAll() {
     void list.reload()
+    void everything.reload()
     void totals.reload()
   }
 
@@ -151,12 +186,8 @@ function TransactionsPage() {
     setExporting(true)
     try {
       const sheet = await transactionApi.exportXlsx({
-        ...monthRange(month),
-        type: type === 'ALL' ? undefined : type,
-        categoryId: categoryId || undefined,
-        accountId: accountId || undefined,
-        search: debouncedSearch.trim() || undefined,
-        person,
+        ...filters,
+        daily: daily || undefined,
       })
       downloadFile(sheet, `nummia-movimentacoes-${month}.xlsx`)
     } catch (err) {
@@ -464,6 +495,25 @@ function TransactionsPage() {
             </div>
           </div>
         </Card>
+      )}
+
+      {hidden > 0 && (
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <span>
+            {hidden === 1
+              ? '1 lançamento não é receita nem despesa'
+              : `${hidden} lançamentos não são receita nem despesa`}{' '}
+            (aplicação, resgate, rendimento ou transferência para você).
+          </span>
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            onClick={() => resetPage(setShowHidden)(!showHidden)}
+          >
+            {showHidden ? 'Ocultar' : 'Mostrar'}
+          </Button>
+        </p>
       )}
 
       <TransactionFormDialog

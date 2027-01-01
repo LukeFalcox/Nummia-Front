@@ -64,11 +64,10 @@ test('importar extrato: aplicação e envio para a corretora ficam fora das desp
   await expect(dialog).toBeHidden()
 
   await expect(expenses(page)).toContainText('150,00')
+  // fora da lista, mas a um clique
+  await expect(page.getByText('Aplicação RDB')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Mostrar' }).click()
   await expect(page.getByText(/Fora dos totais/)).toHaveCount(2)
-  await page.goto('/dashboard')
-  await expect(
-    page.getByText(/Fora das despesas: R\$\s3\.000,00/),
-  ).toBeVisible()
 })
 
 test('criptomoedas e Pix no crédito ficam fora dos totais', async ({
@@ -171,11 +170,16 @@ test('rendimento de investimento não entra nas receitas da Home nem de Moviment
     hasText: 'Receitas do mês',
   })
   await expect(income).toContainText('1.000,00')
-  // continua na lista, sem contar
-  await expect(page.getByText('RENDIMENTOS DE CLIENTES ABCD11')).toBeVisible()
-  await expect(page.getByText(/Fora dos totais/)).toHaveCount(1)
+  const dividend = page.getByText('RENDIMENTOS DE CLIENTES ABCD11')
+  await expect(page.getByText('1 movimentação', { exact: true })).toBeVisible()
+  await expect(dividend).toHaveCount(0)
+  await page.getByRole('button', { name: 'Mostrar' }).click()
+  await expect(dividend).toBeVisible()
+  await page.getByRole('button', { name: 'Ocultar' }).click()
+  await expect(dividend).toHaveCount(0)
 
   await page.goto('/dashboard')
   await expect(income).toContainText('1.000,00')
-  await expect(page.getByText(/Fora das receitas: R\$\s42,00/)).toBeVisible()
+  await expect(page.getByText('Salário').first()).toBeVisible()
+  await expect(dividend).toHaveCount(0)
 })

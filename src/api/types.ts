@@ -309,6 +309,8 @@ export interface TransactionFilters {
   /** Busca na descrição. */
   search?: string
   person?: PersonParam
+  /** Só o dia a dia do banco: sem investimentos, resgates nem transferências para si. */
+  daily?: boolean
   /** Começa em 0. */
   page?: number
   /** 1 a 100 (padrão 20). */
