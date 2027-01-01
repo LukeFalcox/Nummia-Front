@@ -9,19 +9,7 @@ import {
   Trophy,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
 import { Field } from '#/components/form'
 import { FitValue } from '#/components/money'
 import {
@@ -36,6 +24,7 @@ import { NativeSelect } from '#/components/ui/native-select'
 import { Switch } from '#/components/ui/switch'
 import type { Goal } from '#/api/types'
 import { duration } from '#/features/goals/simulate'
+import { InvestedChart } from '#/features/investments/invested-chart'
 import {
   MARKET,
   MAX_MONTHS,
@@ -346,7 +335,7 @@ function Evolution({
   note?: string
 }) {
   const data = points.map((p) => ({
-    month: p.month,
+    key: p.month,
     // Com desvalorização o saldo fica abaixo do investido: a barra mostra só o saldo.
     invested: Math.min(p.invested, p.balance),
     earned: Math.max(0, p.balance - p.invested),
@@ -357,68 +346,12 @@ function Evolution({
         <p className="text-sm font-medium">{title}</p>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
-      <ResponsiveContainer width="100%" height={240}>
-        <BarChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="var(--border)" />
-          <XAxis
-            dataKey="month"
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            stroke="var(--muted-foreground)"
-            fontSize={12}
-            tickFormatter={pointLabel}
-          />
-          <YAxis
-            tickLine={false}
-            axisLine={false}
-            width={72}
-            stroke="var(--muted-foreground)"
-            fontSize={12}
-            tickFormatter={(v: number) => formatCompactCurrency(v)}
-          />
-          <Tooltip
-            cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
-            contentStyle={{
-              background: 'var(--popover)',
-              border: '1px solid var(--border)',
-              borderRadius: 8,
-              fontSize: 13,
-            }}
-            itemStyle={{ color: 'var(--popover-foreground)' }}
-            labelStyle={{ color: 'var(--popover-foreground)' }}
-            labelFormatter={(m) =>
-              Number(m) === 0 ? 'Hoje' : `Depois de ${duration(Number(m))}`
-            }
-            formatter={(value, name) => [formatCurrency(Number(value)), name]}
-          />
-          <Legend
-            iconType="circle"
-            iconSize={8}
-            wrapperStyle={{ fontSize: 12 }}
-            formatter={(name) => (
-              <span className="text-muted-foreground">{name}</span>
-            )}
-          />
-          <Bar
-            dataKey="invested"
-            name="Você investiu"
-            stackId="total"
-            fill="var(--chart-2)"
-            stroke="var(--card)"
-            maxBarSize={28}
-          />
-          <Bar
-            dataKey="earned"
-            name="Rendimento"
-            stackId="total"
-            fill="var(--chart-1)"
-            stroke="var(--card)"
-            radius={[4, 4, 0, 0]}
-            maxBarSize={28}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+      <InvestedChart
+        data={data}
+        earnedName="Rendimento"
+        axisLabel={pointLabel}
+        tooltipLabel={(m) => (m === 0 ? 'Hoje' : `Depois de ${duration(m)}`)}
+      />
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground">
           Ver em tabela

@@ -85,6 +85,7 @@ import {
   kindColor,
 } from '#/features/investments/fiis'
 import type { InvestmentKind } from '#/features/investments/fiis'
+import { HistoryCard } from '#/features/investments/history-card'
 import { IncomeCard } from '#/features/investments/income-card'
 import { NewsTab } from '#/features/investments/news-tab'
 import { MeuPluggyDialog } from '#/features/investments/meu-pluggy-dialog'
@@ -1247,6 +1248,9 @@ function InvestmentsPage() {
               }}
             />
           </div>
+          {data.income?.history && (
+            <HistoryCard history={data.income.history} />
+          )}
           {data.income && (
             <IncomeCard income={data.income} onImport={() => setB3Open(true)} />
           )}

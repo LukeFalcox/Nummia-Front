@@ -876,6 +876,15 @@ export interface InvestmentIncome {
   assets: Array<AssetIncome>
   /** Estimativa dos próximos meses; vazia sem base, ausente em servidor antigo. */
   forecast?: Array<IncomeForecast>
+  /** Ausente em servidor antigo. */
+  history?: InvestmentHistory
+}
+
+/** Fim de cada mês, desde a primeira movimentação: custo da carteira e proventos já recebidos. */
+export interface InvestmentHistory {
+  months: Array<{ month: string; invested: number; income: number }>
+  /** Códigos fora das contas, por falta de histórico na planilha. */
+  excluded: Array<string>
 }
 
 export interface IncomeForecast {
