@@ -40,6 +40,7 @@ import { PushInvite } from '#/features/push/push-card'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
 import { useAsync } from '#/hooks/use-async'
 import { prefetch } from '#/lib/query-cache'
+import type { FinancialSummary } from '#/api/types'
 import {
   cn,
   formatCurrency,
@@ -93,6 +94,17 @@ function DashboardSkeleton() {
       </div>
     </div>
   )
+}
+
+/** O que não entrou nas receitas e despesas do mês, para o número não parecer errado. */
+function outsideTotalsNote({ ownMoneyIn, ownMoneyOut }: FinancialSummary) {
+  const notes = [
+    ownMoneyIn &&
+      `Fora das receitas: ${formatCurrency(ownMoneyIn)} de investimentos ou que já eram seus.`,
+    ownMoneyOut &&
+      `Fora das despesas: ${formatCurrency(ownMoneyOut)} que você guardou ou enviou para si.`,
+  ].filter(Boolean)
+  return notes.length ? notes.join(' ') : undefined
 }
 
 function DashboardPage() {
@@ -190,11 +202,7 @@ function DashboardPage() {
                 hint: `Taxa de poupança: ${formatPercent(summary.savingsRate)}`,
               },
             ]}
-            note={
-              summary.ownMoneyOut
-                ? `Fora das despesas: ${formatCurrency(summary.ownMoneyOut)} que você guardou ou enviou para si.`
-                : undefined
-            }
+            note={outsideTotalsNote(summary)}
           />
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <span>Sua carteira de investimentos não entra nestes números.</span>

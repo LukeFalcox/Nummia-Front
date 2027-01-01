@@ -531,7 +531,7 @@ export interface FinancialSummary {
   savingsRate: number
   expensesByCategory: Array<CategoryShare>
   incomesByCategory: Array<CategoryShare>
-  /** Dinheiro próprio que saiu e que voltou no mês, fora das receitas e despesas. */
+  /** Fora das receitas e despesas do mês: dinheiro próprio e, em ownMoneyIn, receita de investimentos. */
   ownMoneyOut?: number
   ownMoneyIn?: number
 }

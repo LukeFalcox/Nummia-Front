@@ -174,6 +174,7 @@ function toTransaction(t: StoredTransaction): Transaction {
   const category = db.categories.find((c) => c.id === categoryId)
   return compact({
     ...rest,
+    ownMoney: outsideTotals(t),
     account: { id: accountId, name: account?.name ?? '—' },
     destinationAccount: destination
       ? { id: destination.id, name: destination.name }
@@ -189,14 +190,30 @@ function toTransaction(t: StoredTransaction): Transaction {
   })
 }
 
-/** Receitas e despesas do mês, sem o dinheiro próprio que só mudou de lugar. */
+/**
+ * Fora das receitas e despesas: vale o que a pessoa disse; se não disse, a receita de
+ * investimentos fica fora (a mesma regra do Nummia-Back).
+ */
+function outsideTotals(t: StoredTransaction) {
+  if (t.ownMoney !== undefined) return t.ownMoney
+  if (t.type !== 'INCOME') return false
+  return (
+    db.accounts.find((a) => a.id === t.accountId)?.type === 'INVESTMENT' ||
+    db.categories.find((c) => c.id === t.categoryId)?.name.toLowerCase() ===
+      'investimentos'
+  )
+}
+
+/** Receitas e despesas do mês, sem o que fica fora dos totais. */
 const inMonth = (month: string) =>
-  db.transactions.filter((t) => t.date.startsWith(month) && !t.ownMoney)
+  db.transactions.filter((t) => t.date.startsWith(month) && !outsideTotals(t))
 
 function ownMoney(month: string, type: 'INCOME' | 'EXPENSE') {
   return round2(
     db.transactions
-      .filter((t) => t.date.startsWith(month) && t.ownMoney && t.type === type)
+      .filter(
+        (t) => t.date.startsWith(month) && outsideTotals(t) && t.type === type,
+      )
       .reduce((s, t) => s + t.amount, 0),
   )
 }
