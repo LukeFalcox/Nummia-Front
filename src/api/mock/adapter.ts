@@ -28,6 +28,7 @@ import type {
   Goal,
   GoalRequest,
   CompanyData,
+  ContributionPlanRequest,
   FundData,
   Investment,
   InvestmentIncome,
@@ -1475,6 +1476,20 @@ route('post', '/goals/:id/contributions', ({ match, body }) => {
 route('get', '/goals/:id/contributions', ({ match }) =>
   [...findGoal(match[1]).contributions].reverse(),
 )
+
+// Diário de aportes
+route('get', '/contribution-plans', () => db.contributionPlans)
+route('put', '/contribution-plans/:month', ({ match, body }) => {
+  const plan = {
+    ...(body as unknown as ContributionPlanRequest),
+    month: match[1],
+  }
+  db.contributionPlans = [
+    ...db.contributionPlans.filter((p) => p.month !== plan.month),
+    plan,
+  ].sort((a, b) => a.month.localeCompare(b.month))
+  return plan
+})
 
 // Dashboard e análises
 route('get', '/dashboard', ({ params }) => {

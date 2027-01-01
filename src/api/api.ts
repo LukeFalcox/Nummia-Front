@@ -46,6 +46,8 @@ import type {
   DeleteScope,
   FinancialSummary,
   ForgotPasswordRequest,
+  ContributionPlan,
+  ContributionPlanRequest,
   Goal,
   GoalRequest,
   GoalStatus,
@@ -572,6 +574,18 @@ export const goalApi = {
   contributions: (id: UUID) =>
     http
       .get<Array<Contribution>>(`/goals/${id}/contributions`)
+      .then((r) => r.data),
+}
+
+/** Diário de aportes: o plano de cada mês. */
+export const contributionPlanApi = {
+  list: () =>
+    http
+      .get<Array<ContributionPlan>>('/contribution-plans')
+      .then((r) => r.data),
+  save: (month: YearMonth, body: ContributionPlanRequest) =>
+    http
+      .put<ContributionPlan>(`/contribution-plans/${month}`, body)
       .then((r) => r.data),
 }
 

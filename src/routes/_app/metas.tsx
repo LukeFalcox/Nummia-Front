@@ -7,6 +7,7 @@ import {
   CalendarClock,
   History,
   MoreHorizontal,
+  NotebookPen,
   Pencil,
   Plus,
   Repeat,
@@ -58,6 +59,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
+import { ContributionDiary } from '#/features/goals/contribution-diary'
 import { GoalSimulatorDialog } from '#/features/goals/goal-simulator'
 import { useAsync } from '#/hooks/use-async'
 import {
@@ -73,10 +75,14 @@ import {
 
 export const Route = createFileRoute('/_app/metas')({
   // /metas?simular=true abre o Simular; ?aba=calculadoras é o endereço antigo.
-  validateSearch: (search: Record<string, unknown>): { simular?: true } =>
-    search.simular === true || search.aba === 'calculadoras'
-      ? { simular: true }
-      : {},
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { simular?: true; aba?: 'diario' } => ({
+    ...((search.simular === true || search.aba === 'calculadoras') && {
+      simular: true,
+    }),
+    ...(search.aba === 'diario' && { aba: 'diario' }),
+  }),
   component: GoalsPage,
 })
 
@@ -757,13 +763,17 @@ function GoalCard({
   )
 }
 
-function GoalsPage() {
-  const { simular } = Route.useSearch()
-  const navigate = Route.useNavigate()
+/** As metas de cada situação e as janelas que mexem nelas. */
+function GoalList({
+  creating,
+  onCreatingChange,
+}: {
+  /** "Nova meta", que fica no topo da página. */
+  creating: boolean
+  onCreatingChange: (open: boolean) => void
+}) {
   const [status, setStatus] = useState<GoalStatus>('ACTIVE')
-  const [form, setForm] = useState<{ open: boolean; goal?: Goal }>({
-    open: false,
-  })
+  const [editing, setEditing] = useState<Goal | undefined>()
   const [contribution, setContribution] = useState<{
     goal?: Goal
     mode: 'deposit' | 'withdraw'
@@ -789,23 +799,6 @@ function GoalsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Metas financeiras"
-        description="Planeje seus objetivos e acompanhe o progresso."
-        actions={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => void navigate({ search: { simular: true } })}
-            >
-              <Calculator /> Simular
-            </Button>
-            <Button onClick={() => setForm({ open: true })}>
-              <Plus /> Nova meta
-            </Button>
-          </>
-        }
-      />
       <Tabs value={status} onValueChange={(v) => setStatus(v as GoalStatus)}>
         <TabsList aria-label="Situação das metas">
           <TabsTrigger value="ACTIVE">Ativas</TabsTrigger>
@@ -841,7 +834,7 @@ function GoalsPage() {
             <GoalCard
               key={goal.id}
               goal={goal}
-              onEdit={() => setForm({ open: true, goal })}
+              onEdit={() => setEditing(goal)}
               onDeposit={() => setContribution({ goal, mode: 'deposit' })}
               onWithdraw={() => setContribution({ goal, mode: 'withdraw' })}
               onSimulate={() => setSimulated(goal)}
@@ -868,9 +861,13 @@ function GoalsPage() {
         </div>
       )}
       <GoalFormDialog
-        open={form.open}
-        goal={form.goal}
-        onOpenChange={(open) => setForm((f) => ({ ...f, open }))}
+        open={creating || !!editing}
+        goal={editing}
+        onOpenChange={(open) => {
+          if (open) return
+          setEditing(undefined)
+          onCreatingChange(false)
+        }}
         onSaved={reload}
       />
       <ContributionDialog
@@ -880,14 +877,71 @@ function GoalsPage() {
         onSaved={reload}
       />
       <GoalSimulatorDialog
-        open={!!simulated || !!simular}
+        open={!!simulated}
         goal={simulated}
-        onClose={() => {
-          setSimulated(undefined)
-          if (simular) void navigate({ search: {}, replace: true })
-        }}
+        onClose={() => setSimulated(undefined)}
       />
       <HistoryDialog goal={history} onClose={() => setHistory(undefined)} />
+    </>
+  )
+}
+
+function GoalsPage() {
+  const { simular, aba } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const [creating, setCreating] = useState(false)
+  return (
+    <>
+      <PageHeader
+        title="Metas financeiras"
+        description={
+          aba
+            ? 'Planeje quanto investir em cada mês e anote o que fez.'
+            : 'Planeje seus objetivos e acompanhe o progresso.'
+        }
+        actions={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => void navigate({ search: { aba, simular: true } })}
+            >
+              <Calculator /> Simular
+            </Button>
+            {!aba && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus /> Nova meta
+              </Button>
+            )}
+          </>
+        }
+      />
+      <Tabs
+        value={aba ?? 'metas'}
+        onValueChange={(v) =>
+          void navigate({
+            search: v === 'diario' ? { aba: 'diario' } : {},
+            replace: true,
+          })
+        }
+      >
+        <TabsList aria-label="Partes de Metas">
+          <TabsTrigger value="metas">
+            <Target className="size-4" /> Minhas metas
+          </TabsTrigger>
+          <TabsTrigger value="diario">
+            <NotebookPen className="size-4" /> Diário de aportes
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {aba ? (
+        <ContributionDiary />
+      ) : (
+        <GoalList creating={creating} onCreatingChange={setCreating} />
+      )}
+      <GoalSimulatorDialog
+        open={!!simular}
+        onClose={() => void navigate({ search: { aba }, replace: true })}
+      />
     </>
   )
 }
