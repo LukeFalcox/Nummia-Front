@@ -348,7 +348,7 @@ export interface Bill {
   monthly: boolean
   status: BillStatus
   paidAt?: ISODate
-  /** Movimentação criada no pagamento. */
+  /** Movimentação do pagamento. */
   transactionId?: UUID
   /** De quem é, na conta família. Ausente = da casa. */
   personId?: UUID
@@ -374,6 +374,19 @@ export interface PayBillRequest {
   date?: ISODate
   /** Padrão: o valor da conta. */
   amount?: number
+  /** Movimentação que já existe e é este pagamento: nada novo é lançado. */
+  transactionId?: UUID
+}
+
+/** Movimentação que já existe e pode ser o pagamento de uma conta. */
+export interface BillMatch {
+  id: UUID
+  description: string
+  amount: number
+  date: ISODate
+  account: { id: UUID; name: string }
+  /** Mesmo valor e descrição parecida; sem os dois, a pessoa precisa dizer se é este. */
+  likely: boolean
 }
 
 // ---------- Conta família ----------
@@ -749,8 +762,10 @@ export interface ImportPreviewItem {
   type: Extract<TransactionType, 'INCOME' | 'EXPENSE'>
   /** Categoria sugerida. */
   categoryId?: UUID
-  /** Já existe na conta uma movimentação com a mesma data, tipo e valor. */
+  /** Já existe na conta: no mesmo dia, ou é recorrente ou conta paga em dias próximos. */
   duplicate: boolean
+  /** A movimentação parecida de outro dia; com duplicate falso, a pessoa decide. */
+  existing?: { date: ISODate; description: string }
   /** Pagamento de fatura: dinheiro que muda de conta, não receita nem despesa. */
   transfer?: boolean
   /** A outra conta da transferência, quando dá para saber. */

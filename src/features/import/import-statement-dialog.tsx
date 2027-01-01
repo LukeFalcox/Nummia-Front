@@ -362,6 +362,13 @@ export function ImportStatementDialog({
                             Já cadastrado
                           </Badge>
                         )}
+                        {r.existing && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {r.duplicate
+                              ? `É “${r.existing.description}”, lançado em ${formatDate(r.existing.date)}.`
+                              : `Pode ser “${r.existing.description}”, lançado em ${formatDate(r.existing.date)} com o mesmo valor. Se for, desmarque.`}
+                          </p>
+                        )}
                         {r.transfer && (
                           <Badge
                             variant="outline"

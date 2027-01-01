@@ -47,6 +47,8 @@ export type StoredAccount = Omit<Account, 'currentBalance'>
 export type StoredBill = Omit<Bill, 'status' | 'account' | 'category'> & {
   accountId?: string
   categoryId?: string
+  /** A movimentação já existia: desfazer o pagamento não a exclui. */
+  transactionLinked?: boolean
 }
 export type StoredTransaction = Omit<
   Transaction,

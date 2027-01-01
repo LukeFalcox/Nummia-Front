@@ -2,7 +2,8 @@ import { normalize } from './statement-parser'
 
 /**
  * Categoria pela descrição, com os nomes e as cores das categorias que toda conta nova já
- * tem (`CategoryService.java`). "Pix e transferências" só existe no Raio-X: ao salvar na
+ * tem (`CategoryService.java`). As regras são as mesmas da importação de extrato no back
+ * (`CategorySuggester.java`): mude nos dois. "Pix e transferências" só existe no Raio-X: ao salvar na
  * conta, esses lançamentos entram em "Outras despesas".
  */
 export const CATEGORY_COLORS = {
@@ -33,15 +34,15 @@ const RULES: Array<[ExpenseCategory, RegExp]> = [
   ],
   [
     'Alimentação',
-    /\b(ifood|ifd|rappi|aiqfome|ze delivery|restaurante|lanchonete|lanches|padaria|panificadora|(super|hiper|mini)?mercado(?! ?pago)|atacad|assai|carrefour|pao de acucar|hortifruti|sacolao|acougue|burger|pizz|mcdonald|bk\b|subway|cafe|cafeteria|sorvet|acai|churrasc|sushi|outback)/,
+    /\b(ifood|ifd|uber ?eats|rappi|aiqfome|ze delivery|restaurante|lanchonete|lanches|padaria|panificadora|(super|hiper|mini)?mercado(?! ?(pago|livre))|atacad|assai|carrefour|pao de acucar|hortifruti|sacolao|acougue|burger|pizz|mcdonald|bk\b|subway|cafe\b|cafeteria|sorvet|acai|churrasc|sushi|outback)/,
   ],
   [
     'Transporte',
-    /\b(uber|99 ?app|99 ?(pop|taxi|tecnologia)|99\b|cabify|posto|auto posto|combustive|gasolina|shell|ipiranga|petrobras|estacionamento|sem parar|conectcar|veloe|metro\b|bilhete unico|pedagio|onibus|cptm|sptrans)/,
+    /\b(uber(?!landia|aba)|99 ?(app|pop|taxi|tecnologia)|99 ?\*|cabify|(auto ?)?posto\b|combustive|gasolina|shell|ipiranga|petrobras|estacionamento|sem parar|conectcar|veloe|metro\b|bilhete unico|pedagio|onibus|cptm|sptrans)/,
   ],
   [
     'Saúde',
-    /\b(farmacia|drogaria|drogasil|droga raia|raia\b|pague menos|panvel|hospital|clinica|laboratorio|unimed|amil\b|hapvida|odonto|dentista|psicolog)/,
+    /\b(farmacia|drogaria|drogasil|droga ?raia|raia\b|pague menos|panvel|hospital|clinica|laboratorio|unimed|amil\b|hapvida|odonto|dentista|psicolog)/,
   ],
   [
     'Moradia',
@@ -49,7 +50,7 @@ const RULES: Array<[ExpenseCategory, RegExp]> = [
   ],
   [
     'Contas e serviços',
-    /\b(energia|enel\b|cemig|copel|cpfl|light\b|neoenergia|equatorial|sabesp|saneamento|agua\b|vivo\b|claro\b|tim\b|oi\b|internet|iptu|ipva|tarifa|anuidade|iof\b|juros|seguro|comgas)/,
+    /\b(energia|enel\b|cemig|copel|cpfl|light\b|neoenergia|equatorial|sabesp|saneamento|agua\b|vivo\b|claro\b|tim\b|oi\b|internet|net servicos|iptu|ipva|impostos?\b|darf\b|tarifa|anuidade|iof\b|juros|seguro|comgas)/,
   ],
   [
     'Educação',
