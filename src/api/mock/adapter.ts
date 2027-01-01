@@ -190,15 +190,27 @@ function toTransaction(t: StoredTransaction): Transaction {
   })
 }
 
+const isBroker = (accountId?: string) =>
+  db.accounts.find((a) => a.id === accountId)?.type === 'INVESTMENT'
+
+/** Só o dia a dia do banco: sem o que fica fora dos totais e sem a conta da corretora. */
+const isDaily = (t: StoredTransaction) =>
+  !outsideTotals(t) &&
+  !(
+    t.type === 'TRANSFER' &&
+    (isBroker(t.accountId) || isBroker(t.destinationAccountId))
+  )
+
 /**
  * Fora das receitas e despesas: vale o que a pessoa disse; se não disse, a receita de
- * investimentos fica fora (a mesma regra do Nummia-Back).
+ * investimentos e tudo da corretora ficam fora (a mesma regra do Nummia-Back).
  */
 function outsideTotals(t: StoredTransaction) {
+  if (t.type === 'TRANSFER') return false
   if (t.ownMoney !== undefined) return t.ownMoney
-  if (t.type !== 'INCOME') return false
+  if (isBroker(t.accountId)) return true
   return (
-    db.accounts.find((a) => a.id === t.accountId)?.type === 'INVESTMENT' ||
+    t.type === 'INCOME' &&
     db.categories.find((c) => c.id === t.categoryId)?.name.toLowerCase() ===
       'investimentos'
   )
@@ -262,7 +274,7 @@ function summary(month: string): FinancialSummary {
     month,
     totalBalance: round2(
       db.accounts
-        .filter((a) => !a.archived)
+        .filter((a) => !a.archived && a.type !== 'INVESTMENT')
         .reduce((s, a) => s + balanceOf(a), 0),
     ),
     income,
@@ -978,6 +990,7 @@ route('get', '/transactions', ({ params: p }) => {
         (!p.minAmount || t.amount >= Number(p.minAmount)) &&
         (!p.maxAmount || t.amount <= Number(p.maxAmount)) &&
         (!p.recurring || String(t.recurring) === p.recurring) &&
+        (p.daily !== 'true' || isDaily(t)) &&
         (!search || t.description.toLowerCase().includes(search)),
     )
     .sort(
@@ -1486,7 +1499,7 @@ route('get', '/dashboard', ({ params }) => {
     budgets: db.budgets.filter((b) => b.month === month).map(toBudget),
     goals: db.goals.filter((g) => g.status === 'ACTIVE').map(toGoal),
     recentTransactions: db.transactions
-      .filter((t) => t.date <= today())
+      .filter((t) => t.date <= today() && isDaily(t))
       .sort(
         (a, b) =>
           b.date.localeCompare(a.date) ||

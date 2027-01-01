@@ -40,7 +40,6 @@ import { PushInvite } from '#/features/push/push-card'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
 import { useAsync } from '#/hooks/use-async'
 import { prefetch } from '#/lib/query-cache'
-import type { FinancialSummary } from '#/api/types'
 import {
   cn,
   formatCurrency,
@@ -96,17 +95,6 @@ function DashboardSkeleton() {
   )
 }
 
-/** O que não entrou nas receitas e despesas do mês, para o número não parecer errado. */
-function outsideTotalsNote({ ownMoneyIn, ownMoneyOut }: FinancialSummary) {
-  const notes = [
-    ownMoneyIn &&
-      `Fora das receitas: ${formatCurrency(ownMoneyIn)} de investimentos ou que já eram seus.`,
-    ownMoneyOut &&
-      `Fora das despesas: ${formatCurrency(ownMoneyOut)} que você guardou ou enviou para si.`,
-  ].filter(Boolean)
-  return notes.length ? notes.join(' ') : undefined
-}
-
 function DashboardPage() {
   const { user } = useAuth()
   const { mes, importados } = Route.useSearch()
@@ -120,6 +108,9 @@ function DashboardPage() {
   )
   const firstName = user?.name.split(' ')[0] ?? ''
   const summary = data?.dashboard.summary
+  // A meta ligada aos investimentos fica só em Metas.
+  const goals =
+    data?.dashboard.goals.filter((g) => !g.linkedToInvestments) ?? []
 
   return (
     <>
@@ -202,17 +193,7 @@ function DashboardPage() {
                 hint: `Taxa de poupança: ${formatPercent(summary.savingsRate)}`,
               },
             ]}
-            note={outsideTotalsNote(summary)}
           />
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <span>Sua carteira de investimentos não entra nestes números.</span>
-            <Link
-              to="/investimentos"
-              className="font-medium text-primary hover:underline"
-            >
-              Ver investimentos
-            </Link>
-          </p>
 
           <div className="grid gap-4 xl:grid-cols-3">
             <Card className="xl:col-span-2">
@@ -297,9 +278,7 @@ function DashboardPage() {
                             <p className="truncate text-xs text-muted-foreground">
                               {t.type === 'TRANSFER'
                                 ? `${t.account.name} → ${t.destinationAccount?.name ?? ''}`
-                                : t.ownMoney
-                                  ? 'Fora dos totais'
-                                  : t.category?.name}{' '}
+                                : t.category?.name}{' '}
                               · {formatDate(t.date)}
                               {people.length > 0 &&
                                 ` · ${personLabel(people, t.personId)}`}
@@ -308,7 +287,6 @@ function DashboardPage() {
                           <Money
                             value={t.amount}
                             type={t.type}
-                            ownMoney={t.ownMoney}
                             className="ml-auto text-sm"
                           />
                         </div>
@@ -418,12 +396,12 @@ function DashboardPage() {
                 </CardAction>
               </CardHeader>
               <CardContent className="space-y-4">
-                {data.dashboard.goals.length === 0 ? (
+                {goals.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Nenhuma meta ativa.
+                    Nenhuma meta de economia ativa.
                   </p>
                 ) : (
-                  data.dashboard.goals.slice(0, 4).map((g) => (
+                  goals.slice(0, 4).map((g) => (
                     <div key={g.id} className="flex items-center gap-3">
                       <CategoryIcon
                         icon={g.icon}
