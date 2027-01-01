@@ -451,7 +451,8 @@ export function TransactionFormDialog({
                 Deixar fora das receitas e despesas
                 <span className="text-xs text-muted-foreground">
                   Para investimento, transferência para você ou crédito do
-                  cartão. O saldo da conta não muda.
+                  cartão. Receita na categoria Investimentos já fica fora. O
+                  saldo da conta não muda.
                 </span>
               </Label>
             </div>

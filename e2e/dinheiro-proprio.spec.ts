@@ -143,3 +143,39 @@ test('lançamentos antigos só saem das despesas depois da confirmação', async
   await expect(expenses(page)).toContainText('150,00')
   await expect(expenses(page)).not.toContainText('1.150,00')
 })
+
+test('rendimento de investimento não entra nas receitas da Home nem de Movimentações', async ({
+  page,
+}) => {
+  await signUp(page, 'rendimento')
+  await page.goto('/movimentacoes')
+  await page.getByRole('button', { name: 'Importar extrato' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Arquivo do extrato').setInputFiles({
+    name: 'extrato.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      [
+        'Data;Descrição;Valor',
+        `${today};Salário;1.000,00`,
+        `${today};RENDIMENTOS DE CLIENTES ABCD11;42,00`,
+      ].join('\n'),
+      'utf-8',
+    ),
+  })
+  await dialog.getByRole('button', { name: 'Ler extrato' }).click()
+  await dialog.getByRole('button', { name: 'Importar 2 lançamentos' }).click()
+  await expect(dialog).toBeHidden()
+
+  const income = page.locator('[data-slot=stat]', {
+    hasText: 'Receitas do mês',
+  })
+  await expect(income).toContainText('1.000,00')
+  // continua na lista, sem contar
+  await expect(page.getByText('RENDIMENTOS DE CLIENTES ABCD11')).toBeVisible()
+  await expect(page.getByText(/Fora dos totais/)).toHaveCount(1)
+
+  await page.goto('/dashboard')
+  await expect(income).toContainText('1.000,00')
+  await expect(page.getByText(/Fora das receitas: R\$\s42,00/)).toBeVisible()
+})
