@@ -29,6 +29,7 @@ import type {
   BankFeedSyncResult,
   Bill,
   BillList,
+  BillMatch,
   BillRequest,
   Budget,
   BudgetRequest,
@@ -438,6 +439,9 @@ export const billApi = {
   update: (id: UUID, body: BillRequest) =>
     http.put<Bill>(`/bills/${id}`, body).then((r) => r.data),
   remove: (id: UUID) => http.delete<void>(`/bills/${id}`),
+  /** Movimentações que já existem e podem ser o pagamento desta conta. */
+  matches: (id: UUID) =>
+    http.get<Array<BillMatch>>(`/bills/${id}/matches`).then((r) => r.data),
   pay: (id: UUID, body: PayBillRequest) =>
     http.post<Bill>(`/bills/${id}/pay`, body).then((r) => r.data),
   unpay: (id: UUID) =>

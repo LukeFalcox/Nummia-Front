@@ -699,6 +699,8 @@ test('contas a pagar: cadastra, paga e agenda a do próximo mês', async () => {
   await expect(row.getByText('Pendente')).toBeVisible()
   await row.getByRole('button', { name: 'Pagar' }).click()
   const pay = page.getByRole('dialog')
+  // O supermercado lançado antes tem o mesmo valor: a tela pergunta se é ele.
+  await pay.getByRole('radio', { name: 'Não, lançar agora' }).check()
   await pay.getByLabel('Pagar com').selectOption({ label: 'Carteira' })
   await pay.getByRole('button', { name: 'Confirmar pagamento' }).click()
   await expect(pay).toBeHidden()

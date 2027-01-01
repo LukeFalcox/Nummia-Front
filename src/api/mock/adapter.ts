@@ -16,6 +16,7 @@ import type {
   Anomaly,
   AuthResponse,
   Bill,
+  BillMatch,
   BillRequest,
   Budget,
   BudgetRequest,
@@ -1090,7 +1091,7 @@ function billStatus(b: StoredBill): Bill['status'] {
   return b.dueDate < today() ? 'OVERDUE' : 'PENDING'
 }
 function toBill(b: StoredBill): Bill {
-  const { accountId, categoryId, ...rest } = b
+  const { accountId, categoryId, transactionLinked: _, ...rest } = b
   const account = db.accounts.find((a) => a.id === accountId)
   const category = db.categories.find((c) => c.id === categoryId)
   return compact({
@@ -1185,14 +1186,43 @@ route('delete', '/bills/:id', ({ match }) => {
   db.bills.splice(db.bills.indexOf(findBill(match[1])), 1)
   return undefined
 })
+/** No modo demonstração, só as de mesmo valor. */
+function billMatches(b: StoredBill): Array<BillMatch> {
+  const near = (date: string) =>
+    (Date.parse(date) - Date.parse(b.dueDate)) / 86_400_000
+  return db.transactions
+    .filter(
+      (t) =>
+        t.type === b.type &&
+        t.amount === b.amount &&
+        t.date <= today() &&
+        near(t.date) >= -10 &&
+        near(t.date) <= 20 &&
+        !db.bills.some((x) => x.transactionId === t.id),
+    )
+    .slice(0, 3)
+    .map((t) => ({
+      id: t.id,
+      description: t.description,
+      amount: t.amount,
+      date: t.date,
+      account: { id: t.accountId, name: findAccount(t.accountId).name },
+      likely: t.description.toLowerCase() === b.description.toLowerCase(),
+    }))
+}
+route('get', '/bills/:id/matches', ({ match }) => {
+  const b = findBill(match[1])
+  return b.paidAt ? [] : billMatches(b)
+})
 route('post', '/bills/:id/pay', ({ match, body }) => {
   const b = findBill(match[1])
   if (b.paidAt) throw new HttpError(422, 'Esta conta já foi paga.')
   const req = body as Partial<PayBillRequest>
   if (!req.accountId) validate({ accountId: 'não deve ser nulo' })
   findAccount(req.accountId!)
-  const date = req.date ?? today()
-  const t: StoredTransaction = {
+  const existing = db.transactions.find((x) => x.id === req.transactionId)
+  const date = existing?.date ?? req.date ?? today()
+  const t: StoredTransaction = existing ?? {
     ...storeFields({
       type: b.type,
       amount: Number(req.amount ?? b.amount),
@@ -1206,11 +1236,12 @@ route('post', '/bills/:id/pay', ({ match, body }) => {
     id: uuid(),
     createdAt: new Date().toISOString(),
   }
-  db.transactions.push(t)
+  if (!existing) db.transactions.push(t)
   Object.assign(b, {
     paidAt: date,
     transactionId: t.id,
-    accountId: req.accountId,
+    transactionLinked: !!existing,
+    accountId: t.accountId,
   })
   if (b.monthly) {
     const due = addMonths(b.dueDate, 1)
@@ -1225,6 +1256,7 @@ route('post', '/bills/:id/pay', ({ match, body }) => {
         dueDate: due,
         paidAt: undefined,
         transactionId: undefined,
+        transactionLinked: undefined,
       })
   }
   return toBill(b)
@@ -1232,8 +1264,10 @@ route('post', '/bills/:id/pay', ({ match, body }) => {
 route('post', '/bills/:id/unpay', ({ match }) => {
   const b = findBill(match[1])
   if (!b.paidAt) throw new HttpError(422, 'Esta conta ainda não foi paga.')
-  db.transactions = db.transactions.filter((t) => t.id !== b.transactionId)
+  if (!b.transactionLinked)
+    db.transactions = db.transactions.filter((t) => t.id !== b.transactionId)
   delete b.paidAt
+  delete b.transactionLinked
   delete b.transactionId
   return toBill(b)
 })

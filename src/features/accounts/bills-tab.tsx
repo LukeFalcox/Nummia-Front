@@ -20,6 +20,7 @@ import {
 import type {
   Account,
   Bill,
+  BillMatch,
   BillRequest,
   Category,
   PersonParam,
@@ -681,6 +682,9 @@ function PayBillDialog({
   onPaid: () => void
 }) {
   const [accounts, setAccounts] = useState<Array<Account> | null>(null)
+  const [matches, setMatches] = useState<Array<BillMatch>>([])
+  /** Movimentação que já é este pagamento; vazio = lançar uma nova; null = falta responder. */
+  const [matchId, setMatchId] = useState<string | null>('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const income = bill?.type === 'INCOME'
@@ -689,9 +693,28 @@ function PayBillDialog({
     if (!bill) return
     setError(null)
     setAccounts(null)
-    accountApi
-      .list()
-      .then(setAccounts, (e: unknown) => setError(apiErrorMessage(e)))
+    setMatches([])
+    setMatchId('')
+    let current = true
+    Promise.all([
+      accountApi.list(),
+      // Sem a sugestão ainda dá para pagar.
+      billApi.matches(bill.id).catch(() => []),
+    ]).then(
+      ([acc, found]) => {
+        if (!current) return
+        setMatches(found)
+        // Só o valor igual pode ser coincidência: aí quem responde é a pessoa.
+        setMatchId(
+          found.length === 0 ? '' : (found.find((m) => m.likely)?.id ?? null),
+        )
+        setAccounts(acc)
+      },
+      (e: unknown) => current && setError(apiErrorMessage(e)),
+    )
+    return () => {
+      current = false
+    }
   }, [bill])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -699,14 +722,20 @@ function PayBillDialog({
     if (!bill) return
     const form = new FormData(event.currentTarget)
     const amount = parseAmount(form.get('amount'))
+    const match = matches.find((m) => m.id === matchId)
     setSubmitting(true)
     setError(null)
     try {
-      await billApi.pay(bill.id, {
-        accountId: String(form.get('accountId')),
-        date: String(form.get('date')),
-        amount: amount > 0 ? amount : undefined,
-      })
+      await billApi.pay(
+        bill.id,
+        match
+          ? { accountId: match.account.id, transactionId: match.id }
+          : {
+              accountId: String(form.get('accountId')),
+              date: String(form.get('date')),
+              amount: amount > 0 ? amount : undefined,
+            },
+      )
       onOpenChange(false)
       onPaid()
     } catch (err) {
@@ -725,49 +754,94 @@ function PayBillDialog({
           </DialogTitle>
           <DialogDescription>
             Vence em{' '}
-            {bill ? formatDate(bill.dueDate, { dateStyle: 'short' }) : ''}. O
-            valor entra nas suas movimentações
-            {bill?.monthly ? ' e a do próximo mês já fica agendada' : ''}.
+            {bill ? formatDate(bill.dueDate, { dateStyle: 'short' }) : ''}.{' '}
+            {matchId
+              ? 'O valor já está nas suas movimentações e não conta de novo.'
+              : matchId === '' && 'O valor entra nas suas movimentações.'}
+            {bill?.monthly && ' A do próximo mês já fica agendada.'}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
-          <Field
-            label={income ? 'Receber em' : 'Pagar com'}
-            htmlFor="pay-account"
-          >
-            <NativeSelect
-              id="pay-account"
-              name="accountId"
-              required
-              key={`pay-${accounts?.length ?? 0}`}
-              defaultValue={bill?.account?.id}
-            >
-              {(accounts ?? []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
+          {matches.length > 0 && (
+            <fieldset className="grid gap-3">
+              <legend className="mb-3 text-sm font-medium">
+                {income
+                  ? 'Este recebimento já está lançado?'
+                  : 'Este pagamento já está lançado?'}
+              </legend>
+              {matches.map((m) => (
+                <label key={m.id} className="flex items-start gap-2.5 text-sm">
+                  <input
+                    type="radio"
+                    name="match"
+                    className="mt-0.5 size-4 shrink-0 accent-primary"
+                    checked={matchId === m.id}
+                    onChange={() => setMatchId(m.id)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block wrap-anywhere">{m.description}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDate(m.date)} · {m.account.name}
+                    </span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {formatCurrency(m.amount)}
+                  </span>
+                </label>
               ))}
-            </NativeSelect>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Valor pago (R$)" htmlFor="pay-amount">
-              <Input
-                id="pay-amount"
-                name="amount"
-                inputMode="decimal"
-                defaultValue={amountToInput(bill?.amount)}
-              />
-            </Field>
-            <Field label="Data" htmlFor="pay-date">
-              <Input
-                id="pay-date"
-                name="date"
-                type="date"
-                required
-                defaultValue={todayISO()}
-              />
-            </Field>
-          </div>
+              <label className="flex items-start gap-2.5 text-sm">
+                <input
+                  type="radio"
+                  name="match"
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  checked={matchId === ''}
+                  onChange={() => setMatchId('')}
+                />
+                Não, lançar agora
+              </label>
+            </fieldset>
+          )}
+          {matchId === '' && (
+            <>
+              <Field
+                label={income ? 'Receber em' : 'Pagar com'}
+                htmlFor="pay-account"
+              >
+                <NativeSelect
+                  id="pay-account"
+                  name="accountId"
+                  required
+                  key={`pay-${accounts?.length ?? 0}`}
+                  defaultValue={bill?.account?.id}
+                >
+                  {(accounts ?? []).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Valor pago (R$)" htmlFor="pay-amount">
+                  <Input
+                    id="pay-amount"
+                    name="amount"
+                    inputMode="decimal"
+                    defaultValue={amountToInput(bill?.amount)}
+                  />
+                </Field>
+                <Field label="Data" htmlFor="pay-date">
+                  <Input
+                    id="pay-date"
+                    name="date"
+                    type="date"
+                    required
+                    defaultValue={todayISO()}
+                  />
+                </Field>
+              </div>
+            </>
+          )}
           {accounts?.length === 0 && (
             <FormError message="Cadastre uma conta em “Contas e cartões” primeiro." />
           )}
@@ -780,7 +854,10 @@ function PayBillDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={submitting || !accounts?.length}>
+            <Button
+              type="submit"
+              disabled={submitting || !accounts?.length || matchId === null}
+            >
               {submitting
                 ? 'Salvando…'
                 : income
