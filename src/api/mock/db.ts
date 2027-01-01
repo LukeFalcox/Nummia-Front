@@ -9,6 +9,7 @@ import type {
   AssistantMessage,
   Category,
   Contribution,
+  ContributionPlan,
   Investment,
   Notification,
   OpenFinanceConnection,
@@ -482,6 +483,7 @@ function seed() {
     transactions,
     budgets,
     goals,
+    contributionPlans: [] as Array<ContributionPlan>,
     notifications,
     messages: [] as Array<AssistantMessage>,
   }

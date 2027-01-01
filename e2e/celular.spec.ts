@@ -13,6 +13,7 @@ const PAGES = [
   '/contas?aba=a-pagar',
   '/categorias',
   '/metas',
+  '/metas?aba=diario',
   '/investimentos',
   '/investimentos?aba=noticias',
   '/planos',

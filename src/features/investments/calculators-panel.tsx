@@ -325,7 +325,7 @@ const pointLabel = (month: number) =>
 const tableAmount = (value: number) =>
   value >= 10_000_000 ? formatCompactCurrency(value) : formatCurrency(value)
 
-function Evolution({
+export function Evolution({
   title,
   points,
   note,

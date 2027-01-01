@@ -497,6 +497,27 @@ export interface Goal {
   passiveIncome?: number
 }
 
+/** Um investimento do plano do mês, com a taxa que a própria pessoa espera. */
+export interface ContributionPlanItem {
+  name: string
+  amount: number
+  /** Rendimento esperado em % ao ano (ausente = não informado). */
+  annualRate?: number
+  /** Quanto investiu de verdade (ausente = ainda não investiu). */
+  investedAmount?: number
+}
+
+export interface ContributionPlanRequest {
+  totalAmount: number
+  note?: string
+  items: Array<ContributionPlanItem>
+}
+
+/** Um mês do diário de aportes. */
+export interface ContributionPlan extends ContributionPlanRequest {
+  month: YearMonth
+}
+
 export interface ContributionRequest {
   /** Positivo = aporte, negativo = resgate. */
   amount: number
