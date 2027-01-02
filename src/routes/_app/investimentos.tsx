@@ -80,11 +80,17 @@ import {
   rateLabel,
 } from '#/features/investments/investment-labels'
 import {
+  FII_TYPE_LABELS,
   allocation,
+  fiiType,
   investmentKind,
   kindColor,
 } from '#/features/investments/fiis'
 import type { InvestmentKind } from '#/features/investments/fiis'
+import {
+  detailedAllocation,
+  sectorLabel,
+} from '#/features/investments/subclasses'
 import { HistoryCard } from '#/features/investments/history-card'
 import { IncomeCard } from '#/features/investments/income-card'
 import { NewsTab } from '#/features/investments/news-tab'
@@ -186,20 +192,47 @@ function SummaryCards({ summary }: { summary: InvestmentSummary }) {
   return <StatPanel stats={items} />
 }
 
+/** Tons da cor da classe, do mais forte (a maior subcategoria) para o mais suave. */
+const shade = (color: string, index: number, count: number) =>
+  `color-mix(in oklab, ${color} ${Math.round(100 - (index / Math.max(count, 4)) * 70)}%, var(--card))`
+
 function AllocationCard({ investments }: { investments: Array<Investment> }) {
-  const slices = allocation(investments)
+  const slices = detailedAllocation(investments)
   const total = slices.reduce((sum, s) => sum + s.balance, 0)
-  const data = slices.map((s) => ({
-    ...s,
-    percent: (s.balance / total) * 100,
-    fill: kindColor(s.kind),
-  }))
+  const data = slices.map((s) => {
+    const fill = kindColor(s.kind)
+    return {
+      ...s,
+      fill,
+      parts: s.parts.map((p, n) => ({
+        ...p,
+        fill: shade(fill, n, s.parts.length),
+      })),
+    }
+  })
+  const detailed = data.some((s) => s.parts.length > 0)
+  // O anel de fora repete a classe que não tem subcategorias, para os dois fecharem juntos.
+  const outer = data.flatMap((s) => (s.parts.length > 0 ? s.parts : [s]))
+  const share = (balance: number) => formatPercent((balance / total) * 100, 1)
+  const ring = {
+    dataKey: 'balance',
+    nameKey: 'label',
+    // O padrão leva 2 s para fechar a rosca: o número não pode esperar.
+    animationBegin: 0,
+    animationDuration: 400,
+    animationEasing: 'ease-out',
+    // Contorno da cor do fundo: separa as fatias sem tirar um anel do lugar do outro.
+    stroke: 'var(--card)',
+    strokeWidth: 2,
+  } as const
   return (
     <Card>
       <CardHeader>
         <CardTitle>Divisão da carteira</CardTitle>
         <CardDescription>
-          Quanto cada classe representa do total.
+          {detailed
+            ? 'Quanto cada classe e cada subcategoria representam do total.'
+            : 'Quanto cada classe representa do total.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -213,22 +246,27 @@ function AllocationCard({ investments }: { investments: Array<Investment> }) {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
+                    {...ring}
                     data={data}
-                    dataKey="balance"
-                    nameKey="label"
-                    innerRadius="68%"
-                    outerRadius="100%"
-                    paddingAngle={2}
-                    // O padrão leva 2 s para fechar a rosca: o número não pode esperar.
-                    animationBegin={0}
-                    animationDuration={400}
-                    animationEasing="ease-out"
-                    stroke="none"
+                    innerRadius={detailed ? '50%' : '68%'}
+                    outerRadius={detailed ? '72%' : '100%'}
                   >
                     {data.map((entry) => (
                       <Cell key={entry.kind} fill={entry.fill} />
                     ))}
                   </Pie>
+                  {detailed && (
+                    <Pie
+                      {...ring}
+                      data={outer}
+                      innerRadius="75%"
+                      outerRadius="100%"
+                    >
+                      {outer.map((entry, n) => (
+                        <Cell key={n} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                  )}
                   <Tooltip
                     contentStyle={{
                       background: 'var(--popover)',
@@ -242,17 +280,28 @@ function AllocationCard({ investments }: { investments: Array<Investment> }) {
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <ul className="w-full space-y-2 text-sm">
+            <ul className="w-full min-w-0 space-y-3 text-sm">
               {data.map((item) => (
-                <li key={item.kind} className="flex items-center gap-2">
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: item.fill }}
+                <li key={item.kind} className="space-y-1.5">
+                  <AllocationRow
+                    label={item.label}
+                    value={share(item.balance)}
+                    color={item.fill}
                   />
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  <span className="text-muted-foreground tabular-nums">
-                    {formatPercent(item.percent, 1)}
-                  </span>
+                  {item.parts.length > 0 && (
+                    <ul className="space-y-1 pl-4.5">
+                      {item.parts.map((part) => (
+                        <li key={part.label}>
+                          <AllocationRow
+                            small
+                            label={part.label}
+                            value={share(part.balance)}
+                            color={part.fill}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>
@@ -260,6 +309,34 @@ function AllocationCard({ investments }: { investments: Array<Investment> }) {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function AllocationRow({
+  label,
+  value,
+  color,
+  small,
+}: {
+  label: string
+  value: string
+  color: string
+  small?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        'flex items-baseline gap-2',
+        small && 'text-[0.8125rem] text-muted-foreground',
+      )}
+    >
+      <span
+        className={cn('shrink-0 rounded-full', small ? 'size-2' : 'size-2.5')}
+        style={{ backgroundColor: color }}
+      />
+      <span className="min-w-0 flex-1">{label}</span>
+      <span className="text-muted-foreground tabular-nums">{value}</span>
+    </div>
   )
 }
 
@@ -461,8 +538,12 @@ function InvestmentRow({
   onEdit: () => void
   onRemove: () => void
 }) {
+  const fii = fiiType(i)
   const details = [
-    investmentSubtypeLabel(i.subtype) ?? investmentTypeLabel(i.type),
+    fii
+      ? FII_TYPE_LABELS[fii].one
+      : (investmentSubtypeLabel(i.subtype) ?? investmentTypeLabel(i.type)),
+    sectorLabel(i.sector),
     i.institution,
     rateLabel(i.annualRate, i.rateType),
     i.dueDate &&
