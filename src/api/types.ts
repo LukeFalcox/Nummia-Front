@@ -870,6 +870,10 @@ export interface Investment extends InvestmentRequest {
   profit?: number
   balance: number
   updatedAt: string
+  /** Setor da empresa, como ela informa à CVM (só em ações). */
+  sector?: string
+  /** O que o fundo imobiliário tem na carteira, pelo informe da CVM. */
+  fundType?: 'BRICK' | 'PAPER' | 'FUNDS' | 'HYBRID'
 }
 
 export interface InvestmentTypeShare {

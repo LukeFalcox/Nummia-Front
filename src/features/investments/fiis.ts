@@ -24,6 +24,13 @@ const typeByTicker = new Map<string, FiiType>(
   ),
 )
 
+const TYPE_FROM_API: Record<NonNullable<Investment['fundType']>, FiiType> = {
+  BRICK: 'brick',
+  PAPER: 'paper',
+  FUNDS: 'funds',
+  HYBRID: 'hybrid',
+}
+
 /** Units (pacotes de ações) também terminam em 11, como as cotas de FII. */
 const UNITS = 'ALUP BPAC ENGI IGTI KLBN PPLA RNEW SANB SAPR TAEE'.split(' ')
 
@@ -46,7 +53,9 @@ export function fiiType(i: Investment): FiiType | undefined {
     i.subtype === 'REAL_ESTATE_FUND' ||
     /\bfiis?\b|\bimob/.test(name) ||
     (i.type === 'EQUITY' && !!ticker && !UNITS.includes(ticker))
-  return isFii ? 'unknown' : undefined
+  if (!isFii) return undefined
+  // Fundos que trocaram de código ou são novos não estão na lista: vale o informe que a API leu.
+  return i.fundType ? TYPE_FROM_API[i.fundType] : 'unknown'
 }
 
 /** Classe como a pessoa vê: os FIIs ficam fora das ações e dos fundos. */
