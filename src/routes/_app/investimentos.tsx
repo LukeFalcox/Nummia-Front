@@ -71,6 +71,7 @@ import {
 import { Input } from '#/components/ui/input'
 import { NativeSelect } from '#/components/ui/native-select'
 import { Skeleton } from '#/components/ui/skeleton'
+import { Switch } from '#/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import {
   INVESTMENT_TYPES,
@@ -196,8 +197,30 @@ function SummaryCards({ summary }: { summary: InvestmentSummary }) {
 const shade = (color: string, index: number, count: number) =>
   `color-mix(in oklab, ${color} ${Math.round(100 - (index / Math.max(count, 4)) * 70)}%, var(--card))`
 
+const DETAILS_KEY = 'nummia.allocation.details'
+
+/** O detalhamento começa desligado; a escolha fica só no aparelho. */
+function loadDetails() {
+  try {
+    return localStorage.getItem(DETAILS_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function saveDetails(on: boolean) {
+  try {
+    localStorage.setItem(DETAILS_KEY, String(on))
+  } catch {
+    // sem localStorage: vale só até sair da tela
+  }
+}
+
 function AllocationCard({ investments }: { investments: Array<Investment> }) {
-  const slices = detailedAllocation(investments)
+  const [details, setDetails] = useState(loadDetails)
+  const all = detailedAllocation(investments)
+  const canDetail = all.some((s) => s.parts.length > 0)
+  const slices = details ? all : all.map((s) => ({ ...s, parts: [] }))
   const total = slices.reduce((sum, s) => sum + s.balance, 0)
   const data = slices.map((s) => {
     const fill = kindColor(s.kind)
@@ -210,7 +233,7 @@ function AllocationCard({ investments }: { investments: Array<Investment> }) {
       })),
     }
   })
-  const detailed = data.some((s) => s.parts.length > 0)
+  const detailed = details && canDetail
   // O anel de fora repete a classe que não tem subcategorias, para os dois fecharem juntos.
   const outer = data.flatMap((s) => (s.parts.length > 0 ? s.parts : [s]))
   const share = (balance: number) => formatPercent((balance / total) * 100, 1)
@@ -234,6 +257,20 @@ function AllocationCard({ investments }: { investments: Array<Investment> }) {
             ? 'Quanto cada classe e cada subcategoria representam do total.'
             : 'Quanto cada classe representa do total.'}
         </CardDescription>
+        {canDetail && (
+          <CardAction>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+              Detalhar
+              <Switch
+                checked={details}
+                onCheckedChange={(on) => {
+                  setDetails(on)
+                  saveDetails(on)
+                }}
+              />
+            </label>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent>
         {data.length === 0 ? (

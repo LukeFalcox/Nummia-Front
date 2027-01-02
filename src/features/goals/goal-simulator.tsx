@@ -28,22 +28,13 @@ import {
   formatPercent,
   parseAmount,
   parseISODate,
-  todayISO,
   toYearMonth,
 } from '#/lib/utils'
 
 /** Usado enquanto a carteira ainda não tem proventos importados. */
 const EXAMPLE_RATE = 0.5
 
-function Result({
-  label,
-  months,
-  birth,
-}: {
-  label: string
-  months?: number
-  birth?: Date
-}) {
+function Result({ label, months }: { label: string; months?: number }) {
   const today = new Date()
   const date = new Date(
     today.getFullYear(),
@@ -51,7 +42,6 @@ function Result({
     // Dia 28 existe em todo mês: sem ele, 31 de janeiro mais um mês viraria março.
     Math.min(today.getDate(), 28),
   )
-  const age = birth && Math.floor(monthsBetween(birth, date) / 12)
   return (
     <div className="rounded-lg border p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
@@ -60,21 +50,16 @@ function Result({
           ? 'Não chega em 60 anos'
           : months === 0
             ? 'Já chegou'
-            : age !== undefined
-              ? `Aos ${age} anos`
-              : formatMonth(toYearMonth(date))}
+            : formatMonth(toYearMonth(date))}
       </p>
       {months !== undefined && months > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {age !== undefined && `${formatMonth(toYearMonth(date))} · `}
-          {duration(months)}
-        </p>
+        <p className="text-xs text-muted-foreground">{duration(months)}</p>
       )}
     </div>
   )
 }
 
-/** Com que idade a meta ligada aos investimentos se cumpre, reinvestindo os proventos. */
+/** Quando a meta ligada aos investimentos se cumpre, reinvestindo os proventos. */
 function Simulator({ goal }: { goal: Goal }) {
   const [saved, setSaved] = useState(() => loadPlan(goal.id))
   const currentRate = portfolioRate(goal.passiveIncome, goal.currentAmount)
@@ -91,10 +76,6 @@ function Simulator({ goal }: { goal: Goal }) {
   const monthly = parseAmount(saved.monthly)
   const typedRate = parseAmount(rateText)
   const rate = typedRate >= 0 && typedRate <= MAX_RATE ? typedRate : undefined
-  const birth =
-    saved.birth && saved.birth < todayISO() && saved.birth > '1900'
-      ? parseISODate(saved.birth)
-      : undefined
   const income = goal.passiveIncomeTarget
   const incomeBalance =
     income && rate !== undefined ? balanceForIncome(income, rate) : undefined
@@ -116,22 +97,8 @@ function Simulator({ goal }: { goal: Goal }) {
           />
         </Field>
         <Field
-          label="Data de nascimento (opcional)"
-          htmlFor="sim-birth"
-          hint="Para mostrar a idade. Fica só neste aparelho."
-        >
-          <Input
-            id="sim-birth"
-            type="date"
-            max={todayISO()}
-            value={saved.birth ?? ''}
-            onChange={(e) => save({ birth: e.target.value })}
-          />
-        </Field>
-        <Field
           label="Proventos por mês (%)"
           htmlFor="sim-rate"
-          className="sm:col-span-2"
           error={
             rate === undefined
               ? `Informe um valor entre 0 e ${MAX_RATE}.`
@@ -166,7 +133,6 @@ function Simulator({ goal }: { goal: Goal }) {
               rate,
               goal.targetAmount,
             )}
-            birth={birth}
           />
           {income && incomeBalance !== undefined && (
             <Result
@@ -177,7 +143,6 @@ function Simulator({ goal }: { goal: Goal }) {
                 rate,
                 incomeBalance,
               )}
-              birth={birth}
             />
           )}
         </div>

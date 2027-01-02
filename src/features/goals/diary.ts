@@ -143,6 +143,39 @@ export function estimatePoints(
   return months.map((m) => estimate(items, m, repeat))
 }
 
+/**
+ * Quanto os aportes do plano somam à meta depois de `months` meses. Com `alreadyIn`, o que foi
+ * marcado como investido já está no valor da meta: dele, só o rendimento é novo.
+ */
+export function goalGain(
+  plan: ContributionPlanRequest,
+  months: number,
+  repeat: boolean,
+  alreadyIn: boolean,
+) {
+  const counted = alreadyIn ? allocated(plan) - pending(plan) : 0
+  return estimate(plan.items, months, repeat).balance - counted
+}
+
+const GOAL_KEY = 'nummia.diary.goal'
+
+/** A meta escolhida embaixo do gráfico. Fica só no aparelho. */
+export function loadDiaryGoal() {
+  try {
+    return localStorage.getItem(GOAL_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function saveDiaryGoal(goalId: string) {
+  try {
+    localStorage.setItem(GOAL_KEY, goalId)
+  } catch {
+    // sem localStorage: vale só até sair da tela
+  }
+}
+
 export type Drafts = Record<string, Draft | undefined>
 export const toDrafts = (plans: Array<ContributionPlan>): Drafts =>
   Object.fromEntries(plans.map((p) => [p.month, toDraft(p)]))

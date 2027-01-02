@@ -86,7 +86,6 @@ export interface PortfolioReport {
   goals: Array<GoalReport>
   /** Aporte por mês informado. Ausente = sem novos aportes. */
   monthly?: number
-  birth?: string
   /** Ausente quando não há taxa, proventos nem aporte: a linha seria reta. */
   projection?: {
     months: number
@@ -273,7 +272,7 @@ function goalReport(
 export function buildPortfolioReport(
   { investments, summary, income }: PortfolioData,
   goals: Array<Goal>,
-  { monthly, birth }: { monthly?: number; birth?: string } = {},
+  { monthly }: { monthly?: number } = {},
   now = new Date(),
 ): PortfolioReport {
   const today = toISODate(now)
@@ -323,7 +322,6 @@ export function buildPortfolioReport(
     },
     goals: linked,
     monthly,
-    birth,
     projection:
       total > 0 && (rate > 0 || monthly)
         ? {

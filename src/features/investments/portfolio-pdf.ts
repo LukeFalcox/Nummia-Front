@@ -1,5 +1,5 @@
 import type { Investment, InvestmentType } from '#/api/types'
-import { duration, monthsBetween } from '#/features/goals/simulate'
+import { duration } from '#/features/goals/simulate'
 import { MARKET } from '#/features/investments/calculators'
 import {
   investmentSubtypeLabel,
@@ -34,7 +34,6 @@ import {
   formatDate,
   formatMonth,
   formatPercent,
-  parseISODate,
   shiftYearMonth,
 } from '#/lib/utils'
 
@@ -234,18 +233,10 @@ function drawAllocation(doc: ReportDocument, report: PortfolioReport) {
   doc.y += size
 }
 
-/** "em abril de 2032 (5 anos e 4 meses), aos 25 anos" */
+/** "em abril de 2032 (5 anos e 4 meses)" */
 function arrival(months: number, report: PortfolioReport) {
   const month = shiftYearMonth(report.today.slice(0, 7), months)
-  const age = report.birth
-    ? Math.floor(
-        monthsBetween(
-          parseISODate(report.birth),
-          parseISODate(`${month}-${report.today.slice(8)}`),
-        ) / 12,
-      )
-    : undefined
-  return `em ${formatMonth(month)} (${duration(months)})${age !== undefined ? `, aos ${age} anos` : ''}`
+  return `em ${formatMonth(month)} (${duration(months)})`
 }
 
 const targetText = (t: GoalTarget) =>

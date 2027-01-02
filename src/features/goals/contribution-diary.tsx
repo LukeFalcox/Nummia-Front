@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Plus, Repeat, X } from 'lucide-react'
 import { goalApi } from '#/api/api'
 import type { ContributionPlanRequest, Goal } from '#/api/types'
@@ -9,6 +10,7 @@ import { MonthPicker } from '#/components/month-picker'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
+import { NativeSelect } from '#/components/ui/native-select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
@@ -16,17 +18,20 @@ import {
   MAX_ITEMS,
   allocated,
   estimatePoints,
+  goalGain,
   invested,
-  pending,
+  loadDiaryGoal,
   planned,
   readAmount,
   readDraft,
   readRate,
   repeatDraft,
+  saveDiaryGoal,
   toDrafts,
   toField,
 } from '#/features/goals/diary'
 import type { Draft, DraftItem, Drafts } from '#/features/goals/diary'
+import { duration } from '#/features/goals/simulate'
 import { loadDiary, useDiarySave } from '#/features/goals/use-diary-save'
 import type { SaveStatus } from '#/features/goals/use-diary-save'
 import { MARKET } from '#/features/investments/calculators'
@@ -338,28 +343,118 @@ function MonthPlan({
   )
 }
 
-/** Quanto falta investir neste mês aproxima da meta que segue a carteira. */
-function GoalStep({ goal, amount }: { goal: Goal; amount: number }) {
-  const now = Math.min(100, (goal.currentAmount / goal.targetAmount) * 100)
-  const after = Math.min(
-    100,
-    ((goal.currentAmount + amount) / goal.targetAmount) * 100,
-  )
+/** A meta escolhida e até onde os aportes do plano a levariam. Nada aqui muda a meta. */
+function GoalOutlook({
+  goals,
+  plan,
+  years,
+  repeat,
+}: {
+  goals: Array<Goal>
+  plan?: ContributionPlanRequest
+  years: number
+  repeat: boolean
+}) {
+  const [goalId, setGoalId] = useState(loadDiaryGoal)
+  const goal =
+    goals.find((g) => g.id === goalId) ??
+    goals.find((g) => g.linkedToInvestments) ??
+    goals.at(0)
+  if (!goal)
+    return (
+      <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+        <Link to="/metas" className="font-medium text-primary underline">
+          Crie uma meta
+        </Link>{' '}
+        para ver aqui o quanto estes aportes aproximam você dela.
+      </p>
+    )
+
+  const { currentAmount: current, targetAmount: target } = goal
+  const at = (months: number) =>
+    current +
+    (plan ? goalGain(plan, months, repeat, !!goal.linkedToInvestments) : 0)
+  const months = years * 12
+  const expected = at(months)
+  const percent = (value: number) => Math.min(100, (value / target) * 100)
+  const now = percent(current)
+  const after = percent(expected)
+  // O mês em que a meta se cumpre, se for dentro do prazo escolhido.
+  const arrival =
+    current < target && expected >= target
+      ? Array.from({ length: months }, (_, i) => i + 1).find(
+          (m) => at(m) >= target,
+        )
+      : undefined
+  const rows = [
+    { label: 'Hoje', value: current, share: now, color: 'bg-chart-2' },
+    {
+      label: `Em ${years === 1 ? '1 ano' : `${years} anos`}`,
+      value: expected,
+      share: after,
+      color: 'bg-primary',
+    },
+  ]
+
   return (
-    <div className="grid gap-2 rounded-lg bg-muted p-3 text-sm">
-      <p className="truncate font-medium">{goal.name}</p>
+    <div className="grid grid-cols-1 gap-3 rounded-lg bg-muted p-3 text-sm">
+      <Field label="Meta para atingir" htmlFor="diary-goal">
+        <NativeSelect
+          id="diary-goal"
+          value={goal.id}
+          onChange={(e) => {
+            setGoalId(e.target.value)
+            saveDiaryGoal(e.target.value)
+          }}
+        >
+          {goals.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
       <div
-        className="flex h-2.5 overflow-hidden rounded-full bg-border"
+        className="flex h-3 overflow-hidden rounded-full bg-border"
         aria-hidden
       >
-        <div className="bg-muted-foreground" style={{ width: `${now}%` }} />
-        <div className="bg-primary" style={{ width: `${after - now}%` }} />
+        <div className={rows[0].color} style={{ width: `${now}%` }} />
+        <div
+          className={cn(
+            rows[1].color,
+            'transition-[width] duration-300 ease-ui motion-reduce:transition-none',
+          )}
+          style={{ width: `${Math.max(0, after - now)}%` }}
+        />
       </div>
-      <p className="text-muted-foreground">
-        Investindo o que falta deste mês, você sai de{' '}
-        {formatCurrency(goal.currentAmount)} para{' '}
-        {formatCurrency(goal.currentAmount + amount)}, de uma meta de{' '}
-        {formatCurrency(goal.targetAmount)}.
+      <dl className="grid gap-1 tabular-nums" aria-live="polite">
+        {rows.map((r) => (
+          <div
+            key={r.label}
+            className="flex flex-wrap items-center justify-between gap-x-3"
+          >
+            <dt className="flex items-center gap-2 text-muted-foreground">
+              <span className={cn('size-2.5 rounded-[3px]', r.color)} />
+              {r.label}
+            </dt>
+            <dd className="ml-auto font-medium">
+              {formatCurrency(r.value)} ({formatPercent(r.share, 1)})
+            </dd>
+          </div>
+        ))}
+        <div className="flex flex-wrap justify-between gap-x-3">
+          <dt className="pl-4.5 text-muted-foreground">Meta</dt>
+          <dd className="ml-auto font-medium">{formatCurrency(target)}</dd>
+        </div>
+      </dl>
+      {arrival !== undefined && (
+        <p className="font-medium text-income">
+          Nesse ritmo, você chega à meta em {duration(arrival)}.
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        É só uma expectativa: o valor da sua meta não muda. Supõe que todo o
+        plano vá para ela e não conta o rendimento do que você já tem.
       </p>
     </div>
   )
@@ -368,11 +463,12 @@ function GoalStep({ goal, amount }: { goal: Goal; amount: number }) {
 function Estimate({
   month,
   plan,
-  goal,
+  goals,
 }: {
   month: string
   plan?: ContributionPlanRequest
-  goal?: Goal
+  /** Ausente se as metas não carregaram ou o mês já passou. */
+  goals?: Array<Goal>
 }) {
   const [repeat, setRepeat] = useState(false)
   const [years, setYears] = useState(5)
@@ -381,7 +477,6 @@ function Estimate({
   const end = points[points.length - 1]
   const term = years === 1 ? '1 ano' : `${years} anos`
   const withoutRate = items.filter((i) => i.annualRate === undefined).length
-  const left = plan ? pending(plan) : 0
 
   return (
     <Card className="self-start">
@@ -441,7 +536,14 @@ function Estimate({
             )}
           </>
         )}
-        {goal && left > 0 && <GoalStep goal={goal} amount={left} />}
+        {goals && (
+          <GoalOutlook
+            goals={goals}
+            plan={plan}
+            years={years}
+            repeat={repeat}
+          />
+        )}
         <p className="text-xs text-muted-foreground">
           É uma estimativa, antes do imposto, com a taxa que você colocou em
           cada investimento. FIIs, ações e cripto não têm rendimento garantido e
@@ -538,7 +640,7 @@ export function ContributionDiary() {
   const { data, error, reload } = useAsync(loadDiary)
   // A meta é um extra: se não carregar, o diário funciona sem ela.
   const { data: goals } = useAsync(() =>
-    goalApi.list('ACTIVE').catch((): Array<Goal> => []),
+    goalApi.list('ACTIVE').catch(() => undefined),
   )
   const saving = useDiarySave()
 
@@ -615,11 +717,7 @@ export function ContributionDiary() {
         <Estimate
           month={month}
           plan={plan}
-          goal={
-            month === currentMonth
-              ? goals?.find((g) => g.linkedToInvestments)
-              : undefined
-          }
+          goals={month >= currentMonth ? goals : undefined}
         />
       </div>
       <YearCard month={month} drafts={drafts} onSelect={setMonth} />
