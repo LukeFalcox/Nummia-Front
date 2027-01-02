@@ -570,6 +570,10 @@ export interface FinancialSummary {
   /** Fora das receitas e despesas do mês: dinheiro próprio e, em ownMoneyIn, receita de investimentos. */
   ownMoneyOut?: number
   ownMoneyIn?: number
+  /** As duas partes de totalBalance. */
+  accountsBalance?: number
+  /** Negativo = a pagar. Sem valor = não há cartão. */
+  cardsBalance?: number | null
 }
 
 export interface MonthlyTotal {
@@ -1061,6 +1065,8 @@ export interface BankFeed {
     newType: AccountType
     startDate: ISODate
   }
+  /** O extrato também está nesta outra conta: tudo conta em dobro. */
+  duplicate?: { accountId: UUID; accountName: string }
 }
 
 export interface BankFeedChoice {

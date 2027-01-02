@@ -38,12 +38,14 @@ import { GettingStarted } from '#/features/onboarding/getting-started'
 import { OwnMoneyCard } from '#/features/own-money/own-money-card'
 import { PushInvite } from '#/features/push/push-card'
 import { UsageSurveyDialog } from '#/features/survey/usage-survey-dialog'
+import type { FinancialSummary } from '#/api/types'
 import { useAsync } from '#/hooks/use-async'
 import { prefetch } from '#/lib/query-cache'
 import {
   cn,
   formatCurrency,
   formatDate,
+  formatMonth,
   formatPercent,
   toYearMonth,
 } from '#/lib/utils'
@@ -93,6 +95,18 @@ function DashboardSkeleton() {
       </div>
     </div>
   )
+}
+
+/** De onde vem o saldo: "R$ 900,00 nas contas menos R$ 300,00 no cartão". */
+function balanceHint(s: FinancialSummary) {
+  if (s.accountsBalance === undefined)
+    return 'Suas contas menos as faturas dos cartões'
+  if (s.cardsBalance === undefined || s.cardsBalance === null)
+    return 'Soma das suas contas, sem investimentos'
+  const inAccounts = `${formatCurrency(s.accountsBalance)} nas contas`
+  return s.cardsBalance > 0
+    ? `${inAccounts} mais ${formatCurrency(s.cardsBalance)} de crédito no cartão`
+    : `${inAccounts} menos ${formatCurrency(Math.abs(s.cardsBalance))} no cartão`
 }
 
 function DashboardPage() {
@@ -174,7 +188,7 @@ function DashboardPage() {
             featured={{
               label: 'Saldo disponível',
               value: formatCurrency(summary.totalBalance),
-              hint: 'Suas contas menos as faturas dos cartões',
+              hint: balanceHint(summary),
             }}
             stats={[
               {
@@ -246,15 +260,17 @@ function DashboardPage() {
                 <CardTitle>Últimas movimentações</CardTitle>
                 <CardAction className="-my-2 -mr-3">
                   <Button variant="ghost" size="sm" asChild>
-                    <Link to="/movimentacoes">Ver todas</Link>
+                    <Link to="/movimentacoes" search={{ mes: month }}>
+                      Ver todas
+                    </Link>
                   </Button>
                 </CardAction>
               </CardHeader>
               <CardContent>
                 {data.dashboard.recentTransactions.length === 0 ? (
                   <EmptyState
-                    title="Nenhuma movimentação ainda"
-                    description="Registre um gasto ou uma receita para começar."
+                    title={`Nada em ${formatMonth(month)} ainda`}
+                    description="Registre um gasto ou uma receita, ou escolha outro mês no alto da tela."
                   />
                 ) : (
                   <ul className="divide-y">

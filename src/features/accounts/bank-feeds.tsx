@@ -343,12 +343,12 @@ export function BankFeedsCard({
     onChanged()
   }
 
-  async function syncNow() {
+  async function run(action: () => Promise<string>) {
     setBusy(true)
     setMessage(null)
     setError(null)
     try {
-      changed(syncSummary(await bankFeedApi.sync()))
+      changed(await action())
     } catch (err) {
       setError(apiErrorMessage(err))
     } finally {
@@ -373,7 +373,9 @@ export function BankFeedsCard({
               size="sm"
               variant="outline"
               disabled={busy}
-              onClick={() => void syncNow()}
+              onClick={() =>
+                void run(async () => syncSummary(await bankFeedApi.sync()))
+              }
             >
               <RefreshCw className={busy ? 'animate-spin' : undefined} />
               {busy ? 'Atualizando…' : 'Atualizar'}
@@ -382,6 +384,37 @@ export function BankFeedsCard({
         )}
       </CardHeader>
       <CardContent className="space-y-3">
+        {on.map(
+          (f) =>
+            f.duplicate && (
+              <div
+                key={f.id}
+                className="grid gap-3 rounded-lg bg-destructive/10 p-4 text-sm"
+              >
+                <p className="break-words">
+                  <strong className="font-medium">
+                    {feedLabel(f)} está contando em dobro.
+                  </strong>{' '}
+                  Os mesmos lançamentos estão em {f.accountName} e em{' '}
+                  {f.duplicate.accountName}. Juntar deixa tudo em{' '}
+                  {f.duplicate.accountName} e apaga só a cópia que o extrato
+                  automático criou.
+                </p>
+                <Button
+                  className="justify-self-start"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await bankFeedApi.merge(f.id)
+                      return `Pronto: o extrato agora está só em ${f.duplicate?.accountName}.`
+                    })
+                  }
+                >
+                  {busy ? 'Juntando…' : 'Juntar e tirar o que está em dobro'}
+                </Button>
+              </div>
+            ),
+        )}
         {on.length > 0 && (
           <ul className="divide-y">
             {on.map((f) => {
