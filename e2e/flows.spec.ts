@@ -773,8 +773,10 @@ test('metas: acompanhar os investimentos com alvo de renda passiva', async () =>
   ).toBeVisible()
   await simulator.getByLabel(/Investir por mês/).fill('3000')
   await simulator.getByLabel(/Proventos por mês/).fill('1')
-  await simulator.getByLabel(/Data de nascimento/).fill('2000-01-10')
-  await expect(simulator.getByText(/^Aos \d+ anos$/)).toHaveCount(2)
+  await expect(simulator.getByText(/^\d+ anos( e \d+ mes(es)?)?$/)).toHaveCount(
+    2,
+  )
+  await expect(simulator.getByLabel(/nascimento/)).toHaveCount(0)
 })
 
 test('investimentos: o link do lembrete por e-mail já abre a importação', async () => {

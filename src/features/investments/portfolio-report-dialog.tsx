@@ -25,7 +25,7 @@ import {
 } from '#/features/reports/load-report-pdf'
 import { downloadFile } from '#/lib/download'
 import { reportError } from '#/lib/monitoring'
-import { formatCurrency, parseAmount, todayISO } from '#/lib/utils'
+import { formatCurrency, parseAmount } from '#/lib/utils'
 
 /** Identifica este PDF quando o download é retomado depois de recarregar a página. */
 export const PORTFOLIO_PDF = 'carteira'
@@ -122,10 +122,6 @@ function ReportForm({
       const value = parseAmount(typed)
       const report = buildPortfolioReport(data, linked, {
         monthly: value > 0 ? value : undefined,
-        birth:
-          plan.birth && plan.birth > '1900' && plan.birth < todayISO()
-            ? plan.birth
-            : undefined,
       })
       downloadFile(
         module.portfolioPdf(report, user?.name),

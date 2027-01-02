@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { estimate, readDraft } from '../src/features/goals/diary'
+import { estimate, goalGain, readDraft } from '../src/features/goals/diary'
 
 /** Diário de aportes, em Metas: as contas e a tela. */
 
@@ -120,4 +120,76 @@ test('planeja o mês, marca o que investiu, repete no seguinte e cabe no celular
     expect(wide, `em ${width}px`).toEqual([])
   }
   await expect(status).toHaveText('Salvo')
+})
+
+test('expectativa da meta: o que já foi investido não conta duas vezes', () => {
+  const plan = {
+    totalAmount: 1500,
+    items: [
+      { name: 'CDB', amount: 1000, annualRate: 10, investedAmount: 1000 },
+      { name: 'FIIs', amount: 500 },
+    ],
+  }
+  // Meta com aporte à mão: 1.100 + 500. Ligada à carteira: os 1.000 já estão nela.
+  expect(goalGain(plan, 12, false, false)).toBeCloseTo(1600, 6)
+  expect(goalGain(plan, 12, false, true)).toBeCloseTo(600, 6)
+})
+
+test('escolhe a meta embaixo do gráfico e a barra é só expectativa', async ({
+  page,
+}) => {
+  await page.goto('/cadastro')
+  await page.getByLabel('Nome').fill('Pessoa das Metas')
+  await page
+    .getByLabel('E-mail')
+    .fill(`e2e+expectativa${Date.now()}@nummia.test`)
+  await page.getByLabel('Senha', { exact: true }).fill('Senha1234')
+  await page.getByLabel('Confirmar senha').fill('Senha1234')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+
+  await page.goto('/metas?aba=diario')
+  const main = page.getByRole('main')
+  await expect(main).toContainText('Crie uma meta')
+  await page.goto('/metas')
+  for (const [name, target] of [
+    ['Viagem', '12.000'],
+    ['Reserva de Emergência com Nome Bem Comprido da Família', '999.999.999'],
+  ]) {
+    await page.getByRole('button', { name: 'Nova meta' }).first().click()
+    const form = page.getByRole('dialog')
+    await form.getByLabel('Nome da meta').fill(name)
+    await form.getByLabel('Valor alvo (R$)').fill(target)
+    await form.getByRole('button', { name: 'Criar meta' }).click()
+    await expect(form).toBeHidden()
+  }
+
+  await page.getByRole('tab', { name: 'Diário de aportes' }).click()
+  await page.getByLabel(/vou investir/).fill('1.000')
+  await page.getByRole('button', { name: 'Adicionar investimento' }).click()
+  await page.getByLabel('Investimento', { exact: true }).fill('Poupança')
+  await page.getByRole('tab', { name: '1 ano', exact: true }).click()
+  await page.getByLabel('Meta para atingir').selectOption('Viagem')
+  await expect(main).toContainText('R$ 1.000,00 (8,3%)')
+  await page.getByRole('tab', { name: 'Repetindo todo mês' }).click()
+  await expect(main).toContainText('R$ 12.000,00 (100%)')
+  await expect(main).toContainText('você chega à meta em 1 ano')
+  await expect(main.getByRole('status')).toHaveText('Salvo')
+
+  // A escolha fica guardada, e a meta de verdade continua em zero.
+  await page.getByLabel('Meta para atingir').selectOption({ index: 1 })
+  const chosen = await page.getByLabel('Meta para atingir').inputValue()
+  await page.reload()
+  await expect(page.getByLabel('Meta para atingir')).toHaveValue(chosen)
+  await page.setViewportSize({ width: 320, height: 740 })
+  const wide = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-slot="card"]')].some(
+      (e) => e.scrollWidth > e.clientWidth + 1,
+    ),
+  )
+  expect(wide).toBe(false)
+  await page.getByRole('tab', { name: 'Minhas metas' }).click()
+  await expect(main).toContainText('R$ 0,00')
+  await expect(main).not.toContainText('R$ 1.000,00')
 })

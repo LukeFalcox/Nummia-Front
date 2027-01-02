@@ -72,7 +72,6 @@ export function duration(months: number) {
 /** O que a pessoa informou nas simulações da meta. Fica só no aparelho. */
 export interface SavedPlan {
   monthly?: string
-  birth?: string
 }
 
 const storageKey = (goalId: string) => `nummia.simulator.${goalId}`
