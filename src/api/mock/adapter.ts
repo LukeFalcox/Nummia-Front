@@ -272,13 +272,23 @@ function shares(
 
 function summary(month: string): FinancialSummary {
   const { income, expense, result } = totals(month)
+  const balances = (card: boolean) =>
+    db.accounts
+      .filter(
+        (a) =>
+          !a.archived &&
+          a.type !== 'INVESTMENT' &&
+          (a.type === 'CREDIT_CARD') === card,
+      )
+      .map(balanceOf)
+  const sum = (values: Array<number>) =>
+    round2(values.reduce((s, v) => s + v, 0))
+  const cards = balances(true)
   return {
     month,
-    totalBalance: round2(
-      db.accounts
-        .filter((a) => !a.archived && a.type !== 'INVESTMENT')
-        .reduce((s, a) => s + balanceOf(a), 0),
-    ),
+    totalBalance: sum([...balances(false), ...cards]),
+    accountsBalance: sum(balances(false)),
+    cardsBalance: cards.length > 0 ? sum(cards) : null,
     income,
     expense,
     result,
@@ -1548,7 +1558,9 @@ route('get', '/dashboard', ({ params }) => {
     budgets: db.budgets.filter((b) => b.month === month).map(toBudget),
     goals: db.goals.filter((g) => g.status === 'ACTIVE').map(toGoal),
     recentTransactions: db.transactions
-      .filter((t) => t.date <= today() && isDaily(t))
+      .filter(
+        (t) => t.date.startsWith(month) && t.date <= today() && isDaily(t),
+      )
       .sort(
         (a, b) =>
           b.date.localeCompare(a.date) ||

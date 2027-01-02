@@ -52,18 +52,28 @@ import { useDebouncedValue } from '#/hooks/use-debounced-value'
 import {
   formatCurrency,
   formatDate,
+  formatMonth,
   monthRange,
   toYearMonth,
 } from '#/lib/utils'
 
 export const Route = createFileRoute('/_app/movimentacoes')({
+  /** ?mes=2026-12 abre já naquele mês. */
+  validateSearch: (search: Record<string, unknown>): { mes?: string } => ({
+    mes:
+      typeof search.mes === 'string' &&
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(search.mes)
+        ? search.mes
+        : undefined,
+  }),
   component: TransactionsPage,
 })
 
 const PAGE_SIZE = 20
 
 function TransactionsPage() {
-  const [month, setMonth] = useState(() => toYearMonth(new Date()))
+  const { mes } = Route.useSearch()
+  const [month, setMonth] = useState(() => mes ?? toYearMonth(new Date()))
   const [type, setType] = useState<TransactionType | 'ALL'>('ALL')
   const [categoryId, setCategoryId] = useState('')
   const [accountId, setAccountId] = useState('')
@@ -130,6 +140,31 @@ function TransactionsPage() {
     debouncedSearch.trim()
       ? undefined
       : `movimentacoes|${[month, type, categoryId, accountId, person, daily, page].join('|')}`,
+  )
+  // Mês vazio (comum no começo do mês): onde está o lançamento anterior mais próximo.
+  const isEmpty = list.data?.totalElements === 0
+  const previous = useAsync(
+    () =>
+      isEmpty
+        ? transactionApi
+            .list({
+              ...filters,
+              from: undefined,
+              daily: daily || undefined,
+              size: 1,
+            })
+            .then((r) => r.content.at(0)?.date.slice(0, 7) ?? null)
+        : Promise.resolve(null),
+    [
+      isEmpty,
+      month,
+      type,
+      categoryId,
+      accountId,
+      debouncedSearch,
+      person,
+      daily,
+    ],
   )
   // Quantos lançamentos do banco ficaram fora da lista, para o saldo não parecer errado.
   const everything = useAsync(
@@ -377,8 +412,26 @@ function TransactionsPage() {
         <Skeleton className="h-96 rounded-xl" />
       ) : !data || data.content.length === 0 ? (
         <EmptyState
-          title="Nenhuma movimentação encontrada"
-          description="Ajuste os filtros ou registre uma nova movimentação."
+          title={
+            previous.data
+              ? `Nada em ${formatMonth(month)} ainda`
+              : 'Nenhuma movimentação encontrada'
+          }
+          description={
+            previous.data
+              ? `Os lançamentos mais recentes são de ${formatMonth(previous.data)}.`
+              : 'Ajuste os filtros ou registre uma nova movimentação.'
+          }
+          action={
+            previous.data && (
+              <Button
+                variant="outline"
+                onClick={() => resetPage(setMonth)(previous.data!)}
+              >
+                Ver {formatMonth(previous.data)}
+              </Button>
+            )
+          }
         />
       ) : (
         <Card className="gap-0 py-2">

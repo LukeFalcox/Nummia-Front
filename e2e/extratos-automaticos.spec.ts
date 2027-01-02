@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 
 const SUGGESTION = { enable: true, startDate: '2026-01-10' }
 
-function feeds(on: boolean) {
+function feeds(on: boolean, twice = false) {
   return [
     {
       id: 'f1',
@@ -17,6 +17,9 @@ function feeds(on: boolean) {
       balance: 12345678.9,
       ...(on
         ? { accountId: 'a1', accountName: 'Conta conjunta da família inteira' }
+        : {}),
+      ...(twice
+        ? { duplicate: { accountId: 'a2', accountName: 'Conta bancária' } }
         : {}),
       suggestion: { ...SUGGESTION, newName: 'Banco', newType: 'CHECKING' },
     },
@@ -51,6 +54,7 @@ async function signUp(page: Page) {
 
 test('liga, atualiza e desliga o extrato automático', async ({ page }) => {
   let on = false
+  let twice = false
   const sent: Array<unknown> = []
   const json = (body: unknown) => ({
     contentType: 'application/json',
@@ -68,6 +72,10 @@ test('liga, atualiza e desliga o extrato automático', async ({ page }) => {
       on = true
       return route.fulfill(json({ created: 2, matched: 1, converted: 0 }))
     }
+    if (request.url().endsWith('/f1/merge')) {
+      twice = false
+      return route.fulfill(json({ created: 0, matched: 9, converted: 1 }))
+    }
     if (request.url().endsWith('/sync'))
       return route.fulfill(json({ created: 0, matched: 0, converted: 0 }))
     if (request.method() === 'DELETE') {
@@ -75,7 +83,7 @@ test('liga, atualiza e desliga o extrato automático', async ({ page }) => {
       on = false
       return route.fulfill({ ...json(null), status: 204, body: '' })
     }
-    return route.fulfill(json(feeds(on)))
+    return route.fulfill(json(feeds(on, twice)))
   })
 
   await signUp(page)
@@ -109,6 +117,19 @@ test('liga, atualiza e desliga o extrato automático', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Atualizar', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Nenhum lançamento novo.')
+
+  twice = true
+  await page.reload()
+  await expect(page.getByText('está contando em dobro')).toBeVisible()
+  expect(
+    await page.evaluate(() => {
+      document.getElementById('app')!.style.overflowX = 'visible'
+      return document.documentElement.scrollWidth
+    }),
+  ).toBeLessThanOrEqual(320)
+  await page.getByRole('button', { name: /^Juntar e tirar/ }).click()
+  await expect(page.getByRole('status')).toContainText('só em Conta bancária')
+  await expect(page.getByText('está contando em dobro')).toBeHidden()
 
   await page.getByRole('button', { name: /^Desligar Cooperativa/ }).click()
   await page.getByRole('button', { name: 'Desligar e apagar' }).click()

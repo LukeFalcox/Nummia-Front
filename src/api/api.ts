@@ -699,6 +699,13 @@ export const bankFeedApi = {
         timeout: BANK_FEED_TIMEOUT,
       })
       .then((r) => r.data),
+  /** Junta o extrato repetido na conta que já tinha os lançamentos. */
+  merge: (id: UUID) =>
+    http
+      .post<BankFeedSyncResult>(`/open-finance/feeds/${id}/merge`, undefined, {
+        timeout: BANK_FEED_TIMEOUT,
+      })
+      .then((r) => r.data),
   turnOff: (id: UUID, removeTransactions: boolean) =>
     http.delete<void>(`/open-finance/feeds/${id}`, {
       params: { removeTransactions },
