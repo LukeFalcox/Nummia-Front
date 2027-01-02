@@ -138,3 +138,59 @@ test('liga, atualiza e desliga o extrato automático', async ({ page }) => {
   ).toBeVisible()
   expect(sent[1]).toBe('?removeTransactions=true')
 })
+
+test('ao ligar, oferece as contas de toda a casa', async ({ page }) => {
+  const json = (body: unknown) => ({
+    contentType: 'application/json',
+    headers: {
+      'access-control-allow-origin': 'http://localhost:5173',
+      'access-control-allow-credentials': 'true',
+    },
+    body: JSON.stringify(body),
+  })
+  const account = (
+    id: string,
+    name: string,
+    type: string,
+    balance: number,
+  ) => ({
+    id,
+    name,
+    type,
+    initialBalance: balance,
+    currentBalance: balance,
+    archived: false,
+  })
+  const house = [
+    account('a1', 'Conta da casa', 'CHECKING', 100),
+    account('a2', 'Corretora', 'INVESTMENT', 900),
+  ]
+  await signUp(page)
+  await page.route('**/api/open-finance/feeds**', (route) =>
+    route.fulfill(json(feeds(false))),
+  )
+  await page.route('**/api/accounts?**', (route) =>
+    route.fulfill(
+      json(
+        new URL(route.request().url()).searchParams.has('person') ? [] : house,
+      ),
+    ),
+  )
+
+  await page.goto('/contas')
+  // O dinheiro da corretora é investimento, não saldo em contas.
+  const total = page.locator('[data-slot=stat]', { hasText: 'Saldo em contas' })
+  await expect(total).toContainText('R$ 100,00')
+  await expect(total).toContainText('Sem contas de investimento')
+
+  await page.evaluate(() => {
+    const user = JSON.parse(localStorage.getItem('nummia.user')!)
+    sessionStorage.setItem('nummia.personFilter', `${user.id}|SHARED`)
+  })
+  await page.reload()
+  await expect(page.getByText('Nenhuma conta neste filtro')).toBeVisible()
+  await page.getByRole('button', { name: 'Escolher contas' }).click()
+  await expect(
+    page.getByRole('dialog').getByLabel('Lançar em').locator('option'),
+  ).toHaveText([/^Criar conta/, 'Conta da casa', 'Corretora'])
+})

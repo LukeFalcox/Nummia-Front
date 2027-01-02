@@ -603,6 +603,11 @@ function AccountsTab({
     [showArchived, person],
     `contas|${showArchived}|${person ?? ''}`,
   )
+  // O extrato automático cai em qualquer conta da casa, não só nas da pessoa filtrada.
+  const everyone = useAsync(
+    () => (person ? accountApi.list() : Promise.resolve(data ?? [])),
+    [person, data],
+  )
   // O que vence no mês aparece junto do saldo; se falhar, a tela segue sem ele.
   const thisMonth = toYearMonth(new Date())
   const bills = useAsync(
@@ -614,8 +619,9 @@ function AccountsTab({
 
   const active = (data ?? []).filter((a) => !a.archived)
   const total = active
-    .filter((a) => a.type !== 'CREDIT_CARD')
+    .filter((a) => a.type !== 'CREDIT_CARD' && a.type !== 'INVESTMENT')
     .reduce((s, a) => s + a.currentBalance, 0)
+  const hasBroker = active.some((a) => a.type === 'INVESTMENT')
   const invoices = active
     .map(cardOf)
     .reduce((s, c) => s + (c ? c.openInvoice + c.closedInvoice : 0), 0)
@@ -669,7 +675,10 @@ function AccountsTab({
     <>
       <PersonFilter />
       {message && <FormError message={message} />}
-      <BankFeedsCard accounts={data ?? []} onChanged={() => void reload()} />
+      <BankFeedsCard
+        accounts={everyone.data ?? []}
+        onChanged={() => void reload()}
+      />
       {error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : isLoading && !data ? (
@@ -698,7 +707,11 @@ function AccountsTab({
         <>
           <StatPanel
             stats={[
-              { label: 'Saldo em contas', value: formatCurrency(total) },
+              {
+                label: 'Saldo em contas',
+                value: formatCurrency(total),
+                hint: hasBroker ? 'Sem contas de investimento' : undefined,
+              },
               {
                 label: 'Faturas em aberto',
                 value: formatCurrency(invoices),
